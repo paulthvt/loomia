@@ -798,7 +798,9 @@ class _TodayViewState extends State<TodayView> {
           ...eventsBlock,
           const _UpToDate(),
           SizedBox(height: desktop ? AppSpacing.xl : AppSpacing.lg),
-          ...tasksBlock,
+          // No empty Tasks header (#568), only the retry when they failed.
+          // Nothing to slide out here: a tick lands on 'done'.
+          if (widget.tasks.hasError) ...tasksBlock,
         ],
       ),
       AsyncData(:final value) => (
