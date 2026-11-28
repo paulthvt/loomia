@@ -267,8 +267,24 @@ void main() {
       );
 
       expect(find.text('You are up to date'), findsOneWidget);
+      // No empty Tasks header under it (#568).
+      expect(find.text('Tasks'), findsNothing);
       // The floating bar's + adds one.
       expect(find.text('Add a task'), findsNothing);
+    });
+
+    testWidgets('up to date, tasks failed: Tasks header with the retry', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        due: const [],
+        tasks: const AsyncError(PeopleFailure.network, StackTrace.empty),
+        done: 0,
+      );
+
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.byType(LoadFailed), findsOneWidget);
     });
 
     testWidgets('no up to date while the tasks load', (tester) async {
