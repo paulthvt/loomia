@@ -7,7 +7,7 @@
 /// An empty key turns billing off on that platform: access stays unchecked,
 /// so everything is open.
 abstract final class BillingConfig {
-  static const String android = '';
+  static const String android = 'goog_ZLZgoWBtzvjnNvTFRKqXaQbBwWY';
   static const String ios = '';
 
   /// A web config (RevenueCat Billing, Stripe or Paddle) in the project.
