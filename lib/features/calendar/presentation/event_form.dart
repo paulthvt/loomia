@@ -100,7 +100,10 @@ class _EventFormState extends ConsumerState<_EventForm> {
   bool _saving = false;
   PeopleFailure? _failure;
   String? _eventWorkflowId;
-  String? _typeName;
+
+  /// The title last suggested by the type and people (#575): replaced by
+  /// the next one until something else is typed.
+  String? _suggested;
 
   /// Every 1, 2 or 4 weeks; null doesn't repeat. Not on a done event.
   int? _repeatWeeks;
@@ -124,9 +127,8 @@ class _EventFormState extends ConsumerState<_EventForm> {
       _start = _defaultStart;
       _end = _defaultEnd;
       if (widget.type case final type?) {
-        _typeName = type.name;
         _eventWorkflowId = type.id;
-        _title.text = widget.title ?? type.name;
+        _title.text = _suggested = widget.title ?? type.name;
       }
       return;
     }
@@ -231,27 +233,40 @@ class _EventFormState extends ConsumerState<_EventForm> {
       except: {for (final person in _people) person.id},
     );
     if (picked == null || !mounted) return;
-    setState(
-      () => _people.addAll([
+    setState(() {
+      _people.addAll([
         for (final person in book)
           if (picked.contains(person.id)) person,
-      ]),
-    );
+      ]);
+      _suggest();
+    });
   }
 
   List<EventWorkflow>? get _eventWorkflows =>
       ref.read(eventWorkflowsProvider(ref.read(accountProvider)?.email)).value;
 
   void _choose(EventWorkflow workflow) {
-    final currentTitle = _title.text.trim();
-    final previous =
-        _typeName ??
-        findEventWorkflow(_eventWorkflows ?? const [], _eventWorkflowId)?.name;
-    if (currentTitle.isEmpty || currentTitle == previous) {
-      _title.text = workflow.name;
-    }
-    _typeName = workflow.name;
+    // First: an edited event's title is still its old type's name.
+    _suggest(workflow);
     _eventWorkflowId = workflow.id;
+  }
+
+  /// Titles the event after its [type] and, for a one-to-one type with one
+  /// person, them too: "Mentoring — Bob" (#575). A typed title stays.
+  void _suggest([EventWorkflow? type]) {
+    type ??= findEventWorkflow(_eventWorkflows ?? const [], _eventWorkflowId);
+    if (type == null) return;
+    final next = !type.isGroup && _people.length == 1
+        ? AppLocalizations.of(context)
+              .planEventTitle(type.name, firstName(_people.single))
+        : type.name;
+    final current = _title.text.trim();
+    // Editing: the title its type gave it.
+    final previous =
+        _suggested ??
+        findEventWorkflow(_eventWorkflows ?? const [], _eventWorkflowId)?.name;
+    if (current.isEmpty || current == previous) _title.text = next;
+    _suggested = next;
   }
 
   Future<void> _submit() async {
@@ -532,6 +547,38 @@ class _EventFormState extends ConsumerState<_EventForm> {
                   ],
                 ),
               ),
+            // Editing keeps People on the event's page (#446).
+            if (widget.event == null)
+              LabeledField(
+                label: l10n.eventPeople,
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final person in _people)
+                      InputChip(
+                        avatar: PhotoAvatar(
+                          name: person.name,
+                          photoPath: person.photoPath,
+                          size: AvatarSize.inline,
+                        ),
+                        label: Text(person.name),
+                        onDeleted: () => setState(() {
+                          _people.remove(person);
+                          _suggest();
+                        }),
+                        deleteButtonTooltipMessage: l10n.eventFormPersonRemove(
+                          person.name,
+                        ),
+                      ),
+                    ActionChip(
+                      avatar: const Icon(Icons.person_add_alt_rounded),
+                      label: Text(l10n.peoplePickerTitle),
+                      onPressed: () => unawaited(_pickPeople()),
+                    ),
+                  ],
+                ),
+              ),
             LabeledField(
               label: l10n.eventTitle,
               child: TextFormField(
@@ -581,35 +628,6 @@ class _EventFormState extends ConsumerState<_EventForm> {
               ],
             ),
             if (!(widget.event?.done ?? false)) ..._repeat(l10n),
-            // Editing keeps People on the event's page (#446).
-            if (widget.event == null)
-              LabeledField(
-                label: l10n.eventPeople,
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final person in _people)
-                      InputChip(
-                        avatar: PhotoAvatar(
-                          name: person.name,
-                          photoPath: person.photoPath,
-                          size: AvatarSize.inline,
-                        ),
-                        label: Text(person.name),
-                        onDeleted: () => setState(() => _people.remove(person)),
-                        deleteButtonTooltipMessage: l10n.eventFormPersonRemove(
-                          person.name,
-                        ),
-                      ),
-                    ActionChip(
-                      avatar: const Icon(Icons.person_add_alt_rounded),
-                      label: Text(l10n.peoplePickerTitle),
-                      onPressed: () => unawaited(_pickPeople()),
-                    ),
-                  ],
-                ),
-              ),
             LabeledField(
               label: l10n.eventPlace,
               child: TextFormField(

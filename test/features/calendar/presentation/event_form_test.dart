@@ -676,6 +676,93 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
     });
 
+    group('title (#575)', () {
+      Future<void> openTyped(WidgetTester tester, FakeEventRepository events) =>
+          pumpCalendarHarness(
+            tester,
+            events: events,
+            people: FakePeopleRepository([claire, sarah]),
+            eventWorkflows: FakeEventWorkflowRepository([
+              EventWorkflow(
+                id: 'm',
+                name: 'Mentoring',
+                steps: const [],
+                isGroup: false,
+              ),
+              EventWorkflow(id: 'w', name: 'Workshop', steps: const []),
+            ]),
+            open: (context) => showEventForm(context, day: _day),
+            result: (_) {},
+          );
+
+      String title(WidgetTester tester) =>
+          tester.widget<TextFormField>(_field('Title')).controller!.text;
+
+      testWidgets('a one-to-one type: its name, then the person', (
+        tester,
+      ) async {
+        await openTyped(tester, FakeEventRepository());
+
+        expect(title(tester), isEmpty);
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Mentoring'));
+        await tester.pumpAndSettle();
+        expect(title(tester), 'Mentoring');
+        await add(tester, ['Claire Dubois']);
+        expect(title(tester), 'Mentoring — Claire');
+        await add(tester, ['Sarah Petit']);
+        expect(title(tester), 'Mentoring');
+        await tester.tap(find.byTooltip('Remove Sarah Petit'));
+        await tester.pumpAndSettle();
+        expect(title(tester), 'Mentoring — Claire');
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Workshop'));
+        await tester.pumpAndSettle();
+        expect(title(tester), 'Workshop');
+      });
+
+      testWidgets('a typed title stays', (tester) async {
+        await openTyped(tester, FakeEventRepository());
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Mentoring'));
+        await tester.pumpAndSettle();
+        await tester.enterText(_field('Title'), 'Coffee with Claire');
+        await add(tester, ['Claire Dubois']);
+        expect(title(tester), 'Coffee with Claire');
+      });
+    });
+
+    testWidgets('editing: a title that is its type follows a new type', (
+      tester,
+    ) async {
+      final event = CalendarEvent(
+        id: 'e1',
+        title: 'Training',
+        startsAt: DateTime(2026, 10, 8, 10),
+        eventWorkflowId: 'training',
+      );
+      final events = FakeEventRepository([event]);
+      await pumpCalendarHarness(
+        tester,
+        events: events,
+        open: (context) => showEventForm(context, event: event),
+        result: (_) {},
+      );
+
+      final other = find
+          .byWidgetPredicate(
+            (w) =>
+                w is ChoiceChip &&
+                !w.selected &&
+                (w.label as Text).data != 'None',
+          )
+          .first;
+      final name = (tester.widget<ChoiceChip>(other).label as Text).data!;
+      await tester.tap(other);
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(events.store.single.title, name);
+    });
+
     testWidgets('editing: no People field', (tester) async {
       final event = CalendarEvent(
         id: 'e1',
