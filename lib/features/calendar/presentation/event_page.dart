@@ -304,7 +304,14 @@ class EventPane extends ConsumerWidget {
     WidgetRef ref,
     CalendarEvent event,
   ) async {
-    final saved = await showEventForm(context, event: event);
+    final book =
+        ref.read(peopleProvider(ref.read(accountProvider)?.email)).value ??
+        const [];
+    final saved = await showEventForm(
+      context,
+      event: event,
+      people: [for (final p in eventPeople(event, book)) p.person],
+    );
     if (saved != null && context.mounted) {
       ref.read(calendarSelectionProvider.notifier).select(saved.day);
     }

@@ -3229,6 +3229,10 @@
   "@eventFormPeopleNotAdded": {
     "description": "Snackbar after saving a new event when inviting the people picked in the form failed; the event exists without them."
   },
+  "eventFormPeopleNotChanged": "The event is saved, but its people couldn't be changed. Change them from the event.",
+  "@eventFormPeopleNotChanged": {
+    "description": "Snackbar after editing an event when adding or removing the people changed in the form failed; the event's other changes are saved."
+  },
   "eventNoPeople": "Nobody invited yet.",
   "@eventNoPeople": {
     "description": "Shown under an event's People heading when nobody is invited."

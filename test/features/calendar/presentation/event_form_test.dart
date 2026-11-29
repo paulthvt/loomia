@@ -763,20 +763,99 @@ void main() {
       expect(events.store.single.title, name);
     });
 
-    testWidgets('editing: no People field', (tester) async {
-      final event = CalendarEvent(
-        id: 'e1',
-        title: 'Coffee',
-        startsAt: DateTime(2026, 10, 8, 10),
-      );
-      await pumpCalendarHarness(
+    group('editing (#576)', () {
+      Future<void> editEvent(
+        WidgetTester tester,
+        FakeEventRepository events,
+        CalendarEvent event, {
+        List<Person> people = const [],
+      }) => pumpCalendarHarness(
         tester,
-        events: FakeEventRepository([event]),
-        open: (context) => showEventForm(context, event: event),
+        events: events,
+        people: FakePeopleRepository([claire, sarah]),
+        open: (context) => showEventForm(context, event: event, people: people),
         result: (_) {},
       );
 
-      expect(find.widgetWithText(ActionChip, 'Add people'), findsNothing);
+      testWidgets('one added, one taken off: only they change', (tester) async {
+        final event = CalendarEvent(
+          id: 'e1',
+          title: 'Coffee',
+          startsAt: DateTime(2026, 10, 8, 10),
+          attendees: const [Attendee(personId: 'p1')],
+        );
+        final events = FakeEventRepository([event]);
+        await editEvent(tester, events, event, people: [claire]);
+
+        expect(find.widgetWithText(InputChip, 'Claire Dubois'), findsOneWidget);
+        await tester.tap(find.byTooltip('Remove Claire Dubois'));
+        await tester.pumpAndSettle();
+        await add(tester, ['Sarah Petit']);
+        await save(tester);
+
+        expect(events.calls, containsAll(['invite(e1:p2)', 'uninvite(e1:p1)']));
+        expect(events.store.single.attendees.map((a) => a.personId), ['p2']);
+      });
+
+      testWidgets('nobody changed: no invite', (tester) async {
+        final event = CalendarEvent(
+          id: 'e1',
+          title: 'Coffee',
+          startsAt: DateTime(2026, 10, 8, 10),
+          attendees: const [Attendee(personId: 'p1')],
+        );
+        final events = FakeEventRepository([event]);
+        await editEvent(tester, events, event, people: [claire]);
+
+        await save(tester);
+
+        expect(events.calls.where((c) => c.contains('invite')), isEmpty);
+      });
+
+      testWidgets('This and following: they join the rest of the series', (
+        tester,
+      ) async {
+        final events = FakeEventRepository();
+        await events.addSeries(
+          (
+            title: 'Team call',
+            startsAt: DateTime(2026, 10, 13, 19),
+            endsAt: null,
+            place: null,
+            link: null,
+            notes: null,
+            eventWorkflowId: null,
+          ),
+          (everyWeeks: 1, untilOn: null),
+          'Europe/Paris',
+        );
+        events.calls.clear();
+        final event = events.store[1];
+        await editEvent(tester, events, event);
+
+        await add(tester, ['Claire Dubois']);
+        await save(tester);
+        await tester.tap(find.text('This and following events'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+        await tester.pumpAndSettle();
+
+        expect(
+          events.calls,
+          contains(matches(RegExp(r'^setSeriesPeople\(.*:\+p1-\)$'))),
+        );
+      });
+
+      testWidgets('a done event: no People field', (tester) async {
+        final event = CalendarEvent(
+          id: 'e1',
+          title: 'Coffee',
+          startsAt: DateTime(2026, 10, 8, 10),
+          doneAt: DateTime(2026, 10, 8, 11),
+        );
+        await editEvent(tester, FakeEventRepository([event]), event);
+
+        expect(find.widgetWithText(ActionChip, 'Add people'), findsNothing);
+      });
     });
   });
 }
