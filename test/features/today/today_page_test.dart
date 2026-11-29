@@ -170,7 +170,9 @@ void main() {
       _on('p1', 'Anna'),
       _on('p2', 'Bruno', ago: 2),
     ]);
-    await pumpLoomia(tester, size: _phone, people: people);
+    // Tall: from the 28th a Plan-next-month card pushes Anna's row under
+    // the nav bar on a real phone height.
+    await pumpLoomia(tester, size: _tallPhone, people: people);
     expect(find.text('0 of 2 done'), findsOneWidget);
 
     await tester.tap(find.byTooltip(_markFirst).last);
@@ -203,7 +205,9 @@ void main() {
       _on('p1', 'Anna'),
       _on('p2', 'Bruno', ago: 2),
     ]);
-    await pumpLoomia(tester, size: _phone, people: people);
+    // Tall: from the 28th a Plan-next-month card pushes Anna's row under
+    // the nav bar on a real phone height.
+    await pumpLoomia(tester, size: _tallPhone, people: people);
     final left = tester.getTopLeft(find.text('Anna')).dx;
 
     await tester.tap(find.byTooltip(_markFirst).last);
