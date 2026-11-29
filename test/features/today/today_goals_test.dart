@@ -124,7 +124,7 @@ void main() {
     expect(
       tester.getTopLeft(line).dy,
       lessThan(
-        tester.getTopLeft(find.text('One person is worth a message today')).dy,
+        tester.getTopLeft(find.text('One person to follow up today')).dy,
       ),
     );
     expect(find.textContaining('Close September'), findsNothing);
@@ -196,7 +196,7 @@ void main() {
       size: const Size(1440, 900),
     );
 
-    final priority = tester.getTopLeft(find.text('People')).dx;
+    final priority = tester.getTopLeft(find.text('People to follow up')).dx;
     expect(
       tester
           .getTopLeft(
@@ -261,7 +261,7 @@ void main() {
 
     expect(find.text('1,800 PV to go · 1 day left'), findsNothing);
     expect(find.text('Own volume'), findsOneWidget);
-    final priority = tester.getTopLeft(find.text('People')).dx;
+    final priority = tester.getTopLeft(find.text('People to follow up')).dx;
     expect(
       tester.getTopLeft(find.text('Own volume')).dx,
       greaterThan(priority + 600),

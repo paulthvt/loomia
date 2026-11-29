@@ -59,6 +59,7 @@ void main() {
     required DateTime now,
     TodayEvents events = noTodayEvents,
     AsyncValue<List<Due>> due = const AsyncData([]),
+    int? done,
   }) {
     openedEvents = [];
     markedEvents = [];
@@ -75,6 +76,7 @@ void main() {
         home: TodayView(
           due: due,
           tasks: const AsyncData([]),
+          done: done,
           now: now,
           firstName: 'Pauline',
           onTick: (_) {},
@@ -124,8 +126,8 @@ void main() {
       ]),
     );
 
-    final eventsHeader = find.text('Events');
-    final priorityHeader = find.text('People');
+    final eventsHeader = find.text('Events to prepare');
+    final priorityHeader = find.text('People to follow up');
     expect(eventsHeader, findsOneWidget);
     expect(priorityHeader, findsOneWidget);
     expect(
@@ -180,7 +182,7 @@ void main() {
       events: noTodayEvents,
     );
 
-    expect(find.text('Events'), findsNothing);
+    expect(find.text('Events to prepare'), findsNothing);
   });
 
   testWidgets('up to date on people, the events still show', (tester) async {
@@ -191,11 +193,13 @@ void main() {
       due: const AsyncData([]),
     );
 
-    expect(find.text('Events'), findsOneWidget);
+    expect(find.text('Events to prepare'), findsOneWidget);
     expect(find.text('You are up to date'), findsOneWidget);
   });
 
-  testWidgets('the headline still counts people only', (tester) async {
+  testWidgets('the headline counts the event reminders too (#572)', (
+    tester,
+  ) async {
     final workflow = Workflow(
       id: 'w1',
       stage: Stage.prospect,
@@ -226,10 +230,19 @@ void main() {
           ),
         ),
       ]),
+      done: 1,
     );
 
-    expect(find.text('One person is worth a message today'), findsOneWidget);
-    expect(find.text('Events'), findsOneWidget);
+    expect(
+      find.text('One event reminder and one person to follow up today'),
+      findsOneWidget,
+    );
+    // The bar: one ticked, the step and the person left.
+    expect(find.text('1 of 3 done'), findsOneWidget);
+    expect(find.text('Events to prepare'), findsOneWidget);
+    // The workflow line leads with its icon, apart from the step.
+    expect(find.text('Test workflow · step 1 of 1'), findsOneWidget);
+    expect(find.byIcon(Icons.route_rounded), findsOneWidget);
   });
 
   testWidgets('in the app: tick a step and the network error', (tester) async {

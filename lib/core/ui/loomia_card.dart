@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// The Horizon card (`AppTheme.card`): the soft shadow on a box behind a
 /// Material that paints the fill, so rows' ink and selected fills show on
 /// the card, clipped to its corners.
-class LoomiaCard extends StatelessWidget {
+class LoomiaCard extends StatefulWidget {
   const LoomiaCard({
     required this.child,
     this.onTap,
@@ -28,28 +28,47 @@ class LoomiaCard extends StatelessWidget {
   final bool semanticContainer;
 
   @override
+  State<LoomiaCard> createState() => _LoomiaCardState();
+}
+
+class _LoomiaCardState extends State<LoomiaCard> {
+  /// Under the pointer: the card keeps its fill and gains a hairline. A wash
+  /// would be the canvas's own tone and lose the card (#572).
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final colors = LoomiaColors.of(context);
     final card = AppTheme.card(context);
+    final outlined = widget.outlined;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadii.card),
-      side: outlined
-          ? BorderSide(color: LoomiaColors.of(context).borderSubtle)
+      side: _hovered
+          ? BorderSide(color: colors.borderStrong)
+          : outlined
+          ? BorderSide(color: colors.borderSubtle)
           : BorderSide.none,
     );
-    final tap = onTap;
+    final tap = widget.onTap;
     final material = Material(
       color: outlined ? Colors.transparent : card.color,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: Semantics(
-        explicitChildNodes: !semanticContainer,
+        explicitChildNodes: !widget.semanticContainer,
         child: tap == null
-            ? child
-            : InkWell(onTap: tap, customBorder: shape, child: child),
+            ? widget.child
+            : InkWell(
+                onTap: tap,
+                onHover: (hovered) => setState(() => _hovered = hovered),
+                hoverColor: Colors.transparent,
+                customBorder: shape,
+                child: widget.child,
+              ),
       ),
     );
     return Semantics(
-      container: semanticContainer,
+      container: widget.semanticContainer,
       child: outlined
           ? material
           : DecoratedBox(

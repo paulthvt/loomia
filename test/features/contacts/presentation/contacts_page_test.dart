@@ -1032,12 +1032,12 @@ void main() {
     people.store['p1'] = _marieOn(1);
     await openMarie(tester);
 
-    expect(find.text('Samples · 1 of 5'), findsOneWidget);
+    expect(find.text('Samples workflow · step 1 of 5'), findsOneWidget);
     await tester.tap(find.byTooltip(markFirst));
     await tester.pumpAndSettle();
 
     expect(find.text('Send the samples'), findsOneWidget);
-    expect(find.text('Samples · 2 of 5'), findsOneWidget);
+    expect(find.text('Samples workflow · step 2 of 5'), findsOneWidget);
     expect(people.calls, contains('completeStep(p1, samples-1)'));
   });
 
@@ -1057,7 +1057,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(people.calls, contains('undoStep(p1, samples-1)'));
-    expect(find.text('Samples · 1 of 5'), findsOneWidget);
+    expect(find.text('Samples workflow · step 1 of 5'), findsOneWidget);
     expect(activities.store, isEmpty);
   });
 

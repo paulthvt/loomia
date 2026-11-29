@@ -123,7 +123,7 @@ void main() {
     // Where it is goes on the step's row, under when: the header also sits
     // above the reminders.
     expect(find.text('Due today'), findsOneWidget);
-    expect(find.text('Samples · 4 of 5'), findsOneWidget);
+    expect(find.text('Samples workflow · step 4 of 5'), findsOneWidget);
     expect(find.byIcon(Icons.route_rounded), findsOneWidget);
     await tester.tap(find.byTooltip('Mark "Ask how the samples went" done'));
 
@@ -149,7 +149,7 @@ void main() {
     // The note is the reason; when, the chip.
     expect(find.text('Keep it short'), findsOneWidget);
     expect(find.widgetWithText(DateChip, '3 days late'), findsOneWidget);
-    expect(find.text('Samples · 1 of 5'), findsOneWidget);
+    expect(find.text('Samples workflow · step 1 of 5'), findsOneWidget);
   });
 
   testWidgets('when is a chip: accent late, amber today, neutral later', (

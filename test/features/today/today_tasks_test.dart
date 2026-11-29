@@ -108,7 +108,7 @@ void main() {
       await pumpView(tester, due: [_due('Anna')], tasks: AsyncData(tasks));
       await tester.pumpAndSettle();
 
-      final peopleFinder = find.text('People');
+      final peopleFinder = find.text('People to follow up');
       final tasksFinder = find.text('Tasks');
       expect(peopleFinder, findsOneWidget);
       expect(tasksFinder, findsOneWidget);
@@ -193,7 +193,7 @@ void main() {
     testWidgets('people only: unchanged copy', (tester) async {
       await pumpView(tester, due: [_due('Anna')], tasks: const AsyncData([]));
 
-      expect(find.text('One person is worth a message today'), findsOneWidget);
+      expect(find.text('One person to follow up today'), findsOneWidget);
     });
 
     testWidgets('tasks only: "2 tasks today"', (tester) async {
@@ -206,7 +206,9 @@ void main() {
       expect(find.text('2 tasks today'), findsOneWidget);
     });
 
-    testWidgets('both: "3 people and 2 tasks today"', (tester) async {
+    testWidgets('both: "3 people to follow up and 2 tasks today"', (
+      tester,
+    ) async {
       final tasks = [
         _task(id: 't1', title: 'Order flyers', dueOn: _today),
         _task(id: 't2', title: 'Call supplier', dueOn: _today),
@@ -217,7 +219,10 @@ void main() {
         tasks: AsyncData(tasks),
       );
 
-      expect(find.text('3 people and 2 tasks today'), findsOneWidget);
+      expect(
+        find.text('3 people to follow up and 2 tasks today'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -309,7 +314,7 @@ void main() {
     testWidgets('no people-only headline while the tasks load', (tester) async {
       await pumpView(tester, due: [_due('Anna')], tasks: const AsyncLoading());
 
-      expect(find.text('One person is worth a message today'), findsNothing);
+      expect(find.text('One person to follow up today'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
@@ -602,7 +607,7 @@ void main() {
 
       // People section should work
       expect(find.text('Anna'), findsOneWidget);
-      expect(find.text('People'), findsOneWidget);
+      expect(find.text('People to follow up'), findsOneWidget);
 
       // Tasks section shows LoadFailed
       expect(find.text('Tasks'), findsOneWidget);

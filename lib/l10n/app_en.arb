@@ -212,9 +212,9 @@
   "@authHidePassword": {
     "description": "Tooltip on the reveal toggle inside a password field, while the password is visible."
   },
-  "todaySectionEvents": "Events",
+  "todaySectionEvents": "Events to prepare",
   "@todaySectionEvents": {
-    "description": "Heading on Today, shown uppercased, above today's events, the events to mark who was there, and the event steps that are due."
+    "description": "Heading on Today above today's events, the events to mark who was there, and the event checklist steps that are due (#572: says what to do with them, not only what they are)."
   },
   "todayHowDidItGo": "How did {title} go?",
   "@todayHowDidItGo": {
@@ -303,9 +303,9 @@
       "day": { "type": "DateTime", "format": "E" }
     }
   },
-  "todaySectionPeople": "People",
+  "todaySectionPeople": "People to follow up",
   "@todaySectionPeople": {
-    "description": "Section heading above the people worth a message today."
+    "description": "Section heading on Today above the people worth a message today: their workflow steps, reminders and renewals. Same words as the hero sentence (todayHeadline), e.g. French 'Suivi des personnes'."
   },
   "todaySectionTasks": "Tasks",
   "@todaySectionTasks": {
@@ -349,9 +349,9 @@
       "name": { "type": "String", "example": "Pauline" }
     }
   },
-  "todayHeadline": "{count, plural, =1{One person is worth a message today} other{{count} people are worth a message today}}",
+  "todayHeadline": "{count, plural, =1{One person to follow up today} other{{count} people to follow up today}}",
   "@todayHeadline": {
-    "description": "The sentence in the Today hero: a sentence, not a number, so it never reads as a quota. count is everyone due today or late, including rows not shown yet.",
+    "description": "The sentence in the Today hero: a sentence, not a number, so it never reads as a quota. count is everyone due today or late, including rows not shown yet. 'People to follow up' is the People section's heading (todaySectionPeople).",
     "placeholders": {
       "count": { "type": "int" }
     }
@@ -363,10 +363,35 @@
       "count": { "type": "int" }
     }
   },
-  "todayHeadlineBoth": "{people, plural, =1{One person} other{{people} people}} and {tasks, plural, =1{one task} other{{tasks} tasks}} today",
+  "todayHeadlineBoth": "{people, plural, =1{One person} other{{people} people}} to follow up and {tasks, plural, =1{one task} other{{tasks} tasks}} today",
   "@todayHeadlineBoth": {
     "description": "The Today hero sentence when there are both people and tasks due.",
     "placeholders": {
+      "people": { "type": "int" },
+      "tasks": { "type": "int" }
+    }
+  },
+  "todayHeadlineRemindersPeople": "{reminders, plural, =1{One event reminder} other{{reminders} event reminders}} and {people, plural, =1{one person} other{{people} people}} to follow up today",
+  "@todayHeadlineRemindersPeople": {
+    "description": "The Today hero sentence when event checklist steps (the Events to prepare section) and people are due, no tasks. A reminder is one step to do for an event, e.g. 'Remind the guests'. French: 'rappels'.",
+    "placeholders": {
+      "reminders": { "type": "int" },
+      "people": { "type": "int" }
+    }
+  },
+  "todayHeadlineRemindersTasks": "{reminders, plural, =1{One event reminder} other{{reminders} event reminders}} and {tasks, plural, =1{one task} other{{tasks} tasks}} today",
+  "@todayHeadlineRemindersTasks": {
+    "description": "The Today hero sentence when event checklist steps and tasks are due, no people. See todayHeadlineRemindersPeople.",
+    "placeholders": {
+      "reminders": { "type": "int" },
+      "tasks": { "type": "int" }
+    }
+  },
+  "todayHeadlineAll": "{reminders, plural, =1{One event reminder} other{{reminders} event reminders}}, {people, plural, =1{one person} other{{people} people}} to follow up and {tasks, plural, =1{one task} other{{tasks} tasks}} today",
+  "@todayHeadlineAll": {
+    "description": "The Today hero sentence when event checklist steps, people and tasks are all due, e.g. '3 event reminders, 3 people to follow up and 2 tasks today'. See todayHeadlineRemindersPeople.",
+    "placeholders": {
+      "reminders": { "type": "int" },
       "people": { "type": "int" },
       "tasks": { "type": "int" }
     }
@@ -1593,9 +1618,9 @@
   "@nextStepTitle": {
     "description": "Header of the card on a contact that shows the next thing to do with them in their workflow. Shown uppercased."
   },
-  "nextStepProgress": "{workflow} · {index} of {total}",
+  "nextStepProgress": "{workflow} workflow · step {index} of {total}",
   "@nextStepProgress": {
-    "description": "Quiet line under a workflow step's due date on a contact's page, and under the step on Today: the workflow's name and which step this is, e.g. 'Samples · 3 of 5'.",
+    "description": "Quiet line under a workflow step's due date on a contact's page, and under the step on Today: the workflow's name and which step this is, e.g. 'New customer workflow · step 1 of 3'. Names the workflow as one, so it never reads as the step itself (#572); French: 'Parcours {workflow} · étape {index} sur {total}'.",
     "placeholders": {
       "workflow": { "type": "String" },
       "index": { "type": "int" },

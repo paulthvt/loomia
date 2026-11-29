@@ -89,7 +89,7 @@ void main() {
     await pump(tester, due: [_due('Anna'), _due('Bruno')], done: 1);
 
     expect(find.text('1 of 3 done'), findsOneWidget);
-    expect(find.text('2 people are worth a message today'), findsOneWidget);
+    expect(find.text('2 people to follow up today'), findsOneWidget);
     // Heard once, as the caption; never as a percentage.
     expect(find.bySemanticsLabel('1 of 3 done'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('%')), findsNothing);
@@ -99,7 +99,7 @@ void main() {
   testWidgets('an unknown count: the sentence alone', (tester) async {
     await pump(tester, due: [_due('Anna')], done: null);
 
-    expect(find.text('One person is worth a message today'), findsOneWidget);
+    expect(find.text('One person to follow up today'), findsOneWidget);
     expect(find.byType(LoomiaProgressBar), findsNothing);
   });
 

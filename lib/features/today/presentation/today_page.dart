@@ -394,7 +394,13 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           ticked +
               (tasks.value ?? const <Task>[])
                   .where((task) => task.doneOn == day)
-                  .length,
+                  .length +
+              // Event steps ticked today: not in the history either.
+              [
+                for (final event
+                    in calendarEvents.value ?? const <CalendarEvent>[])
+                  ...event.stepsDone.values,
+              ].where((on) => on == day).length,
         null => null,
       },
       firstName: account?.firstName ?? '',
@@ -781,8 +787,12 @@ class _TodayViewState extends State<TodayView> {
         'loading',
         loading,
       ),
+      // Event steps are on the day's list too (#572): none left either.
       AsyncData(:final value)
-          when value.isEmpty && tasks.isEmpty && (widget.done ?? 0) > 0 =>
+          when value.isEmpty &&
+              tasks.isEmpty &&
+              widget.events.steps.isEmpty &&
+              (widget.done ?? 0) > 0 =>
         (
           'done',
           // No empty Tasks header (#518). Desktop: what is left worth doing
@@ -1082,17 +1092,26 @@ class _TodayViewState extends State<TodayView> {
     final done = widget.done;
     // People, not rows: a step and a reminder are one person to message.
     final people = {for (final row in due) row.person.id}.length;
+    // The event checklist steps due: in the sentence and the bar (#572).
+    final reminders = widget.events.steps.length;
     return TodayHero(
       eyebrow: l10n.todayTitle,
-      headline: switch ((people, tasks.length)) {
-        (_, 0) => l10n.todayHeadline(people),
-        (0, final count) => l10n.todayHeadlineTasks(count),
-        (_, final count) => l10n.todayHeadlineBoth(people, count),
+      headline: switch ((reminders, people, tasks.length)) {
+        (0, _, 0) => l10n.todayHeadline(people),
+        (0, 0, final count) => l10n.todayHeadlineTasks(count),
+        (0, _, final count) => l10n.todayHeadlineBoth(people, count),
+        // The hero shows only with people or tasks due.
+        (_, _, 0) => l10n.todayHeadlineRemindersPeople(reminders, people),
+        (_, 0, final count) => l10n.todayHeadlineRemindersTasks(
+          reminders,
+          count,
+        ),
+        (_, _, final count) => l10n.todayHeadlineAll(reminders, people, count),
       },
       // Rows, not people: each tick moves the bar.
       progress: done == null
           ? null
-          : (done: done, total: done + due.length + tasks.length),
+          : (done: done, total: done + reminders + due.length + tasks.length),
     );
   }
 
@@ -1255,6 +1274,10 @@ class _TodayViewState extends State<TodayView> {
       photoPath: due.person.photoPath,
       reason: reason,
       detail: detail,
+      // The workflow's own icon, so its line never reads as the step (#572).
+      detailIcon: due is DueStep && due.missed == null
+          ? Icons.route_rounded
+          : null,
       tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
       // The accent chip only when a real date drives it: late. A renewal is
       // never late: it is asked until its day.
