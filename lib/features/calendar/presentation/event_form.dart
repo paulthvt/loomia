@@ -26,11 +26,11 @@ import 'package:loomia/features/workflows/presentation/event_workflows_controlle
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A new event on [day], or [event] to change: a sheet on mobile, a dialog
-/// elsewhere. Resolves to the saved event, or null when dismissed.
-/// A new event on [day], or [event] to edit. A new one can start with its
-/// [type] chosen, a [title] and [people] invited (Plan on an event step,
-/// #315); its people are invited once it is saved (#446).
+/// A new event on [day], or [event] to edit: a sheet on mobile, a dialog
+/// elsewhere. Resolves to the saved event, or null when dismissed. A new one
+/// can start with its [type] chosen, a [title] and [people] invited (Plan on
+/// an event step, #315); an edited one gets its [people] as they are (#576).
+/// Who was added or taken off changes once it is saved (#446).
 Future<CalendarEvent?> showEventForm(
   BuildContext context, {
   CalendarEvent? event,
@@ -101,10 +101,6 @@ class _EventFormState extends ConsumerState<_EventForm> {
   PeopleFailure? _failure;
   String? _eventWorkflowId;
 
-  /// The title last suggested by the type and people (#575): replaced by
-  /// the next one until something else is typed.
-  String? _suggested;
-
   /// Every 1, 2 or 4 weeks; null doesn't repeat. Not on a done event.
   int? _repeatWeeks;
 
@@ -128,7 +124,7 @@ class _EventFormState extends ConsumerState<_EventForm> {
       _end = _defaultEnd;
       if (widget.type case final type?) {
         _eventWorkflowId = type.id;
-        _title.text = _suggested = widget.title ?? type.name;
+        _title.text = widget.title ?? type.name;
       }
       return;
     }
@@ -233,40 +229,51 @@ class _EventFormState extends ConsumerState<_EventForm> {
       except: {for (final person in _people) person.id},
     );
     if (picked == null || !mounted) return;
-    setState(() {
-      _people.addAll([
-        for (final person in book)
-          if (picked.contains(person.id)) person,
-      ]);
-      _suggest();
-    });
+    setState(
+      () => _follow(
+        () => _people.addAll([
+          for (final person in book)
+            if (picked.contains(person.id)) person,
+        ]),
+      ),
+    );
   }
 
   List<EventWorkflow>? get _eventWorkflows =>
       ref.read(eventWorkflowsProvider(ref.read(accountProvider)?.email)).value;
 
-  void _choose(EventWorkflow workflow) {
-    // First: an edited event's title is still its old type's name.
-    _suggest(workflow);
-    _eventWorkflowId = workflow.id;
-  }
+  void _choose(EventWorkflow workflow) =>
+      _follow(() => _eventWorkflowId = workflow.id);
 
-  /// Titles the event after its [type] and, for a one-to-one type with one
-  /// person, them too: "Mentoring — Bob" (#575). A typed title stays.
-  void _suggest([EventWorkflow? type]) {
-    type ??= findEventWorkflow(_eventWorkflows ?? const [], _eventWorkflowId);
-    if (type == null) return;
-    final next = !type.isGroup && _people.length == 1
+  /// The title the type and people give: "Mentoring — Bob" for a one-to-one
+  /// type with one person, else the type's name (#575).
+  String? _suggestion() {
+    final type = findEventWorkflow(
+      _eventWorkflows ?? const [],
+      _eventWorkflowId,
+    );
+    if (type == null) return null;
+    return !type.isGroup && _people.length == 1
         ? AppLocalizations.of(context)
               .planEventTitle(type.name, firstName(_people.single))
         : type.name;
+  }
+
+  /// Makes [change] to the type or people; a title they gave follows, a
+  /// typed one stays.
+  void _follow(VoidCallback change) {
+    final before = _suggestion();
+    final typeName = findEventWorkflow(
+      _eventWorkflows ?? const [],
+      _eventWorkflowId,
+    )?.name;
+    change();
+    final after = _suggestion();
     final current = _title.text.trim();
-    // Editing: the title its type gave it.
-    final previous =
-        _suggested ??
-        findEventWorkflow(_eventWorkflows ?? const [], _eventWorkflowId)?.name;
-    if (current.isEmpty || current == previous) _title.text = next;
-    _suggested = next;
+    if (after != null &&
+        (current.isEmpty || current == before || current == typeName)) {
+      _title.text = after;
+    }
   }
 
   Future<void> _submit() async {
@@ -368,22 +375,41 @@ class _EventFormState extends ConsumerState<_EventForm> {
       } else {
         saved = await events.add(draft);
       }
-      if (event == null && _people.isNotEmpty) {
-        // ponytail: two writes, the event then its people; a failed second
-        // one leaves the event without them, said here. One RPC if that
-        // ever bites.
+      // A new event invites everyone; an edited one who changed (#576).
+      final had = {
+        if (event != null)
+          for (final person in widget.people) person.id,
+      };
+      final added = [
+        for (final person in _people)
+          if (!had.contains(person.id)) person.id,
+      ];
+      final removed = had.difference({for (final person in _people) person.id});
+      if (added.isNotEmpty || removed.isNotEmpty) {
+        // ponytail: the event, then its people, one write each; a failed
+        // one leaves the rest as they were, said here. One RPC if that ever
+        // bites.
+        // A series' people follow the scope picked: This event keeps them
+        // to the occurrence.
+        final following = repeatWeeks != null && scope != EventScope.one;
         try {
-          await events.invite(
-            saved.id,
-            [for (final person in _people) person.id],
-            today(),
-            following: repeatWeeks != null,
-          );
+          if (added.isNotEmpty) {
+            await events.invite(saved.id, added, today(), following: following);
+          }
+          for (final personId in removed) {
+            await events.uninvite(saved.id, personId, following: following);
+          }
           // Their event steps now wait: the book says so.
           ref.invalidate(peopleProvider(owner));
         } on PeopleFailure {
           messenger.showSnackBar(
-            SnackBar(content: Text(l10n.eventFormPeopleNotAdded)),
+            SnackBar(
+              content: Text(
+                event == null
+                    ? l10n.eventFormPeopleNotAdded
+                    : l10n.eventFormPeopleNotChanged,
+              ),
+            ),
           );
         }
       }
@@ -547,8 +573,8 @@ class _EventFormState extends ConsumerState<_EventForm> {
                   ],
                 ),
               ),
-            // Editing keeps People on the event's page (#446).
-            if (widget.event == null)
+            // A done event's people are who was there (#576).
+            if (!(widget.event?.done ?? false))
               LabeledField(
                 label: l10n.eventPeople,
                 child: Wrap(
@@ -563,10 +589,9 @@ class _EventFormState extends ConsumerState<_EventForm> {
                           size: AvatarSize.inline,
                         ),
                         label: Text(person.name),
-                        onDeleted: () => setState(() {
-                          _people.remove(person);
-                          _suggest();
-                        }),
+                        onDeleted: () => setState(
+                          () => _follow(() => _people.remove(person)),
+                        ),
                         deleteButtonTooltipMessage: l10n.eventFormPersonRemove(
                           person.name,
                         ),
