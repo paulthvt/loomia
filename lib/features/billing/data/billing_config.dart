@@ -8,7 +8,7 @@
 /// so everything is open.
 abstract final class BillingConfig {
   static const String android = 'goog_ZLZgoWBtzvjnNvTFRKqXaQbBwWY';
-  static const String ios = '';
+  static const String ios = 'appl_kSoNcifRXbsCpayUgPGlAfdJKxP';
 
   /// A web config (RevenueCat Billing, Stripe or Paddle) in the project.
   static const String web = '';
