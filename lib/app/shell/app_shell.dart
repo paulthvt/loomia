@@ -54,13 +54,19 @@ class AppShell extends ConsumerWidget {
   /// app. Pages pushed inside a tab pop first: their navigator is asked
   /// before this route's.
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PopScope(
-    canPop: location == Routes.today,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) context.go(Routes.today);
-    },
-    child: _chrome(context, ref),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Identifies the user with RevenueCat from their first launch, so their
+    // customer exists and access can be granted from the dashboard. Read-only
+    // without a subscription (#110) reads it.
+    ref.listen(accessProvider, (_, _) {});
+    return PopScope(
+      canPop: location == Routes.today,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.today);
+      },
+      child: _chrome(context, ref),
+    );
+  }
 
   Widget _chrome(BuildContext context, WidgetRef ref) {
     final size = context.screenSize;
@@ -149,10 +155,6 @@ class AppSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Identifies the user with RevenueCat from their first launch, so their
-    // customer exists and access can be granted from the dashboard. Read-only
-    // without a subscription (#110) reads it.
-    ref.listen(accessProvider, (_, _) {});
     final colors = LoomiaColors.of(context);
     final l10n = AppLocalizations.of(context);
     final account = ref.watch(accountProvider);

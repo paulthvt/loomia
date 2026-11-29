@@ -7,6 +7,7 @@ import 'package:loomia/core/ui/contact_row.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -18,6 +19,8 @@ import 'package:loomia/features/goals/presentation/goals_page.dart';
 import 'package:loomia/features/settings/presentation/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/fake_auth_repository.dart';
+import '../../features/billing/fake_billing.dart';
 import '../../features/contacts/fake_activity_repository.dart';
 import '../../features/contacts/fake_people_repository.dart';
 import '../../features/goals/fake_goals_repository.dart';
@@ -37,6 +40,21 @@ Finder _tab(String label) => find.descendant(
 );
 
 void main() {
+  for (final size in const [Size(390, 844), Size(1280, 800)]) {
+    testWidgets('signed in at $size: identifies the user with RevenueCat', (
+      tester,
+    ) async {
+      final billing = FakeBilling();
+      final auth = FakeAuthRepository()
+        ..session = true
+        ..userId = 'u1'
+        ..account = const Account(firstName: 'Pauline', email: 'p@example.com');
+      await pumpLoomia(tester, size: size, auth: auth, billing: billing);
+
+      expect(billing.identified, ['u1']);
+    });
+  }
+
   testWidgets('mobile: no sidebar, Settings opens from the top bar', (
     tester,
   ) async {
