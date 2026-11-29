@@ -95,7 +95,7 @@ void main() {
     ]);
     await pumpLoomia(tester, size: _phone, people: people);
 
-    expect(find.text('2 people are worth a message today'), findsOneWidget);
+    expect(find.text('2 people to follow up today'), findsOneWidget);
     expect(find.text('Anna'), findsOneWidget);
     expect(find.text('Bruno'), findsOneWidget);
     expect(find.text('Chloé'), findsNothing);
@@ -105,7 +105,7 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Anna')).dy),
     );
     expect(find.text('Send a first message'), findsNWidgets(2));
-    expect(find.text('Samples · 1 of 5'), findsNWidgets(2));
+    expect(find.text('Samples workflow · step 1 of 5'), findsNWidgets(2));
     // The accent chip only where the date says something: late.
     expect(find.text('2 days late'), findsOneWidget);
     expect(find.text('Due today'), findsNothing);
@@ -308,7 +308,7 @@ void main() {
     ]);
     await pumpLoomia(tester, size: _tallPhone, people: people);
 
-    expect(find.text('2 people are worth a message today'), findsOneWidget);
+    expect(find.text('2 people to follow up today'), findsOneWidget);
     expect(find.text('Send her the price list'), findsOneWidget);
     expect(find.text('Call back'), findsOneWidget);
     expect(find.text('Reminder'), findsNWidgets(2));
@@ -364,7 +364,7 @@ void main() {
     await pumpLoomia(tester, size: _tallPhone, people: people);
 
     expect(find.byType(ActionItem), findsNWidgets(5));
-    expect(find.text('7 people are worth a message today'), findsOneWidget);
+    expect(find.text('7 people to follow up today'), findsOneWidget);
     await tester.tap(find.text('And 2 more waiting'));
     await tester.pumpAndSettle();
 
@@ -838,10 +838,7 @@ void main() {
           events: events,
         );
         expect(row(), findsOneWidget);
-        expect(
-          find.text('One person is worth a message today'),
-          findsOneWidget,
-        );
+        expect(find.text('One person to follow up today'), findsOneWidget);
 
         await tester.tap(find.text(button));
         await tester.pumpAndSettle();
