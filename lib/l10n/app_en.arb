@@ -2282,11 +2282,11 @@
   },
   "pushRitualPlanTitle": "Plan {month}",
   "@pushRitualPlanTitle": {
-    "description": "Card title, and month-end push title, when last month is closed (or was never planned) and only next month's plan is left.",
+    "description": "Card title, and month-end push title, when last month is closed (or was never planned) and only next month's plan is left. The month name may be left out where it would need elision (French: say « Prépare le mois à venir », not « le mois de {month} », which breaks for avril, août, octobre).",
     "placeholders": { "month": { "type": "DateTime", "format": "MMMM" } }
   },
-  "pushRitualPlanBody": "Pick a few numbers before the month starts.",
-  "@pushRitualPlanBody": { "description": "Under the card's title, and the month-end push body, when only next month's plan is left." },
+  "pushRitualPlanBody": "Set your goals before the month starts.",
+  "@pushRitualPlanBody": { "description": "Under the card's title, and the month-end push body, when only next month's plan is left. Say goals plainly; « a few numbers » read as vague." },
   "pushShareAccepted": "{name} now shares their goals with you",
   "@pushShareAccepted": {
     "description": "Push to the person who sent an invite to share goals, once it is accepted. {name} is the contact as they wrote it on their card. Tapping it opens that contact.",
