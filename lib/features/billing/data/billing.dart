@@ -41,15 +41,21 @@ class Billing {
         );
         _configured = true;
         Purchases.addCustomerInfoUpdateListener(
-          (info) => _changes.add(accessFrom(info)),
+          (info) => _changes.add(_logged(accessFrom(info))),
         );
-        return accessFrom(await Purchases.getCustomerInfo());
+        return _logged(accessFrom(await Purchases.getCustomerInfo()));
       }
-      return accessFrom((await Purchases.logIn(userId)).customerInfo);
+      return _logged(accessFrom((await Purchases.logIn(userId)).customerInfo));
     } on Object catch (error) {
       _log.info('access unchecked', error);
       return Access.unchecked;
     }
+  }
+
+  /// Debug builds print it; release keeps `fine` out of Sentry.
+  static Access _logged(Access access) {
+    _log.fine('$access');
+    return access;
   }
 
   static String _platformKey() {
@@ -68,17 +74,22 @@ Access accessFrom(CustomerInfo info) {
   final active = info.entitlements.active;
   final personal = active[Entitlement.personal.name];
   final expiration = personal?.expirationDate;
+  final ends = expiration == null ? null : DateTime.parse(expiration).toUtc();
   final limited =
       personal != null &&
       (personal.store == Store.promotional ||
           personal.periodType == PeriodType.trial);
   return Access(
     {for (final id in active.keys) ?known[id]},
-    trialEndsAt: limited && expiration != null
-        ? DateTime.parse(expiration).toUtc()
+    trialEndsAt: limited && ends != null && ends.isBefore(_lifetime)
+        ? ends
         : null,
   );
 }
+
+/// A dashboard Lifetime grant arrives as an end date 200 years out, not as
+/// none; anything past this is lifetime.
+final _lifetime = DateTime.utc(2200);
 
 final billingProvider = Provider<Billing>((ref) => Billing());
 

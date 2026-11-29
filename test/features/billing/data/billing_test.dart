@@ -43,8 +43,15 @@ CustomerInfo _customer(List<EntitlementInfo> entitlements) => CustomerInfo(
 void main() {
   group('accessFrom', () {
     test('lifetime promotional personal: personal, no trial end', () {
+      // What the dashboard's Lifetime grant really sends: 200 years out.
       final access = accessFrom(
-        _customer([_entitlement('personal', store: Store.promotional)]),
+        _customer([
+          _entitlement(
+            'personal',
+            store: Store.promotional,
+            expirationDate: '2226-10-12T10:51:26Z',
+          ),
+        ]),
       );
       expect(access, const Access({Entitlement.personal}));
     });

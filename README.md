@@ -250,7 +250,7 @@ the database knows who they are: RevenueCat holds the grant.
 3. RevenueCat dashboard → Customers → paste the UID → open the customer →
    Entitlements → **Grant**: `personal`, duration **Lifetime** for a founding
    tester (or an end date).
-4. It reaches the app at its next launch, or straight away if it is open.
+4. It reaches the app at its next launch (RevenueCat does not push dashboard changes to an open app).
 
 ## Checks
 
