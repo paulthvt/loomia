@@ -37,6 +37,7 @@ lib/
     constants/ extensions/ utils/
   features/
     auth/                        # welcome, sign in, register, reset, guard
+    billing/                     # RevenueCat entitlements, feature → entitlement map
     dashboard/ contacts/ follow_ups/ team/ goals/
 test/                            # mirrors lib/
 ```
@@ -280,6 +281,27 @@ Firebase Cloud Messaging, Android and iOS (#268); only `firebase_core` and
   gets no other: a new kind ships its strings first, then joins that list.
   `tool/push_strings.dart` writes the English text for a key a language
   lacks, so every key the sender names exists on the phone.
+
+### Billing — RevenueCat
+
+RevenueCat owns access, Supabase owns data (#105, #107). The RevenueCat
+customer ID is the Supabase user ID: `Billing.identify` follows the signed-in
+user with `logIn` / `logOut`. `features/billing/data/billing.dart` is the only
+`purchases_flutter` code, and maps `CustomerInfo` to the app's `Access`. The
+app checks entitlements (`personal`, `team`), never products; Team products
+carry both. `featureEntitlements` in `domain/access.dart` is the one place a
+feature is tied to a tier.
+
+No copy of entitlements in Supabase until a server-side paid feature needs one
+(then: a RevenueCat webhook). Gating is client-side, so it fails open: with no
+key for the platform, an SDK error or no network before the first answer,
+access is `Access.unchecked` and everything stays open. Nobody gets locked
+out by a network error. The SDK's own cache of the customer is the only
+on-device state outside the Supabase session, an exception to Online-only
+(#46) that the SDK owns. Public SDK keys are committed in `billing_config.dart`;
+the secret key lives in Supabase secrets only. Grants (trial, founding
+testers, complimentary access) come from RevenueCat, never from an account ID
+in the code (README.md → Complimentary access).
 
 ### Releases — fastlane for store uploads
 

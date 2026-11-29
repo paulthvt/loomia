@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/loomia_wordmark.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/auth/presentation/account_photo.dart';
+import 'package:loomia/features/billing/presentation/access_provider.dart';
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,13 +54,19 @@ class AppShell extends ConsumerWidget {
   /// app. Pages pushed inside a tab pop first: their navigator is asked
   /// before this route's.
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PopScope(
-    canPop: location == Routes.today,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) context.go(Routes.today);
-    },
-    child: _chrome(context, ref),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Identifies the user with RevenueCat from their first launch, so their
+    // customer exists and access can be granted from the dashboard. Read-only
+    // without a subscription (#110) reads it.
+    ref.listen(accessProvider, (_, _) {});
+    return PopScope(
+      canPop: location == Routes.today,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.today);
+      },
+      child: _chrome(context, ref),
+    );
+  }
 
   Widget _chrome(BuildContext context, WidgetRef ref) {
     final size = context.screenSize;

@@ -18,6 +18,9 @@ class FakeAuthRepository implements AuthRepository {
 
   bool session = false;
 
+  @override
+  String? userId;
+
   final StreamController<AuthChange> _changes =
       StreamController<AuthChange>.broadcast();
 

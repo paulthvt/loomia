@@ -56,6 +56,9 @@ dependencies:
   # Reads the app's own version at runtime for the Settings footer. Already
   # resolved transitively (sentry/supabase); direct because lib/ imports it.
   package_info_plus: ^10.2.2
+  # Subscriptions on Play, the App Store and the web through one SDK (#105).
+  # RevenueCat owns access; its customer ID is the Supabase user ID.
+  purchases_flutter: ^12.0.0
   # Reports uncaught errors from release builds. Uncaught Dart exceptions don't
   # crash the app, so Play vitals never sees them. Chosen over Crashlytics
   # because it covers Web and needs no Firebase (#47).
