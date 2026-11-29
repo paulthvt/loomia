@@ -118,12 +118,30 @@
       }
     },
     {
+      "identity" : "purchases-hybrid-common",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RevenueCat/purchases-hybrid-common.git",
+      "state" : {
+        "revision" : "7737fd0469b0f3f1ca3b9229c44423800c7ae24a",
+        "version" : "21.0.0"
+      }
+    },
+    {
+      "identity" : "purchases-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RevenueCat/purchases-ios-spm",
+      "state" : {
+        "revision" : "a835ead7b1b0439864e2450e17c08be193aec473",
+        "version" : "5.103.2"
+      }
+    },
+    {
       "identity" : "sentry-apple-binaries",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-apple-binaries",
       "state" : {
-        "revision" : "8851964e4f4dbabb6b986c5f4c9b8f8996ed2842",
-        "version" : "9.35.0"
+        "revision" : "9c878c9f292022e8f06890890e367572046216f6",
+        "version" : "9.36.0"
       }
     }
   ],
