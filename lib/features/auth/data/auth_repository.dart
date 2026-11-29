@@ -35,6 +35,9 @@ class AuthRepository {
 
   bool get hasSession => _auth.currentSession != null;
 
+  /// The Supabase user ID, null when signed out. Billing's customer ID.
+  String? get userId => _auth.currentUser?.id;
+
   /// Null when signed out.
   Account? get account {
     final user = _auth.currentUser;

@@ -237,6 +237,21 @@ setup:
    `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"bug_reporter": true}' where email = '…';`
    It reaches the app at the next token refresh (up to an hour) or sign-in.
 
+### Complimentary access
+
+Founding testers (every account created before the public launch) get the
+Personal plan free for life; complimentary access for anyone else works the
+same way, with an end date or lifetime (#105, #108). Nothing in the app or
+the database knows who they are: RevenueCat holds the grant.
+
+1. The person signs in once on the app, so their RevenueCat customer exists.
+2. Copy their user ID: Supabase dashboard → Authentication → Users → the row's
+   UID.
+3. RevenueCat dashboard → Customers → paste the UID → open the customer →
+   Entitlements → **Grant**: `personal`, duration **Lifetime** for a founding
+   tester (or an end date).
+4. It reaches the app at its next launch, or straight away if it is open.
+
 ## Checks
 
 ```bash
