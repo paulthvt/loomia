@@ -2089,5 +2089,9 @@
   "firstRunInviteBody": "Si une personne avec qui tu travailles t’a envoyé un code, saisis-le pour partager tes objectifs avec elle. Tu peux aussi le faire plus tard dans les Paramètres.",
   "@firstRunInviteBody": {
     "description": "Under the invite-code title during onboarding. Sharing lets the person who sent the code see the user's goals; Skip moves on, and the code can be entered later in Settings → Sharing."
+  },
+  "calendarShowMonth": "Afficher tout le mois",
+  "@calendarShowMonth": {
+    "description": "Screen-reader label of the small handle under the phone Calendar's month once it has folded into one week; tapping it opens the whole month again."
   }
 }
