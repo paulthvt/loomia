@@ -15,6 +15,7 @@ class Task {
     this.dueTime,
     this.alert = true,
     this.eventId,
+    this.fromName,
   });
 
   final String id;
@@ -44,6 +45,10 @@ class Task {
   /// The event this task follows up (#574), one of the owner's; null for a
   /// task of its own.
   final String? eventId;
+
+  /// Who sent it (#574): the first name of the person they are connected
+  /// with, as it was then; null for one's own task.
+  final String? fromName;
 
   bool get done => doneOn != null;
 

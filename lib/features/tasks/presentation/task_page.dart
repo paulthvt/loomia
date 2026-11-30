@@ -245,6 +245,12 @@ class TaskView extends StatelessWidget {
           icon: const Icon(Icons.calendar_today_rounded),
           text: DateFormat.MMMMEEEEd(l10n.localeName).format(task.dueOn),
         ),
+        // Someone connected sent it (#574).
+        if (task.fromName case final from?)
+          HeroLine(
+            icon: const Icon(Icons.person_outline_rounded),
+            text: l10n.taskFrom(from),
+          ),
         if (time != null)
           HeroLine(
             icon: const Icon(Icons.schedule_rounded),

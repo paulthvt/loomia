@@ -22,13 +22,16 @@ import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
+import 'package:loomia/features/calendar/data/follow_up_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/event_form.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
 import 'package:loomia/features/calendar/presentation/follow_ups_block.dart';
+import 'package:loomia/features/calendar/presentation/follow_ups_controller.dart';
 import 'package:loomia/features/calendar/presentation/people_picker.dart';
 import 'package:loomia/features/calendar/presentation/report_editor.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
@@ -39,6 +42,9 @@ import 'package:loomia/features/contacts/domain/search_key.dart';
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/sharing/domain/share_item.dart';
+import 'package:loomia/features/sharing/domain/shared_goals.dart';
+import 'package:loomia/features/sharing/presentation/contact_sharing_controller.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/tasks/presentation/task_sheet.dart';
 import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
@@ -81,6 +87,43 @@ final previousReportProvider = FutureProvider.autoDispose
           ),
       retry: (error, _) => null,
     );
+
+/// [shared] when its items include tasks: the follow-up sheet offers to
+/// send to them, by their first name, else the contact's.
+Teammate? _teammate(
+  SharedGoals? shared,
+  String personId,
+  List<EventPerson> people,
+) {
+  if (shared == null || !shared.items.contains(ShareItem.tasks)) return null;
+  final contact = people
+      .where((p) => p.person.id == personId)
+      .firstOrNull
+      ?.person
+      .name;
+  final name = shared.memberFirstName.isEmpty
+      ? (contact ?? '')
+      : shared.memberFirstName;
+  return name.isEmpty ? null : (personId: personId, name: name);
+}
+
+/// Removes the record only; their task stays.
+Future<void> _removeSent(
+  BuildContext context,
+  WidgetRef ref,
+  SentFollowUp item,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  try {
+    await ref.read(followUpRepositoryProvider).remove(item.id);
+  } on PeopleFailure catch (failure) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(peopleFailureCopy(l10n, failure))),
+    );
+  }
+  ref.invalidate(sentFollowUpsProvider(item.eventId));
+}
 
 /// One event on mobile and tablet: a screen of its own above the month.
 class EventPage extends StatelessWidget {
@@ -164,6 +207,21 @@ class EventPane extends ConsumerWidget {
               )
               .value;
     final tasks = ref.watch(tasksProvider(owner)).value ?? const <Task>[];
+    // The one attendee, when connected and getting tasks (#574).
+    final teammate = report.isEmpty || attendee == null
+        ? null
+        : _teammate(
+            ref.watch(contactSharingProvider(attendee.personId)).value?.shared,
+            attendee.personId,
+            people,
+          );
+    final sent =
+        ref.watch(sentFollowUpsProvider(event.id)).value ??
+        const <SentFollowUp>[];
+    final previousSent = previous == null
+        ? const <SentFollowUp>[]
+        : ref.watch(sentFollowUpsProvider(previous.id)).value ??
+              const <SentFollowUp>[];
     return EventView(
       report: report,
       previousReport: previous,
@@ -176,8 +234,12 @@ class EventPane extends ConsumerWidget {
           context,
           day: followUpDay(event.day, today()),
           eventId: event.id,
+          teammate: teammate,
         ),
       ),
+      sent: sent,
+      previousSent: previousSent,
+      onRemoveSent: (item) => unawaited(_removeSent(context, ref, item)),
       onOpenTask: (task) =>
           unawaited(showTask(context, day: task.dueOn, editing: task)),
       onToggleTask: (task) => unawaited(toggleTask(context, ref, task)),
@@ -413,6 +475,9 @@ class EventView extends StatelessWidget {
     this.previousReport,
     this.followUps = const [],
     this.previousFollowUps = const [],
+    this.sent = const [],
+    this.previousSent = const [],
+    this.onRemoveSent,
     this.onAddFollowUp,
     this.onOpenTask,
     this.onToggleTask,
@@ -456,6 +521,11 @@ class EventView extends StatelessWidget {
 
   /// [previousReport]'s follow-ups, read in its sheet.
   final List<Task> previousFollowUps;
+
+  /// Sent to the connected attendee (#574), here and on [previousReport].
+  final List<SentFollowUp> sent;
+  final List<SentFollowUp> previousSent;
+  final void Function(SentFollowUp)? onRemoveSent;
   final VoidCallback? onAddFollowUp;
   final void Function(Task)? onOpenTask;
   final void Function(Task)? onToggleTask;
@@ -550,6 +620,7 @@ class EventView extends StatelessWidget {
                   report: previous.report ?? const [],
                   day: previous.day,
                   followUps: previousFollowUps,
+                  sent: previousSent,
                   onOpenEvent: () => openEvent(context, previous.id),
                 ),
               ),
@@ -564,13 +635,17 @@ class EventView extends StatelessWidget {
             ),
           ],
           if (onAddFollowUp case final onAdd?
-              when report.isNotEmpty || followUps.isNotEmpty) ...[
+              when report.isNotEmpty ||
+                  followUps.isNotEmpty ||
+                  sent.isNotEmpty) ...[
             SizedBox(height: report.isEmpty ? AppSpacing.lg : AppSpacing.sm),
             FollowUpsBlock(
               tasks: followUps,
               onAdd: onAdd,
               onOpen: (task) => onOpenTask?.call(task),
               onToggle: (task) => onToggleTask?.call(task),
+              sent: sent,
+              onRemoveSent: onRemoveSent,
             ),
           ],
           if (steps.isNotEmpty) ...[

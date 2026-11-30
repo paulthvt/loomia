@@ -284,8 +284,8 @@ class ContactDetails extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final confirmed = await confirmDestructive(
       context,
-      title: l10n.contactStopSharingTitle(name),
-      body: l10n.contactStopSharingBody,
+      title: l10n.contactStopConnectionTitle(name),
+      body: l10n.contactStopConnectionBody,
       action: l10n.sharingStopAction,
     );
     if (confirmed) onStopSharing();

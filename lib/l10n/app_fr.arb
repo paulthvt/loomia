@@ -1419,19 +1419,6 @@
       }
     }
   },
-  "contactStopSharingTitle": "Ne plus voir ce que {name} partage ?",
-  "@contactStopSharingTitle": {
-    "description": "Title of the dialog confirming the user no longer wants to see a team member's shared goals. name is their first name.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contactStopSharingBody": "Ses objectifs ne s’afficheront plus ici et tes propres notes réapparaîtront. Pour les voir à nouveau, envoie une nouvelle invitation.",
-  "@contactStopSharingBody": {
-    "description": "Body of that dialog."
-  },
   "contactInviteSent": "Invitation envoyée · {code}",
   "@contactInviteSent": {
     "description": "On a team member's contact page while an invite to share goals is open. code is the invite code, e.g. 'ABCD-EFGH'.",

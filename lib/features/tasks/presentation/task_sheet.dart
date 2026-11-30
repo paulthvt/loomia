@@ -12,6 +12,9 @@ import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/scope_dialog.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
+import 'package:loomia/features/calendar/data/follow_up_repository.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
+import 'package:loomia/features/calendar/presentation/follow_ups_controller.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/reminder_sheet.dart';
@@ -29,13 +32,28 @@ Future<Task?> showTask(
   required DateTime day,
   Task? editing,
   String? eventId,
+  Teammate? teammate,
 }) => LoomiaDialog.show<Task>(
   context,
-  (_) => _TaskForm(day: day, editing: editing, eventId: eventId),
+  (_) => _TaskForm(
+    day: day,
+    editing: editing,
+    eventId: eventId,
+    teammate: teammate,
+  ),
 );
 
+/// The event's attendee, connected and getting tasks (#574): a follow-up
+/// can go to them instead.
+typedef Teammate = ({String personId, String name});
+
 class _TaskForm extends ConsumerStatefulWidget {
-  const _TaskForm({required this.day, this.editing, this.eventId});
+  const _TaskForm({
+    required this.day,
+    this.editing,
+    this.eventId,
+    this.teammate,
+  });
 
   /// The day this task is being created for; ignored when editing.
   final DateTime day;
@@ -45,6 +63,9 @@ class _TaskForm extends ConsumerStatefulWidget {
 
   /// The event a new task follows up (#574); ignored when editing.
   final String? eventId;
+
+  /// Set with [eventId] when adding: For me / For them.
+  final Teammate? teammate;
 
   @override
   ConsumerState<_TaskForm> createState() => _TaskFormState();
@@ -57,6 +78,12 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   late DateTime _day = widget.editing?.dueOn ?? widget.day;
   bool _saving = false;
   PeopleFailure? _failure;
+
+  // For the teammate (#574): what and when only, sent to their account.
+  bool _forTeammate = false;
+  String? _sendFailed;
+  Teammate? get _teammate =>
+      widget.editing == null && widget.eventId != null ? widget.teammate : null;
 
   // A time (#377): its push needs this phone's permission. Null allowed:
   // not asked yet, or no push here (the web).
@@ -167,6 +194,46 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           _failure = failure;
         });
       }
+    }
+  }
+
+  /// Sends the follow-up into the teammate's tasks; nothing is kept here
+  /// but the event's record of it.
+  Future<void> _send(Teammate teammate) async {
+    if (!_form.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final eventId = widget.eventId!;
+    setState(() {
+      _saving = true;
+      _failure = null;
+      _sendFailed = null;
+    });
+    try {
+      await ref
+          .read(followUpRepositoryProvider)
+          .send(
+            eventId: eventId,
+            personId: teammate.personId,
+            title: _title.text,
+            dueOn: _day,
+          );
+      ref.invalidate(sentFollowUpsProvider(eventId));
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.followUpSent(teammate.name))),
+      );
+    } on SendFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        if (failure == SendFailure.refused) {
+          _sendFailed = l10n.followUpSendFailed(teammate.name);
+        } else {
+          _failure = PeopleFailure.network;
+        }
+      });
     }
   }
 
@@ -312,6 +379,8 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     final material = MaterialLocalizations.of(context);
     final editing = widget.editing;
     final failure = _failure;
+    final teammate = _teammate;
+    final sending = teammate != null && _forTeammate;
 
     return Form(
       key: _form,
@@ -323,13 +392,19 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
             child: Text(material.cancelButtonLabel),
           ),
           FilledButton(
-            onPressed: _saving ? null : () => unawaited(_save()),
+            onPressed: _saving
+                ? null
+                : () => unawaited(sending ? _send(teammate) : _save()),
             child: _saving
                 ? const SizedBox.square(
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(material.saveButtonLabel),
+                : Text(
+                    sending
+                        ? l10n.followUpSend(teammate.name)
+                        : material.saveButtonLabel,
+                  ),
           ),
         ],
         child: Column(
@@ -338,6 +413,24 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           spacing: AppSpacing.ms,
           children: [
             if (failure != null) FormError(peopleFailureCopy(l10n, failure)),
+            if (_sendFailed case final message?) FormError(message),
+            if (teammate != null)
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(l10n.followUpForMe)),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l10n.followUpFor(teammate.name)),
+                  ),
+                ],
+                selected: {_forTeammate},
+                onSelectionChanged: _saving
+                    ? null
+                    : (selected) => setState(() {
+                        _forTeammate = selected.single;
+                        _sendFailed = null;
+                      }),
+              ),
             LabeledField(
               label: l10n.taskTitle,
               child: TextFormField(
@@ -360,17 +453,24 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
                 }
               }),
             ),
-            _timeField(l10n),
-            if (_showsRepeat) _repeatFields(),
-            LabeledField(
-              label: l10n.taskNote,
-              child: TextFormField(
-                controller: _note,
-                minLines: 2,
-                maxLines: 6,
-                textCapitalization: TextCapitalization.sentences,
+            if (sending)
+              Text(
+                l10n.followUpForHint(teammate.name),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: LoomiaColors.of(context).textMuted),
               ),
-            ),
+            if (!sending) _timeField(l10n),
+            if (!sending && _showsRepeat) _repeatFields(),
+            if (!sending)
+              LabeledField(
+                label: l10n.taskNote,
+                child: TextFormField(
+                  controller: _note,
+                  minLines: 2,
+                  maxLines: 6,
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+              ),
           ],
         ),
       ),

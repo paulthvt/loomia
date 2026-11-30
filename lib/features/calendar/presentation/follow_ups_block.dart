@@ -1,5 +1,8 @@
+import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/tasks/presentation/task_row.dart';
@@ -14,6 +17,8 @@ class FollowUpsBlock extends StatelessWidget {
     required this.onAdd,
     required this.onOpen,
     required this.onToggle,
+    this.sent = const [],
+    this.onRemoveSent,
     super.key,
   });
 
@@ -21,6 +26,10 @@ class FollowUpsBlock extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(Task) onOpen;
   final void Function(Task) onToggle;
+
+  /// What was sent to a connected teammate (#574): a record, no status.
+  final List<SentFollowUp> sent;
+  final void Function(SentFollowUp)? onRemoveSent;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +53,29 @@ class FollowUpsBlock extends StatelessWidget {
             detail: dayLabel(l10n, task.dueOn, now),
             onOpen: () => onOpen(task),
             onToggle: () => onToggle(task),
+          ),
+        for (final item in sent)
+          LoomiaCard(
+            child: ListTile(
+              leading: Icon(
+                Icons.arrow_forward_rounded,
+                color: LoomiaColors.of(context).textMuted,
+              ),
+              title: Text(item.title),
+              subtitle: Text(
+                l10n.followUpSentLine(
+                  item.name,
+                  dayLabel(l10n, item.dueOn, now),
+                ),
+              ),
+              trailing: onRemoveSent == null
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.followUpRemoveSent,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => onRemoveSent!(item),
+                    ),
+            ),
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,

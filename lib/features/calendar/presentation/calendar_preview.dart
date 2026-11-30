@@ -5,6 +5,7 @@ import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
@@ -139,7 +140,7 @@ Widget eventDoneMobileLight() => _app(
 
 /// A mentoring call (#483): prep notes, the previous report, the report
 /// partly written.
-@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1640))
+@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1740))
 Widget eventReportMobileLight() => ProviderScope(
   child: _app(
     AppTheme.light,
@@ -163,7 +164,9 @@ Widget eventReportMobileLight() => ProviderScope(
         report: _call.report!,
         previousReport: _previousCall,
         followUps: _callFollowUps,
+        sent: _callSent,
         onAddFollowUp: () {},
+        onRemoveSent: (_) {},
       ),
     ),
   ),
@@ -182,6 +185,7 @@ Widget reportViewLight() => _app(
           report: _previousCall.report!,
           day: _previousCall.day,
           followUps: _callFollowUps,
+          sent: _callSent,
           onOpenEvent: () {},
         ),
       ),
@@ -208,6 +212,18 @@ final _callFollowUps = [
     doneOn: DateTime(2026, 10, 22),
     createdAt: DateTime(2026, 10, 22, 18, 20),
     eventId: 'm2',
+  ),
+];
+
+/// Sent to Claire, connected and getting tasks (#574).
+final _callSent = [
+  SentFollowUp(
+    id: 's1',
+    eventId: 'm2',
+    title: 'Pick her kit',
+    dueOn: DateTime(2026, 10, 26),
+    name: 'Claire',
+    sentAt: DateTime(2026, 10, 22, 18, 40),
   ),
 ];
 

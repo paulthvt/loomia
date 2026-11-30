@@ -1006,7 +1006,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Stop sharing'));
       await tester.pumpAndSettle();
-      expect(find.text('Stop seeing what Marie shares?'), findsOneWidget);
+      expect(find.text('Stop the connection with Marie?'), findsOneWidget);
+      expect(find.textContaining('send them tasks'), findsOneWidget);
       await tester.tap(find.text('Stop'));
       await tester.pumpAndSettle();
       expect(calls.stops, 1);

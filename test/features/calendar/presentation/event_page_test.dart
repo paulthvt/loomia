@@ -11,6 +11,7 @@ import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/desktop_calendar.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
@@ -18,6 +19,8 @@ import 'package:loomia/features/calendar/presentation/report_editor.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/sharing/domain/share_item.dart';
+import 'package:loomia/features/sharing/domain/shared_goals.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -27,10 +30,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_harness.dart';
 import '../../contacts/fake_people_repository.dart';
+import '../../sharing/fake_sharing_repository.dart';
 import '../../tasks/fake_task_repository.dart';
 import '../../workflows/fake_event_workflow_repository.dart';
 import '../../workflows/fake_workflow_repository.dart';
 import '../fake_event_repository.dart';
+import '../fake_follow_up_repository.dart';
 
 final _workshop = CalendarEvent(
   id: 'e1',
@@ -924,6 +929,8 @@ void main() {
       Size size = const Size(390, 1600),
       Object? failWith,
       FakeTaskRepository? tasks,
+      FakeFollowUpRepository? followUps,
+      FakeSharingRepository? sharing,
     }) async {
       final events = FakeEventRepository(list)
         ..failWith = failWith
@@ -933,6 +940,8 @@ void main() {
         size: size,
         events: events,
         tasks: tasks,
+        followUps: followUps,
+        sharing: sharing,
         people: FakePeopleRepository(people ?? [_claire]),
         eventWorkflows: FakeEventWorkflowRepository(types ?? [mentorat]),
       );
@@ -1094,6 +1103,85 @@ void main() {
             '${after.year}-${after.month.toString().padLeft(2, '0')}-'
             '${after.day.toString().padLeft(2, '0')}';
         expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+      });
+
+      FakeSharingRepository connected({bool tasks = true}) =>
+          FakeSharingRepository()
+            ..sharedGoalsValue = SharedGoals(
+              memberFirstName: 'Marie',
+              items: {ShareItem.goals, if (tasks) ShareItem.tasks},
+            );
+
+      Future<void> openSheet(WidgetTester tester) async {
+        await scrollTo(tester, find.text('Add a follow-up'));
+        await tester.tap(find.text('Add a follow-up'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a linked attendee who gets tasks: For Marie in the sheet', (
+        tester,
+      ) async {
+        await open(tester, [call()], sharing: connected());
+        await openSheet(tester);
+
+        expect(find.text('For me'), findsOneWidget);
+        expect(find.text('For Marie'), findsOneWidget);
+      });
+
+      testWidgets('tasks off: no choice', (tester) async {
+        await open(tester, [call()], sharing: connected(tasks: false));
+        await openSheet(tester);
+
+        expect(find.text('For me'), findsNothing);
+      });
+
+      testWidgets('two attendees: no choice', (tester) async {
+        await open(
+          tester,
+          [
+            call(
+              attendees: const [
+                Attendee(personId: 'p1'),
+                Attendee(personId: 'p2'),
+              ],
+            ),
+          ],
+          people: [_claire, _sarah],
+          sharing: connected(),
+        );
+        await openSheet(tester);
+
+        expect(find.text('For me'), findsNothing);
+      });
+
+      testWidgets('a sent row: title, name and day, no ring; remove', (
+        tester,
+      ) async {
+        final day = addDaysTo(today(), 2);
+        final followUps = FakeFollowUpRepository([
+          SentFollowUp(
+            id: 's1',
+            eventId: 'e1',
+            title: 'Pick her kit',
+            dueOn: day,
+            name: 'Marie',
+            sentAt: DateTime(2026, 11, 30, 18),
+          ),
+        ]);
+        await open(tester, [call()], followUps: followUps);
+        await scrollTo(tester, find.text('Pick her kit'));
+
+        expect(
+          find.text('Marie · ${DateFormat.MMMMd('en').format(day)}'),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Mark "Pick her kit" done'), findsNothing);
+
+        await tester.tap(find.byTooltip('Remove from this list'));
+        await tester.pumpAndSettle();
+
+        expect(followUps.calls, contains('remove(s1)'));
+        expect(find.text('Pick her kit'), findsNothing);
       });
 
       testWidgets('ticking on the event ticks the task', (tester) async {
