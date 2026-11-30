@@ -3840,15 +3840,13 @@
     "description": "Value of a shared count (new prospects, customers...) when progress is not shared, e.g. 'Aims for 8'.",
     "placeholders": { "target": { "type": "int" } }
   },
-  "contactStopSharingTitle": "Stop seeing what {name} shares?",
-  "@contactStopSharingTitle": {
-    "description": "Title of the dialog confirming the user no longer wants to see a team member's shared goals. name is their first name.",
-    "placeholders": { "name": { "type": "String" } }
+  "contactStopConnectionTitle": "Stop the connection with {name}?",
+  "@contactStopConnectionTitle": {
+    "description": "Title of the dialog confirming, from a team member's contact, that the user ends the connection with them. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
   },
-  "contactStopSharingBody": "Their goals stop showing here and your own notes come back. To see them again, send a new invite.",
-  "@contactStopSharingBody": {
-    "description": "Body of that dialog."
-  },
+  "contactStopConnectionBody": "You won't see what they share or be able to send them tasks. Your own notes stay. To connect again, send a new invite.",
+  "@contactStopConnectionBody": {"description": "Body of that dialog: what ends (seeing what they share, sending them tasks), what stays."},
   "contactInviteToConnect": "Invite to connect",
   "@contactInviteToConnect": {"description": "Button on a team member's contact page that opens the sheet inviting them to connect: they can then share their goals and get tasks from you."},
   "contactConnectedWith": "Connected with {name}",
