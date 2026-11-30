@@ -751,7 +751,7 @@ void main() {
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log something'));
+    await tester.tap(find.text('Add to history'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -779,7 +779,7 @@ void main() {
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log something'));
+    await tester.tap(find.text('Add to history'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Order'));
     await tester.pumpAndSettle();
