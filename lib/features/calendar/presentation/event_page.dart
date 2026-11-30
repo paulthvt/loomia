@@ -168,6 +168,9 @@ class EventPane extends ConsumerWidget {
       report: report,
       previousReport: previous,
       followUps: followUpsOf(tasks, event.id),
+      previousFollowUps: previous == null
+          ? const []
+          : followUpsOf(tasks, previous.id),
       onAddFollowUp: () => unawaited(
         showTask(
           context,
@@ -409,6 +412,7 @@ class EventView extends StatelessWidget {
     this.report = const [],
     this.previousReport,
     this.followUps = const [],
+    this.previousFollowUps = const [],
     this.onAddFollowUp,
     this.onOpenTask,
     this.onToggleTask,
@@ -449,6 +453,9 @@ class EventView extends StatelessWidget {
   /// This event's follow-ups (#574), from `followUpsOf`. Shown under the
   /// report, and kept in view when its type no longer has one.
   final List<Task> followUps;
+
+  /// [previousReport]'s follow-ups, read in its sheet.
+  final List<Task> previousFollowUps;
   final VoidCallback? onAddFollowUp;
   final void Function(Task)? onOpenTask;
   final void Function(Task)? onToggleTask;
@@ -542,6 +549,7 @@ class EventView extends StatelessWidget {
                   title: l10n.eventPreviousReport,
                   report: previous.report ?? const [],
                   day: previous.day,
+                  followUps: previousFollowUps,
                   onOpenEvent: () => openEvent(context, previous.id),
                 ),
               ),

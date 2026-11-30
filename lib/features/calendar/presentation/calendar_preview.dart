@@ -181,6 +181,7 @@ Widget reportViewLight() => _app(
         child: ReportView(
           report: _previousCall.report!,
           day: _previousCall.day,
+          followUps: _callFollowUps,
           onOpenEvent: () {},
         ),
       ),
