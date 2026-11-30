@@ -2,7 +2,7 @@
 "push_ritual_body_en" = "See how the month went, then pick what you aim for in %1$@. About two minutes.";
 "push_ritual_body_fr" = "Regarde comment s’est passé le mois, puis choisis ton objectif pour %1$@. Environ deux minutes.";
 "push_ritual_plan_body_en" = "Set your goals before the month starts.";
-"push_ritual_plan_body_fr" = "Choisis quelques chiffres avant que le mois ne commence.";
+"push_ritual_plan_body_fr" = "Fixe tes objectifs avant le début du mois.";
 "push_ritual_plan_title_en" = "Plan %1$@";
 "push_ritual_plan_title_fr" = "Prépare %1$@";
 "push_ritual_title_en" = "Close %1$@, plan %2$@";

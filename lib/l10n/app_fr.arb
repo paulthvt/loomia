@@ -48,7 +48,7 @@
   "authSaveAndSignInAction": "Enregistrer et se connecter",
   "authShowPassword": "Afficher le mot de passe",
   "authHidePassword": "Masquer le mot de passe",
-  "todaySectionEvents": "Événements",
+  "todaySectionEvents": "Événements à préparer",
   "todayHowDidItGo": "Comment s’est passé {title} ?",
   "todayEventDay": "{day}",
   "planEventTitle": "{type} — {name}",
@@ -68,7 +68,7 @@
   "todayDate": "{day}",
   "todayGreeting": "{part, select, morning{Bonjour} afternoon{Bon après-midi} other{Bonsoir}}",
   "todayGreetingNamed": "{part, select, morning{Bonjour, {name}} afternoon{Bon après-midi, {name}} other{Bonsoir, {name}}}",
-  "todayHeadline": "{count, plural, =1{Une personne mérite un message aujourd’hui} other{{count} personnes méritent un message aujourd’hui}}",
+  "todayHeadline": "{count, plural, =1{Une personne à relancer aujourd’hui} other{{count} personnes à relancer aujourd’hui}}",
   "todayDone": "{done} sur {total} terminés",
   "todayAllDone": "Tu as tout terminé pour aujourd’hui",
   "todayReminderDetail": "Rappel",
@@ -259,7 +259,7 @@
   "reminderInWeeks": "{count, plural, =1{Dans une semaine} other{Dans {count} semaines}}",
   "reminderPickDay": "Choisir un jour",
   "nextStepTitle": "Prochaine étape",
-  "nextStepProgress": "{workflow} · {index} sur {total}",
+  "nextStepProgress": "Parcours {workflow} · étape {index} sur {total}",
   "nextStepDueToday": "Pour aujourd’hui",
   "nextStepDueTomorrow": "Pour demain",
   "nextStepDueInDays": "Dans {days} jours",
@@ -392,7 +392,7 @@
   "pushRitualTitle": "Clôture {close}, prépare {plan}",
   "pushRitualBody": "Regarde comment s’est passé le mois, puis choisis ton objectif pour {plan}. Environ deux minutes.",
   "pushRitualPlanTitle": "Prépare {month}",
-  "pushRitualPlanBody": "Choisis quelques chiffres avant que le mois ne commence.",
+  "pushRitualPlanBody": "Fixe tes objectifs avant le début du mois.",
   "ritualStart": "Commencer",
   "closeStep": "Étape {step} sur {total}",
   "closeTitle": "Comment s’est passé {month} ?",
@@ -764,7 +764,7 @@
   "@tickUndoStale": {
     "description": "Snackbar when Undo is refused because the person was changed since the tick (for example on another device). Nothing was changed."
   },
-  "todaySectionPeople": "Personnes",
+  "todaySectionPeople": "Personnes à relancer",
   "@todaySectionPeople": {
     "description": "Section heading above the people worth a message today."
   },
@@ -781,7 +781,7 @@
       }
     }
   },
-  "todayHeadlineBoth": "{people, plural, =1{Une personne} other{{people} personnes}} et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "todayHeadlineBoth": "{people, plural, =1{Une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
   "@todayHeadlineBoth": {
     "description": "The Today hero sentence when there are both people and tasks due.",
     "placeholders": {
@@ -1595,7 +1595,7 @@
   "@factBioHint": {
     "description": "Placeholder inside the empty Bio field of the edit form, suggesting what to write."
   },
-  "factConcerns": "Préoccupations",
+  "factConcerns": "Problématiques",
   "@factConcerns": {
     "description": "Label of the issues a person wants help with (e.g. 'Sleep, stress'). Also the edit form field. French: 'Problématiques'."
   },
@@ -2093,5 +2093,44 @@
   "calendarShowMonth": "Afficher tout le mois",
   "@calendarShowMonth": {
     "description": "Screen-reader label of the small handle under the phone Calendar's month once it has folded into one week; tapping it opens the whole month again."
+  },
+  "todayHeadlineRemindersPeople": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}} et {people, plural, =1{une personne} other{{people} personnes}} à relancer aujourd’hui",
+  "@todayHeadlineRemindersPeople": {
+    "description": "The Today hero sentence when event checklist steps (the Events to prepare section) and people are due, no tasks. A reminder is one step to do for an event, e.g. 'Remind the guests'. French: 'rappels'.",
+    "placeholders": {
+      "reminders": {
+        "type": "int"
+      },
+      "people": {
+        "type": "int"
+      }
+    }
+  },
+  "todayHeadlineRemindersTasks": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}} et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "@todayHeadlineRemindersTasks": {
+    "description": "The Today hero sentence when event checklist steps and tasks are due, no people. See todayHeadlineRemindersPeople.",
+    "placeholders": {
+      "reminders": {
+        "type": "int"
+      },
+      "tasks": {
+        "type": "int"
+      }
+    }
+  },
+  "todayHeadlineAll": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}}, {people, plural, =1{une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "@todayHeadlineAll": {
+    "description": "The Today hero sentence when event checklist steps, people and tasks are all due, e.g. '3 event reminders, 3 people to follow up and 2 tasks today'. See todayHeadlineRemindersPeople.",
+    "placeholders": {
+      "reminders": {
+        "type": "int"
+      },
+      "people": {
+        "type": "int"
+      },
+      "tasks": {
+        "type": "int"
+      }
+    }
   }
 }
