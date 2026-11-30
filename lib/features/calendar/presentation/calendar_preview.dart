@@ -140,7 +140,7 @@ Widget eventDoneMobileLight() => _app(
 
 /// A mentoring call (#483): prep notes, the previous report, the report
 /// partly written.
-@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1640))
+@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1740))
 Widget eventReportMobileLight() => ProviderScope(
   child: _app(
     AppTheme.light,
