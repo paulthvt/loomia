@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:loomia/app/theme/app_colors.dart';
@@ -36,6 +37,41 @@ void main() {
       ),
       'Every 4 weeks on Tuesday · until March 2, 2027',
     );
+  });
+
+  testWidgets('"10:00 AM" stays whole on one line in the time column (#562)', (
+    tester,
+  ) async {
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = false;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+          child: Scaffold(
+            body: EventRow(
+              event: CalendarEvent(
+                id: 'e1',
+                title: 'Workshop',
+                startsAt: DateTime(2026, 10, 8, 10),
+                endsAt: DateTime(2026, 10, 8, 11),
+              ),
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final start = find.text('10:00 AM');
+    final line = tester
+        .renderObject<RenderParagraph>(start)
+        .preferredLineHeight;
+    final shown = tester.getRect(start);
+    expect(shown.width, lessThanOrEqualTo(EventRow.timeWidth));
+    expect(shown.height, lessThanOrEqualTo(line));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

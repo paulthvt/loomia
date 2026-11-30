@@ -78,22 +78,26 @@ List<Laned> dayLanes(List<CalendarEvent> events) => [
 /// one another, directly or through a third, splits the column into as
 /// many lanes as it needs at once; an item takes the first lane free at its
 /// start. One that ends as another starts doesn't overlap it. Events and
-/// timed tasks share it (#377). Equal starts keep [items]' order.
-List<({T item, int lane, int lanes})> placeInLanes<T>(
+/// timed tasks share it (#377). Equal starts keep [items]' order. [run]
+/// numbers the runs, in time order: a narrow column shows one as a count
+/// (#562).
+List<({T item, int lane, int lanes, int run})> placeInLanes<T>(
   List<T> items,
   Span Function(T item) span,
 ) {
-  final placed = <({T item, int lane, int lanes})>[];
+  final placed = <({T item, int lane, int lanes, int run})>[];
   var run = <({T item, int lane})>[];
   var laneEnds = <int>[];
   var runEnd = 0;
+  var runs = 0;
 
   void close() {
     final lanes = laneEnds.length;
     placed.addAll([
       for (final entry in run)
-        (item: entry.item, lane: entry.lane, lanes: lanes),
+        (item: entry.item, lane: entry.lane, lanes: lanes, run: runs),
     ]);
+    runs++;
     run = [];
     laneEnds = [];
   }

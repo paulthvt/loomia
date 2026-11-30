@@ -105,6 +105,15 @@ void main() {
       expect(laned.map((l) => (l.lane, l.lanes)), [(0, 2), (1, 2)]);
     });
 
+    test('each run of overlaps is numbered, in time order (#562)', () {
+      final laned = placeInLanes([
+        _at('a', 9, 0),
+        _at('b', 9, 30),
+        _at('c', 12, 0),
+      ], (e) => (start: startMinute(e), end: endMinute(e)));
+      expect(laned.map((l) => l.run), [0, 0, 1]);
+    });
+
     test('a task at 7:00 stretches the hours', () {
       expect(hourRange([], [taskSpan((hour: 7, minute: 0))]), (
         first: 7,

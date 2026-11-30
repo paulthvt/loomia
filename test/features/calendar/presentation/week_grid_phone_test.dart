@@ -156,7 +156,7 @@ void main() {
       findsOneWidget,
     );
     // The 19:00 on screen is the hour axis's, not the card's.
-    for (final title in ['Essential oils for sleep', 'Prod…']) {
+    for (final title in ['Essential oils for sleep']) {
       final inCard = find.ancestor(
         of: find.text(title),
         matching: find.byType(InkWell),
@@ -171,12 +171,34 @@ void main() {
     }
   });
 
-  testWidgets('mobile week: a narrow title keeps whole words', (tester) async {
-    await pumpGrid(tester);
-    expect(find.text('Prod…'), findsOneWidget);
-    expect(find.text('Product evening'), findsNothing);
+  testWidgets('mobile week: a narrow title that fits whole shows; one that '
+      'does not, its colour only, and a tap opens the day (#562)', (
+    tester,
+  ) async {
+    DateTime? opened;
+    await pumpGrid(
+      tester,
+      onDay: (day, _) => opened = day,
+      more: [
+        CalendarEvent(
+          id: 'short',
+          title: 'Yoga',
+          startsAt: DateTime(2026, 10, 22, 9),
+          endsAt: DateTime(2026, 10, 22, 11),
+        ),
+      ],
+    );
+    expect(find.text('Yoga'), findsOneWidget);
+    // Never cut with "…".
+    expect(find.textContaining('Prod'), findsNothing);
+    expect(find.textContaining('…'), findsNothing);
     // The wide column wraps it whole.
     expect(find.text('Essential oils for sleep'), findsOneWidget);
+
+    final product = find.bySemanticsLabel(RegExp('^Product evening, '));
+    expect(product, findsOneWidget);
+    await tester.tap(product);
+    expect(opened, DateTime(2026, 10, 23));
   });
 
   testWidgets('mobile week: tapping a narrow column selects it, the header '
@@ -668,11 +690,13 @@ void main() {
     });
   }
 
-  testWidgets('mobile week: a timed task beside an event at its time keeps '
-      'its title, no bare ring', (tester) async {
+  testWidgets('mobile week: a timed task and an event at the same time, too '
+      'thin side by side: one count that opens the day (#562)', (tester) async {
     final wednesday = DateTime(2026, 10, 21);
+    DateTime? opened;
     await pumpGrid(
       tester,
+      onDay: (day, _) => opened = day,
       more: [
         CalendarEvent(
           id: 'same',
@@ -691,7 +715,12 @@ void main() {
       ],
     );
     expect(find.byType(MonthTaskChip), findsNothing);
-    expect(find.textContaining(RegExp(r'^Cal')), findsOneWidget);
+    // Too thin side by side (#562): one count, opening the day.
+    expect(find.textContaining(RegExp(r'^Cal')), findsNothing);
+    final crowded = find.bySemanticsLabel('2 things at the same time');
+    expect(crowded, findsOneWidget);
+    await tester.tap(crowded);
+    expect(opened, wednesday);
   });
 
   Future<void> pumpView(

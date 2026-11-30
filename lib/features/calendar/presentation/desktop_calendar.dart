@@ -772,6 +772,7 @@ class WeekGrid extends StatelessWidget {
                       open: weekTasks[index].where((t) => !t.done).length,
                       people: due[index],
                       onDay: onDay,
+                      oneLine: compact,
                     ),
                   ),
               ],
@@ -1100,8 +1101,8 @@ class _StripCounts extends StatelessWidget {
   }
 }
 
-/// A desktop week column's heading: weekday, then the date in a circle,
-/// ringed today. Opens the day's popover.
+/// A week column's heading: weekday, then the date in a circle, ringed
+/// today; on a phone ([oneLine]) both on one line. Opens the day.
 class _ColumnHeader extends StatelessWidget {
   const _ColumnHeader({
     required this.day,
@@ -1111,10 +1112,14 @@ class _ColumnHeader extends StatelessWidget {
     required this.open,
     required this.onDay,
     this.people = 0,
+    this.oneLine = false,
   });
 
   static const double _circle = 36;
   static const double _ring = 1.5;
+  static const double _oneLine = 28;
+
+  final bool oneLine;
 
   final DateTime day;
   final bool selected;
@@ -1134,6 +1139,68 @@ class _ColumnHeader extends StatelessWidget {
     final scheme = theme.colorScheme;
     final colors = LoomiaColors.of(context);
     final weekday = DateFormat.E(Localizations.localeOf(context).toString());
+    final ring = BorderSide(color: scheme.primary, width: _ring);
+    final number = today
+        ? theme.textTheme.labelLarge?.copyWith(color: colors.primaryText)
+        : theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface);
+    final weekdayStyle = theme.textTheme.labelSmall?.copyWith(
+      color: colors.textMuted,
+    );
+    // A phone (#562): "Tue 10" on one line, today ringed whole, scaled
+    // down to a 40 dp column rather than cut.
+    final Widget heading = oneLine
+        ? SizedBox(
+            height: _oneLine,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _ring),
+              child: Center(
+                child: DecoratedBox(
+                  decoration: today
+                      ? ShapeDecoration(shape: StadiumBorder(side: ring))
+                      : const BoxDecoration(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.xs / 2,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${weekday.format(day)} ',
+                              style: weekdayStyle,
+                            ),
+                            TextSpan(text: '${day.day}', style: number),
+                          ],
+                        ),
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : Column(
+            spacing: AppSpacing.xs,
+            children: [
+              Text(weekday.format(day), style: weekdayStyle),
+              Container(
+                width: _circle,
+                height: _circle,
+                alignment: Alignment.center,
+                decoration: today
+                    ? BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.fromBorderSide(ring),
+                      )
+                    : null,
+                child: Text('${day.day}', style: number),
+              ),
+            ],
+          );
     return Semantics(
       button: true,
       selected: selected,
@@ -1149,38 +1216,7 @@ class _ColumnHeader extends StatelessWidget {
       child: InkWell(
         onTap: () => onDay(day, _globalRect(context)),
         borderRadius: BorderRadius.circular(AppRadii.md),
-        child: Column(
-          spacing: AppSpacing.xs,
-          children: [
-            Text(
-              weekday.format(day),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.textMuted,
-              ),
-            ),
-            Container(
-              width: _circle,
-              height: _circle,
-              alignment: Alignment.center,
-              decoration: today
-                  ? BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: scheme.primary, width: _ring),
-                    )
-                  : null,
-              child: Text(
-                '${day.day}',
-                style: today
-                    ? theme.textTheme.labelLarge?.copyWith(
-                        color: colors.primaryText,
-                      )
-                    : theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface,
-                      ),
-              ),
-            ),
-          ],
-        ),
+        child: heading,
       ),
     );
   }
@@ -1284,6 +1320,23 @@ class _DayColumn extends StatelessWidget {
               // the narrow form (#448).
               bool thin(int lanes) =>
                   narrow || compact && cardWidth(lanes) < WeekGrid._wideColumn;
+              void openDay() {
+                final column = _globalRect(context);
+                onDay(
+                  day,
+                  Rect.fromLTWH(column.left, column.top, column.width, 0),
+                );
+              }
+
+              final placed = placeInLanes<Object>([...events, ...tasks], _span);
+              // A phone's overlaps too thin for side by side (#562): one
+              // count over their time, opening the day.
+              final crowded = <int, List<Span>>{};
+              for (final item in placed) {
+                if (compact && item.lanes > 1 && thin(item.lanes)) {
+                  (crowded[item.run] ??= []).add(_span(item.item));
+                }
+              }
               return Stack(
                 children: [
                   for (var i = 1; i < hours; i++)
@@ -1294,35 +1347,47 @@ class _DayColumn extends StatelessWidget {
                       height: 1,
                       child: ColoredBox(color: rule),
                     ),
-                  for (final item in placeInLanes<Object>([
-                    ...events,
-                    ...tasks,
-                  ], _span))
+                  for (final spans in crowded.values)
                     Positioned(
-                      top: _y(_span(item.item).start) + 1,
+                      top: _y(spans.map((s) => s.start).reduce(math.min)) + 1,
                       height: math.max(
-                        _y(_span(item.item).end) -
-                            _y(_span(item.item).start) -
+                        _y(spans.map((s) => s.end).reduce(math.max)) -
+                            _y(spans.map((s) => s.start).reduce(math.min)) -
                             2,
                         minCard,
                       ),
-                      left: _inset + item.lane * width / item.lanes,
-                      width: cardWidth(item.lanes),
-                      child: switch (item.item) {
-                        final Task task => _WeekTask(
-                          task: task,
-                          onTap: () => onOpenTask?.call(task),
-                          narrow: thin(item.lanes),
-                        ),
-                        final event as CalendarEvent => _WeekCard(
-                          event: event,
-                          onTap: () => onOpen(event),
-                          now: now,
-                          compact: compact,
-                          narrow: thin(item.lanes),
-                        ),
-                      },
+                      left: _inset,
+                      width: width,
+                      child: _CrowdedCount(count: spans.length, onTap: openDay),
                     ),
+                  for (final item in placed)
+                    if (!crowded.containsKey(item.run) || item.lanes == 1)
+                      Positioned(
+                        top: _y(_span(item.item).start) + 1,
+                        height: math.max(
+                          _y(_span(item.item).end) -
+                              _y(_span(item.item).start) -
+                              2,
+                          minCard,
+                        ),
+                        left: _inset + item.lane * width / item.lanes,
+                        width: cardWidth(item.lanes),
+                        child: switch (item.item) {
+                          final Task task => _WeekTask(
+                            task: task,
+                            onTap: () => onOpenTask?.call(task),
+                            narrow: thin(item.lanes),
+                          ),
+                          final event as CalendarEvent => _WeekCard(
+                            event: event,
+                            onTap: () => onOpen(event),
+                            now: now,
+                            compact: compact,
+                            narrow: thin(item.lanes),
+                            onTooNarrow: compact ? openDay : null,
+                          ),
+                        },
+                      ),
                   if (showNow) ...[
                     Positioned(
                       top: _y(nowMinute) - _nowLine / 2,
@@ -1428,6 +1493,55 @@ class _WeekTask extends StatelessWidget {
         );
 }
 
+/// A phone column's overlapping events and tasks, too thin side by side
+/// (#562): one outlined block over their time, the count at its top. A tap
+/// opens the day, where each reads in full.
+class _CrowdedCount extends StatelessWidget {
+  const _CrowdedCount({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LoomiaColors.of(context);
+    return Semantics(
+      container: true,
+      button: true,
+      label: AppLocalizations.of(context).calendarAtSameTime(count),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: colors.surfaceDefault,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+          side: BorderSide(color: colors.borderStrong),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: _WeekCard._vertical,
+              ),
+              child: Text(
+                '$count',
+                maxLines: 1,
+                style: AppTypography.micro.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A desktop week card: time and title, a start bar while upcoming; done,
 /// outlined and muted. Too short for both lines: "14:00 · Team check-in".
 ///
@@ -1440,6 +1554,7 @@ class _WeekCard extends StatelessWidget {
     this.now,
     this.compact = false,
     this.narrow = false,
+    this.onTooNarrow,
   });
 
   static const double _bar = 3;
@@ -1449,6 +1564,10 @@ class _WeekCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool compact;
   final bool narrow;
+
+  /// [narrow] and its title doesn't fit whole: the card shows its colour
+  /// only, and a tap calls this instead (the phone's day sheet, #562).
+  final VoidCallback? onTooNarrow;
 
   /// Once the event is over by it, or done, the card steps back.
   final DateTime? now;
@@ -1468,6 +1587,7 @@ class _WeekCard extends StatelessWidget {
     BoxConstraints box,
     Color? ink, {
     required bool narrow,
+    VoidCallback? onTooNarrow,
   }) {
     final style =
         (narrow
@@ -1479,18 +1599,29 @@ class _WeekCard extends StatelessWidget {
       1,
       (box.maxHeight / _lineHeight(context, style)).floor(),
     );
+    // Whole words on every phone card: never a word split over two lines.
+    final fitted = fitWords(
+      title,
+      style: style,
+      width: box.maxWidth,
+      maxLines: lines,
+      scaler: MediaQuery.textScalerOf(context),
+      direction: Directionality.of(context),
+    );
+    // Too narrow for its whole title (#562): its colour only, and a tap
+    // opens the day, where it reads in full. Read aloud, it is still the
+    // card, which opens the event.
+    if (onTooNarrow case final open? when narrow && fitted != title) {
+      return InkWell(
+        onTap: open,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: const SizedBox.expand(),
+      );
+    }
     return ExcludeSemantics(
       child: Text(
-        narrow
-            ? fitWords(
-                title,
-                style: style,
-                width: box.maxWidth,
-                maxLines: lines,
-                scaler: MediaQuery.textScalerOf(context),
-                direction: Directionality.of(context),
-              )
-            : title,
+        fitted,
         maxLines: lines,
         overflow: narrow ? TextOverflow.clip : TextOverflow.ellipsis,
         style: style,
@@ -1566,6 +1697,7 @@ class _WeekCard extends StatelessWidget {
                       box,
                       ink,
                       narrow: narrow,
+                      onTooNarrow: onTooNarrow,
                     );
                   }
                   final lines =
