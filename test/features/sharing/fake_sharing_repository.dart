@@ -50,7 +50,7 @@ class FakeSharingRepository implements SharingRepository {
 
   @override
   Future<void> acceptInvite(String code, Set<ShareItem> items) async {
-    await _record('acceptInvite($code, ${items.length} items)');
+    await _record('acceptInvite($code, ${_names(items)})');
   }
 
   @override
@@ -61,7 +61,7 @@ class FakeSharingRepository implements SharingRepository {
 
   @override
   Future<void> setItems(Set<ShareItem> items) async {
-    await _record('setItems(${items.length} items)');
+    await _record('setItems(${_names(items)})');
   }
 
   @override
@@ -91,4 +91,8 @@ class FakeSharingRepository implements SharingRepository {
     await _record('saveAboutMe()');
     aboutMeValue = aboutMe;
   }
+
+  /// Stored names, sorted: `activity_targets,goals,tasks`.
+  String _names(Set<ShareItem> items) =>
+      (items.map((item) => item.stored).toList()..sort()).join(',');
 }

@@ -209,7 +209,7 @@ void main() {
     expect(find.text('Invite code'), findsOneWidget);
     // The step says what it's for (#538).
     expect(find.text('Got an invite code?'), findsOneWidget);
-    expect(find.textContaining('share your goals'), findsOneWidget);
+    expect(find.textContaining('connect with them'), findsOneWidget);
     expect(find.text(_question), findsNothing);
   });
 
@@ -403,7 +403,7 @@ void main() {
 
       await _choose(tester, 'dōTERRA');
 
-      expect(find.text('You share your goals with Alice'), findsOneWidget);
+      expect(find.text("You're connected with Alice"), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
       expect(find.text('Invite code'), findsNothing);
 

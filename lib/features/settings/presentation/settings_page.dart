@@ -394,7 +394,7 @@ class _SettingsListState extends ConsumerState<_SettingsList>
                   .maybeWhen(
                     data: (share) => Text(switch (share?.mentorFirstName) {
                       null => l10n.sharingNotSharing,
-                      '' => l10n.sharingWithNoName,
+                      '' => l10n.sharingConnectedShort,
                       final name => l10n.sharingWith(name),
                     }),
                     orElse: () => null,

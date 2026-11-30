@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.calls, contains('previewInvite(ABCDEFGH)'));
-    expect(find.text('Share your goals with Marie?'), findsOneWidget);
+    expect(find.text('Connect with Marie?'), findsOneWidget);
   });
 
   testWidgets('a mentor without a first name: the question goes without', (
@@ -62,7 +62,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Share your goals?'), findsOneWidget);
+    expect(find.text('Accept this invite?'), findsOneWidget);
   });
 
   testWidgets('switches default: activity on, progress off, about-me off', (
@@ -116,11 +116,36 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text('Connect'));
     await tester.pump();
 
-    expect(repo.calls.last, 'acceptInvite(ABCDEFGH, 1 items)');
+    expect(
+      repo.calls.last,
+      'acceptInvite(ABCDEFGH, activity_targets,goals,tasks)',
+    );
     expect(accepted, isTrue);
+  });
+
+  testWidgets('goals off: accepting sends no goals', (tester) async {
+    final repo = FakeSharingRepository()..previewInviteValue = 'Marie';
+
+    await pumpAcceptInvite(tester, repo, onAccepted: () {});
+    await tester.enterText(find.byType(TextField), 'ABCDEFGH');
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.widgetWithText(
+        SwitchListTile,
+        'Your volumes and level for the month',
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+
+    expect(repo.calls.last, 'acceptInvite(ABCDEFGH, activity_targets,tasks)');
   });
 
   testWidgets('InviteFailure.alreadySharing shows error', (tester) async {
@@ -134,12 +159,13 @@ void main() {
     await tester.pumpAndSettle();
 
     repo.failWith = InviteFailure.alreadySharing;
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text('Connect'));
     await tester.pump();
 
     expect(
       find.text(
-        'You already share your goals. Stop that first in Settings → Sharing.',
+        "You're already connected with someone. Stop that first in "
+        'Settings → Sharing.',
       ),
       findsOneWidget,
     );
@@ -174,11 +200,11 @@ void main() {
     await tester.pumpAndSettle();
 
     repo.failWith = Exception('offline');
-    await tester.tap(find.text('Share'));
+    await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();
 
     expect(find.text('Something went wrong. Try again.'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Connect'), findsOneWidget);
   });
 
   testWidgets('Continue disabled when normaliseCode is null', (tester) async {

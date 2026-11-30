@@ -12,13 +12,15 @@ import 'package:loomia/features/sharing/data/sharing_repository.dart';
 import 'package:loomia/features/sharing/domain/share_item.dart';
 import 'package:loomia/features/sharing/domain/shared_goals.dart';
 import 'package:loomia/features/sharing/presentation/accept_invite.dart';
+import 'package:loomia/features/sharing/presentation/share_switches.dart';
 import 'package:loomia/features/sharing/presentation/sharing_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whom the member shares with; an account may have no first name.
-String sharingLinkedCopy(AppLocalizations l10n, String name) =>
-    name.isEmpty ? l10n.sharingLinkedNoName : l10n.sharingLinkedWith(name);
+String sharingLinkedCopy(AppLocalizations l10n, String name) => name.isEmpty
+    ? l10n.sharingConnectedNoName
+    : l10n.sharingConnectedWith(name);
 
 void _showFailure(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
@@ -130,7 +132,7 @@ class _SharingPageState extends ConsumerState<SharingPage> {
       context,
       title: l10n.sharingStopTitle,
       action: l10n.sharingStopAction,
-      body: l10n.sharingStopBody,
+      body: l10n.sharingStopConnectionBody,
     );
     if (!confirmed || !mounted) return;
 
@@ -309,34 +311,10 @@ class _LinkedStateState extends ConsumerState<_LinkedState> {
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.lg),
-        SettingsGroup(
-          children: [
-            ListTile(
-              title: Text(l10n.inviteAlwaysShared),
-              trailing: Text(l10n.inviteAlwaysSharedBadge),
-            ),
-            SwitchListTile(
-              title: Text(l10n.shareItemActivityTargets),
-              value: _items.contains(ShareItem.activityTargets),
-              onChanged: _busy
-                  ? null
-                  : (value) => _toggle(ShareItem.activityTargets, value),
-            ),
-            SwitchListTile(
-              title: Text(l10n.shareItemProgress),
-              value: _items.contains(ShareItem.progress),
-              onChanged: _busy
-                  ? null
-                  : (value) => _toggle(ShareItem.progress, value),
-            ),
-            SwitchListTile(
-              title: Text(l10n.shareItemAboutMe),
-              value: _items.contains(ShareItem.aboutMe),
-              onChanged: _busy
-                  ? null
-                  : (value) => _toggle(ShareItem.aboutMe, value),
-            ),
-          ],
+        ShareSwitches(
+          items: _items,
+          name: widget.share.mentorFirstName,
+          onChanged: _busy ? null : _toggle,
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton.tonal(
