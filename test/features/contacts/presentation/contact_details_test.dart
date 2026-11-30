@@ -737,6 +737,7 @@ void main() {
     ContactSharing shared({
       String memberFirstName = 'Marie',
       Set<ShareItem> items = const {},
+      bool goals = true,
       MonthPlan? plan,
       bool noPlan = false,
       String? why,
@@ -745,7 +746,7 @@ void main() {
     }) => (
       shared: SharedGoals(
         memberFirstName: memberFirstName,
-        items: items,
+        items: {if (goals) ShareItem.goals, ...items},
         plan: noPlan ? null : plan,
         levelNow: levelNow,
         progress: progress,
@@ -868,6 +869,54 @@ void main() {
       expect(find.text("Marie hasn't written this yet"), findsOneWidget);
     });
 
+    testWidgets('goals off, about me on', (tester) async {
+      await pump(
+        tester,
+        member(),
+        sharing: shared(
+          goals: false,
+          noPlan: true,
+          levelNow: null,
+          items: {ShareItem.aboutMe},
+          why: 'Shared why',
+        ),
+      );
+
+      expect(find.text('Connected with Marie'), findsOneWidget);
+      expect(find.text('Shared by Marie'), findsNothing);
+      expect(find.text('Shared why'), findsOneWidget);
+      // Their own typed level and monthly volume come back.
+      expect(find.text('Manager'), findsOneWidget);
+      expect(find.text('Aims for 100'), findsOneWidget);
+      expect(find.textContaining("hasn't set"), findsNothing);
+    });
+
+    testWidgets('goals off, activity targets stored: none shown', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        member(),
+        sharing: shared(
+          goals: false,
+          plan: plan,
+          items: {ShareItem.activityTargets, ShareItem.progress},
+        ),
+      );
+
+      expect(find.text('Connected with Marie'), findsOneWidget);
+      expect(find.text('New prospects'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('goals off: Stop sharing stays in the menu', (tester) async {
+      await pump(tester, member(), sharing: shared(goals: false));
+
+      await tester.tap(find.byTooltip('More').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Stop sharing'), findsOneWidget);
+    });
+
     testWidgets('no plan this month: says so', (tester) async {
       await pump(tester, member(), sharing: shared(noPlan: true));
 
@@ -910,10 +959,10 @@ void main() {
       );
 
       expect(find.text('Shared by Marie'), findsNothing);
-      expect(find.text('Invite to share goals'), findsNothing);
+      expect(find.text('Invite to connect'), findsNothing);
     });
 
-    testWidgets('no link: Invite to share goals', (tester) async {
+    testWidgets('no link: Invite to connect', (tester) async {
       final calls = await pump(
         tester,
         member(),
@@ -921,14 +970,14 @@ void main() {
       );
 
       expect(find.text('Aims for 100'), findsOneWidget);
-      await tester.tap(find.text('Invite to share goals'));
+      await tester.tap(find.text('Invite to connect'));
       expect(calls.invites, 1);
     });
 
     testWidgets('not loaded: no invite button', (tester) async {
       await pump(tester, member());
 
-      expect(find.text('Invite to share goals'), findsNothing);
+      expect(find.text('Invite to connect'), findsNothing);
     });
 
     testWidgets('invite sent: the code, until when, and Share again', (
@@ -945,7 +994,7 @@ void main() {
 
       expect(find.text('Invite sent · ABCD-EFGH'), findsOneWidget);
       expect(find.text('Works once, until November 14'), findsOneWidget);
-      expect(find.text('Invite to share goals'), findsNothing);
+      expect(find.text('Invite to connect'), findsNothing);
       await tester.tap(find.text('Share again'));
       expect(calls.invites, 1);
     });

@@ -3844,9 +3844,12 @@
   "@contactStopSharingBody": {
     "description": "Body of that dialog."
   },
-  "contactInviteToShare": "Invite to share goals",
-  "@contactInviteToShare": {
-    "description": "Button on a team member's contact page that opens the sheet inviting them to share their goals."
+  "contactInviteToConnect": "Invite to connect",
+  "@contactInviteToConnect": {"description": "Button on a team member's contact page that opens the sheet inviting them to connect: they can then share their goals and get tasks from you."},
+  "contactConnectedWith": "Connected with {name}",
+  "@contactConnectedWith": {
+    "description": "Header on a team member's contact when they accepted the invite but share no goals; your own notes about them show below, and its menu stops the connection.",
+    "placeholders": {"name": {"type": "String"}}
   },
   "contactInviteSent": "Invite sent · {code}",
   "@contactInviteSent": {
