@@ -8,6 +8,7 @@ import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/billing/data/billing.dart';
 import 'package:loomia/features/bug_reports/data/bug_report_repository.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
+import 'package:loomia/features/calendar/data/follow_up_repository.dart';
 import 'package:loomia/features/contacts/data/activity_repository.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/data/phone_contacts_repository.dart';
@@ -16,6 +17,7 @@ import 'package:loomia/features/goals/data/goals_repository.dart';
 import 'package:loomia/features/notifications/data/notifications_repository.dart';
 import 'package:loomia/features/notifications/data/push.dart';
 import 'package:loomia/features/notifications/presentation/notifications_controller.dart';
+import 'package:loomia/features/sharing/data/sharing_repository.dart';
 import 'package:loomia/features/tasks/data/task_repository.dart';
 import 'package:loomia/features/workflows/data/event_workflow_repository.dart';
 import 'package:loomia/features/workflows/data/workflow_repository.dart';
@@ -27,6 +29,7 @@ import '../features/auth/fake_auth_repository.dart';
 import '../features/billing/fake_billing.dart';
 import '../features/bug_reports/fake_bug_report_repository.dart';
 import '../features/calendar/fake_event_repository.dart';
+import '../features/calendar/fake_follow_up_repository.dart';
 import '../features/contacts/fake_activity_repository.dart';
 import '../features/contacts/fake_people_repository.dart';
 import '../features/contacts/fake_phone_contacts_repository.dart';
@@ -34,6 +37,7 @@ import '../features/contacts/fake_tag_repository.dart';
 import '../features/goals/fake_goals_repository.dart';
 import '../features/notifications/fake_notifications_repository.dart';
 import '../features/notifications/fake_push.dart';
+import '../features/sharing/fake_sharing_repository.dart';
 import '../features/tasks/fake_task_repository.dart';
 import '../features/workflows/fake_event_workflow_repository.dart';
 import '../features/workflows/fake_workflow_repository.dart';
@@ -62,6 +66,8 @@ Future<ProviderContainer> pumpLoomia(
   FakeNotificationsRepository? notifications,
   FakeBugReportRepository? bugReports,
   FakeBilling? billing,
+  FakeFollowUpRepository? followUps,
+  FakeSharingRepository? sharing,
   bool settle = true,
 }) async {
   tester.view.physicalSize = size * pixelRatio;
@@ -115,6 +121,12 @@ Future<ProviderContainer> pumpLoomia(
         bugReportRepositoryProvider.overrideWithValue(
           bugReports ?? FakeBugReportRepository(),
         ),
+        followUpRepositoryProvider.overrideWithValue(
+          followUps ?? FakeFollowUpRepository(),
+        ),
+        // Only when a test passes one: contact pages keep their default.
+        if (sharing != null)
+          sharingRepositoryProvider.overrideWithValue(sharing),
       ],
       child: const LoomiaApp(),
     ),

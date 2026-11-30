@@ -3960,6 +3960,13 @@
     "description": "Error on the follow-up sheet when sending to the teammate was refused. Deliberately neutral: it must not hint at why (e.g. that they turned tasks off). name is their first name.",
     "placeholders": {"name": {"type": "String"}}
   },
+  "followUpSentLine": "{name} · {day}",
+  "@followUpSentLine": {
+    "description": "Under a follow-up sent to a connected teammate, in the event's Follow-ups: their first name and the task's day (e.g. 'Marie · December 5'). No status: nothing is known after sending.",
+    "placeholders": {"name": {"type": "String"}, "day": {"type": "String"}}
+  },
+  "followUpRemoveSent": "Remove from this list",
+  "@followUpRemoveSent": {"description": "Tooltip of the button on a follow-up sent to a teammate: removes the user's record only; the teammate's task stays."},
   "eventFollowUps": "Follow-ups",
   "@eventFollowUps": {
     "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."

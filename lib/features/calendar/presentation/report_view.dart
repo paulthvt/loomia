@@ -3,6 +3,7 @@ import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ class ReportView extends StatelessWidget {
     required this.day,
     this.onOpenEvent,
     this.followUps = const [],
+    this.sent = const [],
     super.key,
   });
 
@@ -25,6 +27,9 @@ class ReportView extends StatelessWidget {
 
   /// The event's follow-ups, from `followUpsOf`: read here, ticked elsewhere.
   final List<Task> followUps;
+
+  /// What was sent to the connected attendee (#574), read only.
+  final List<SentFollowUp> sent;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +76,7 @@ class ReportView extends StatelessWidget {
                       ),
                     ],
                   ),
-              if (followUps.isNotEmpty)
+              if (followUps.isNotEmpty || sent.isNotEmpty)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppSpacing.sm,
@@ -84,6 +89,8 @@ class ReportView extends StatelessWidget {
                     ),
                     for (final task in followUps)
                       _FollowUpLine(task: task, now: today()),
+                    for (final item in sent)
+                      _SentLine(item: item, now: today()),
                   ],
                 ),
             ],
@@ -150,6 +157,50 @@ class _FollowUpLine extends StatelessWidget {
   }
 }
 
+/// A sent follow-up as a read-only line: its title, then whom and when.
+class _SentLine extends StatelessWidget {
+  const _SentLine({required this.item, required this.now});
+
+  final SentFollowUp item;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = LoomiaColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.sm,
+      children: [
+        Icon(Icons.arrow_forward_rounded, size: 18, color: colors.textMuted),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                l10n.followUpSentLine(
+                  item.name,
+                  dayLabel(l10n, item.dueOn, now),
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// [report] under [title] (the report, by default): a bottom sheet on a
 /// phone; elsewhere a side panel whose right edge meets the left of the
 /// widget at [context], so the event pane beside it stays in view. It
@@ -161,12 +212,14 @@ Future<void> showReportSheet(
   VoidCallback? onOpenEvent,
   String? title,
   List<Task> followUps = const [],
+  List<SentFollowUp> sent = const [],
 }) {
   final l10n = AppLocalizations.of(context);
   Widget body(BuildContext sheet) => ReportView(
     report: report,
     day: day,
     followUps: followUps,
+    sent: sent,
     onOpenEvent: onOpenEvent == null
         ? null
         : () {

@@ -14,6 +14,9 @@ import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
+import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
+import 'package:loomia/features/calendar/presentation/follow_ups_controller.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -227,8 +230,10 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
             setState(() => _reportId = activity.id);
           } else {
             unawaited(
-              showReportSheet(
+              _showHistoryReport(
                 context,
+                ref,
+                activity.eventId!,
                 report: activity.report!,
                 day: activity.happenedOn,
                 title: activityTitle(l10n, activity, model),
@@ -249,6 +254,9 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
                 report: report.report!,
                 day: report.happenedOn,
                 followUps: followUpsOf(tasks, report.eventId!),
+                sent:
+                    ref.watch(sentFollowUpsProvider(report.eventId!)).value ??
+                    const [],
                 onOpenEvent: () =>
                     context.go(Routes.eventLocation(report.eventId!)),
               ),
@@ -335,4 +343,31 @@ class _ReportPanel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The report sheet from the history, with what was sent from that event
+/// (#574) once loaded; without it when that fails.
+Future<void> _showHistoryReport(
+  BuildContext context,
+  WidgetRef ref,
+  String eventId, {
+  required List<ReportEntry> report,
+  required DateTime day,
+  required String title,
+  required List<Task> followUps,
+  required VoidCallback onOpenEvent,
+}) async {
+  final sent = await ref
+      .read(sentFollowUpsProvider(eventId).future)
+      .catchError((_) => const <SentFollowUp>[]);
+  if (!context.mounted) return;
+  await showReportSheet(
+    context,
+    report: report,
+    day: day,
+    title: title,
+    followUps: followUps,
+    sent: sent,
+    onOpenEvent: onOpenEvent,
+  );
 }

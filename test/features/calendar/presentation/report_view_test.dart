@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -168,6 +169,31 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('report view shows sent rows read only', (tester) async {
+      await _pump(
+        tester,
+        ReportView(
+          report: _report,
+          day: DateTime(2026, 10, 8),
+          sent: [
+            SentFollowUp(
+              id: 's1',
+              eventId: 'e0',
+              title: 'Book her workshop',
+              dueOn: DateTime(2026, 10, 12),
+              name: 'Marie',
+              sentAt: DateTime(2026, 10, 8, 20),
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Follow-ups'), findsOneWidget);
+      expect(find.text('Book her workshop'), findsOneWidget);
+      expect(find.textContaining('Marie · '), findsOneWidget);
+      expect(find.byType(IconButton), findsNothing);
     });
 
     testWidgets('no follow-ups heading without follow-ups', (tester) async {
