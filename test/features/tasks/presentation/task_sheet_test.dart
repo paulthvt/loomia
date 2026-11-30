@@ -180,6 +180,27 @@ void main() {
       expect(find.text("Added to Julie's tasks"), findsOneWidget);
     });
 
+    testWidgets('a long name fits a small phone', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        open: (context) => showTask(
+          context,
+          day: DateTime(2026, 12, 5),
+          eventId: 'e1',
+          teammate: (personId: 'p1', name: 'Marie-Christine'),
+        ),
+      );
+      await tester.tap(find.textContaining('Marie-Christine').first);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Send to Marie-Christine'), findsOneWidget);
+    });
+
     testWidgets('a refused send keeps the sheet', (tester) async {
       final followUps = FakeFollowUpRepository()
         ..failWith = SendFailure.refused;
