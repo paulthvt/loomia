@@ -17,6 +17,7 @@ class Account {
     this.googlePicture,
     this.needsName = false,
     this.bugReporter = false,
+    this.calendarView,
   });
 
   /// Empty when the user never gave one (an email sign-up always does).
@@ -50,6 +51,11 @@ class Account {
   /// May send bug reports (`app_metadata.bug_reporter`, #463). Set by hand in
   /// SQL; the user can't change `app_metadata`.
   final bool bugReporter;
+
+  /// The Calendar view last picked on this platform (#592), a
+  /// `CalendarMode` name; null opens the month. Web and the apps keep their
+  /// own.
+  final String? calendarView;
 
   /// What to show where a name is expected: the first name, else the email.
   String get displayName => firstName.isEmpty ? email : firstName;

@@ -153,6 +153,11 @@ class FakeAuthRepository implements AuthRepository {
     emit(AuthChange.userUpdated);
   }
 
+  /// Records only: the view is read once, when the calendar first opens.
+  @override
+  Future<void> updateCalendarView(String view) =>
+      _record('updateCalendarView($view)');
+
   @override
   Future<void> markOnboarded() async {
     await _record('markOnboarded()');

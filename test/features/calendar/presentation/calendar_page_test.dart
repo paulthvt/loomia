@@ -9,6 +9,7 @@ import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -26,6 +27,7 @@ import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_harness.dart';
+import '../../auth/fake_auth_repository.dart';
 import '../../contacts/fake_people_repository.dart';
 import '../../tasks/fake_task_repository.dart';
 import '../fake_event_repository.dart';
@@ -135,7 +137,11 @@ Future<ProviderContainer> _pumpLive(
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
-    overrides: [calendarSelectionProvider.overrideWith(() => _Starting(start))],
+    overrides: [
+      calendarSelectionProvider.overrideWith(() => _Starting(start)),
+      // Switching views saves the new one (#592).
+      authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+    ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(

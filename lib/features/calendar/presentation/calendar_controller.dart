@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
@@ -321,7 +322,7 @@ DateTime shiftedDay(
 }
 
 /// What the Calendar shows. UI state: not per account, and it resets on
-/// restart, to today in month view.
+/// restart, to today in the view last picked (#592).
 final calendarSelectionProvider =
     NotifierProvider<CalendarSelector, CalendarSelection>(CalendarSelector.new);
 
@@ -340,8 +341,14 @@ class MonthFolded extends Notifier<bool> {
 }
 
 class CalendarSelector extends Notifier<CalendarSelection> {
+  /// Read, not watched: saving the view updates the account, which must not
+  /// send the calendar back to today.
   @override
-  CalendarSelection build() => _on(today(), CalendarMode.month);
+  CalendarSelection build() => _on(
+    today(),
+    CalendarMode.values.asNameMap()[ref.read(accountProvider)?.calendarView] ??
+        CalendarMode.month,
+  );
 
   static CalendarSelection _on(
     DateTime day,
@@ -368,8 +375,13 @@ class CalendarSelector extends Notifier<CalendarSelection> {
   }
 
   /// Month, 3 days, or week; the selected day stays. Month opens unfolded.
+  /// A new view is saved for the next start; best effort, a failed save
+  /// only opens the old one then.
   void setMode(CalendarMode mode) {
     ref.read(monthFoldedProvider.notifier).set(false);
+    if (mode != state.mode) {
+      ref.read(authRepositoryProvider).updateCalendarView(mode.name).ignore();
+    }
     state = _on(state.day, mode);
   }
 

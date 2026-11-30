@@ -55,6 +55,7 @@ class AuthRepository {
       avatarPath: metadata['avatar_path'] as String?,
       googlePicture: metadata['avatar_url'] as String?,
       bugReporter: bugReporterFrom(user.appMetadata),
+      calendarView: metadata[_calendarViewKey] as String?,
     );
   }
 
@@ -193,6 +194,16 @@ class AuthRepository {
   /// (`swapPhoto`).
   Future<void> updateAvatarPath(String? path) => guardAuth(
     () => _auth.updateUser(UserAttributes(data: {'avatar_path': path})),
+  );
+
+  /// A `CalendarMode` name (#592). One key for the web, one for the apps:
+  /// a desktop week must not change the phone's 3 days.
+  static const _calendarViewKey = kIsWeb
+      ? 'calendar_view_web'
+      : 'calendar_view_app';
+
+  Future<void> updateCalendarView(String view) => guardAuth(
+    () => _auth.updateUser(UserAttributes(data: {_calendarViewKey: view})),
   );
 
   /// The first-run screen is done with, on every device.
