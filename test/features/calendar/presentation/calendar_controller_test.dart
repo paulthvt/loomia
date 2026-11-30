@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/auth/data/auth_repository.dart';
+import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -9,6 +11,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 
+import '../../auth/fake_auth_repository.dart';
 import '../../contacts/fake_activity_repository.dart';
 import '../../contacts/fake_people_repository.dart';
 import '../fake_event_repository.dart';
@@ -27,6 +30,15 @@ ProviderContainer _container(
       activityRepositoryProvider.overrideWithValue(activities),
   ],
 );
+
+/// The selection reads the account's last view (#592): signed out here
+/// unless [auth] has one.
+ProviderContainer _selection([FakeAuthRepository? auth]) =>
+    ProviderContainer.test(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+      ],
+    );
 
 EventDraft _draft(String title, DateTime startsAt) => (
   title: title,
@@ -104,7 +116,7 @@ void main() {
 
   group('selection', () {
     test('starts on today, in its month', () {
-      final container = ProviderContainer.test();
+      final container = _selection();
       final now = today();
 
       expect(container.read(calendarSelectionProvider), (
@@ -115,8 +127,40 @@ void main() {
       ));
     });
 
+    test('starts on today in the last view picked (#592), saved on change', () {
+      final auth = FakeAuthRepository()
+        ..account = const Account(
+          firstName: 'Pauline',
+          email: _owner,
+          calendarView: 'week',
+        );
+      final container = _selection(auth);
+
+      expect(container.read(calendarSelectionProvider).mode, CalendarMode.week);
+      expect(container.read(calendarSelectionProvider).day, today());
+
+      container.read(calendarSelectionProvider.notifier)
+        ..setMode(CalendarMode.week)
+        ..setMode(CalendarMode.threeDays);
+      expect(auth.calls, ['updateCalendarView(threeDays)']);
+    });
+
+    test('an unknown saved view opens the month', () {
+      final auth = FakeAuthRepository()
+        ..account = const Account(
+          firstName: 'Pauline',
+          email: _owner,
+          calendarView: 'year',
+        );
+
+      expect(
+        _selection(auth).read(calendarSelectionProvider).mode,
+        CalendarMode.month,
+      );
+    });
+
     test('selecting a day of another month shows that month', () {
-      final container = ProviderContainer.test();
+      final container = _selection();
 
       container
           .read(calendarSelectionProvider.notifier)
@@ -131,7 +175,7 @@ void main() {
     });
 
     test('the mode keeps the day, and selecting keeps the mode', () {
-      final container = ProviderContainer.test();
+      final container = _selection();
       final selector = container.read(calendarSelectionProvider.notifier)
         ..select(DateTime(2026, 9, 28))
         ..setMode(CalendarMode.week);
@@ -149,7 +193,7 @@ void main() {
     });
 
     test('showing a month selects its 1st, or today in this one', () {
-      final container = ProviderContainer.test();
+      final container = _selection();
       final selector = container.read(calendarSelectionProvider.notifier)
         ..showMonth(DateTime(2031, 3));
       expect(container.read(calendarSelectionProvider), (
@@ -165,7 +209,7 @@ void main() {
     });
 
     test('another month selects its 1st; back to this one, today', () {
-      final container = ProviderContainer.test();
+      final container = _selection();
       final selector = container.read(calendarSelectionProvider.notifier);
       final now = today();
 
@@ -181,7 +225,7 @@ void main() {
 
     group('folded month (#561)', () {
       test('starts open, and a mode change opens it again', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         expect(container.read(monthFoldedProvider), isFalse);
         container.read(monthFoldedProvider.notifier).set(true);
         container
@@ -191,7 +235,7 @@ void main() {
       });
 
       test('pages by weeks, keeping the weekday or landing on today', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier);
         final now = today();
         final later = DateTime(now.year, now.month, now.day + 21);
@@ -218,7 +262,7 @@ void main() {
       });
 
       test('open, it still pages by months', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier);
         final now = today();
         selector.shift(1);
@@ -275,7 +319,7 @@ void main() {
 
     group('3 days', () {
       test('setMode(threeDays) from day Oct 22 sets from = day', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 22))
           ..setMode(CalendarMode.threeDays);
@@ -286,7 +330,7 @@ void main() {
       });
 
       test('select within page keeps from, outside page moves from', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 22))
           ..setMode(CalendarMode.threeDays);
@@ -303,7 +347,7 @@ void main() {
       });
 
       test('shift(1) moves page by 3 days, keeps same column', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 22))
           ..setMode(CalendarMode.threeDays)
@@ -316,7 +360,7 @@ void main() {
       });
 
       test('shift(-1) moves page by -3 days, selects today when shown', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final now = today();
         // Pick a day 3 days after today so shift(-1) lands on today.
         final future = DateTime(now.year, now.month, now.day + 3);
@@ -331,7 +375,7 @@ void main() {
       });
 
       test('toToday() sets from = day = today', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final now = today();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 27))
@@ -344,7 +388,7 @@ void main() {
       });
 
       test('toToday() starts the page on today when it already shows', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final now = today();
         final yesterday = DateTime(now.year, now.month, now.day - 1);
         final selector = container.read(calendarSelectionProvider.notifier)
@@ -389,7 +433,7 @@ void main() {
       });
 
       test('select across month boundary keeps from when within page', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 12, 30))
           ..setMode(CalendarMode.threeDays);
@@ -401,7 +445,7 @@ void main() {
       });
 
       test('shift(1) across month boundary, same column', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 12, 30))
           ..setMode(CalendarMode.threeDays)
@@ -414,7 +458,7 @@ void main() {
       });
 
       test('shift(1) across month boundary, today shown selects today', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         // Mock today as Jan 2, 2027 by using a date close to actual today
         final now = today();
         // We'll use shift to a future date, then back
@@ -429,7 +473,7 @@ void main() {
       });
 
       test('shift(-1) across month boundary with today in page', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final now = today();
         // Set from to 3 days ahead, so shift(-1) lands on today
         final future = DateTime(now.year, now.month, now.day + 3);
@@ -444,7 +488,7 @@ void main() {
       });
 
       test('DST: shift(1) from Oct 24, same column', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 24))
           ..setMode(CalendarMode.threeDays)
@@ -457,7 +501,7 @@ void main() {
       });
 
       test('DST: select within page keeps from', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         final selector = container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 24))
           ..setMode(CalendarMode.threeDays);
@@ -469,7 +513,7 @@ void main() {
       });
 
       test('setMode(week) after 3 days keeps day', () {
-        final container = ProviderContainer.test();
+        final container = _selection();
         container.read(calendarSelectionProvider.notifier)
           ..select(DateTime(2026, 10, 24))
           ..setMode(CalendarMode.threeDays)
