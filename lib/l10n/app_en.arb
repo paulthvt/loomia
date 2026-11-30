@@ -3931,6 +3931,35 @@
   "@eventReport": {
     "description": "Heading of an event's report fields (e.g. topics covered, to do), filled in during or after a one-to-one call. Also the title of the sheet that shows a report."
   },
+  "followUpForMe": "For me",
+  "@followUpForMe": {
+    "description": "Choice at the top of the follow-up sheet on an event: the follow-up is the user's own task."
+  },
+  "followUpFor": "For {name}",
+  "@followUpFor": {
+    "description": "Choice at the top of the follow-up sheet on an event: send it to the attendee instead, a connected teammate who gets tasks. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "followUpForHint": "{name} will find it in their tasks, on that day.",
+  "@followUpForHint": {
+    "description": "Under the day on the follow-up sheet when it is for the teammate. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "followUpSend": "Send to {name}",
+  "@followUpSend": {
+    "description": "Save button of the follow-up sheet when it is for the teammate: adds it to their tasks. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "followUpSent": "Added to {name}'s tasks",
+  "@followUpSent": {
+    "description": "Snackbar once a follow-up was added to the connected teammate's tasks. Nothing more is known after that. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "followUpSendFailed": "Couldn't add it to {name}'s tasks. Try again later.",
+  "@followUpSendFailed": {
+    "description": "Error on the follow-up sheet when sending to the teammate was refused. Deliberately neutral: it must not hint at why (e.g. that they turned tasks off). name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "eventFollowUps": "Follow-ups",
   "@eventFollowUps": {
     "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."

@@ -6,6 +6,8 @@ import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/calendar/data/follow_up_repository.dart';
+import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/notifications/data/notifications_repository.dart';
 import 'package:loomia/features/notifications/data/push.dart';
@@ -21,6 +23,7 @@ import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../auth/fake_auth_repository.dart';
+import '../../calendar/fake_follow_up_repository.dart';
 import '../../notifications/fake_notifications_repository.dart';
 import '../../notifications/fake_push.dart';
 import '../fake_task_repository.dart';
@@ -39,6 +42,7 @@ Future<void> _pumpHarness(
   required Future<void> Function(BuildContext context) open,
   FakePush? push,
   FakeNotificationsRepository? notifications,
+  FakeFollowUpRepository? followUps,
 }) async {
   final auth = FakeAuthRepository()
     ..session = true
@@ -49,6 +53,9 @@ Future<void> _pumpHarness(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         taskRepositoryProvider.overrideWithValue(tasks),
+        followUpRepositoryProvider.overrideWithValue(
+          followUps ?? FakeFollowUpRepository(),
+        ),
         pushProvider.overrideWithValue(push ?? FakePush()),
         notificationsRepositoryProvider.overrideWithValue(
           notifications ?? FakeNotificationsRepository(),
@@ -101,6 +108,106 @@ void main() {
   }
 
   setUp(() => tasks = FakeTaskRepository());
+
+  group('a follow-up for a connected teammate (#574)', () {
+    const julie = (personId: 'p1', name: 'Julie');
+
+    testWidgets('no teammate: no choice', (tester) async {
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        open: (context) =>
+            showTask(context, day: DateTime(2026, 12, 5), eventId: 'e1'),
+      );
+
+      expect(find.text('For me'), findsNothing);
+    });
+
+    testWidgets('teammate: For me by default, the usual fields', (
+      tester,
+    ) async {
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        open: (context) => showTask(
+          context,
+          day: DateTime(2026, 12, 5),
+          eventId: 'e1',
+          teammate: julie,
+        ),
+      );
+
+      final choice = tester.widget<SegmentedButton<bool>>(
+        find.byType(SegmentedButton<bool>),
+      );
+      expect(choice.selected, {false});
+      expect(find.text('For Julie'), findsOneWidget);
+      expect(noteField, findsOneWidget);
+    });
+
+    testWidgets('For Julie: what and day only, Send to Julie', (tester) async {
+      final followUps = FakeFollowUpRepository();
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        followUps: followUps,
+        open: (context) => showTask(
+          context,
+          day: DateTime(2026, 12, 5),
+          eventId: 'e1',
+          teammate: julie,
+        ),
+      );
+
+      await tester.tap(find.text('For Julie'));
+      await tester.pumpAndSettle();
+      expect(noteField, findsNothing);
+      expect(
+        find.text('Julie will find it in their tasks, on that day.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(whatField, 'Pick her kit');
+      await tester.tap(find.widgetWithText(FilledButton, 'Send to Julie'));
+      await tester.pumpAndSettle();
+
+      expect(
+        followUps.calls,
+        contains('send(e1, p1, Pick her kit, 2026-12-05)'),
+      );
+      expect(tasks.calls.where((c) => c.startsWith('add')), isEmpty);
+      expect(find.text('Send to Julie'), findsNothing);
+      expect(find.text("Added to Julie's tasks"), findsOneWidget);
+    });
+
+    testWidgets('a refused send keeps the sheet', (tester) async {
+      final followUps = FakeFollowUpRepository()
+        ..failWith = SendFailure.refused;
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        followUps: followUps,
+        open: (context) => showTask(
+          context,
+          day: DateTime(2026, 12, 5),
+          eventId: 'e1',
+          teammate: julie,
+        ),
+      );
+
+      await tester.tap(find.text('For Julie'));
+      await tester.pumpAndSettle();
+      await tester.enterText(whatField, 'Pick her kit');
+      await tester.tap(find.widgetWithText(FilledButton, 'Send to Julie'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Couldn't add it to Julie's tasks. Try again later."),
+        findsOneWidget,
+      );
+      expect(find.text('Pick her kit'), findsOneWidget);
+    });
+  });
 
   testWidgets('adds a follow-up for the event', (tester) async {
     await _pumpHarness(
