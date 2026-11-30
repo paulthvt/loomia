@@ -28,6 +28,7 @@ import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/event_form.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
+import 'package:loomia/features/calendar/presentation/follow_ups_block.dart';
 import 'package:loomia/features/calendar/presentation/people_picker.dart';
 import 'package:loomia/features/calendar/presentation/report_editor.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
@@ -38,6 +39,10 @@ import 'package:loomia/features/contacts/domain/search_key.dart';
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
+import 'package:loomia/features/tasks/presentation/task_sheet.dart';
+import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
+import 'package:loomia/features/tasks/presentation/toggle_task.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/presentation/event_step_copy.dart';
 import 'package:loomia/features/workflows/presentation/event_workflows_controller.dart';
@@ -158,9 +163,21 @@ class EventPane extends ConsumerWidget {
                 )),
               )
               .value;
+    final tasks = ref.watch(tasksProvider(owner)).value ?? const <Task>[];
     return EventView(
       report: report,
       previousReport: previous,
+      followUps: followUpsOf(tasks, event.id),
+      onAddFollowUp: () => unawaited(
+        showTask(
+          context,
+          day: followUpDay(event.startsAt, today()),
+          eventId: event.id,
+        ),
+      ),
+      onOpenTask: (task) =>
+          unawaited(showTask(context, day: task.dueOn, editing: task)),
+      onToggleTask: (task) => unawaited(toggleTask(context, ref, task)),
       event: event,
       people: people,
       now: DateTime.now(),
@@ -391,6 +408,10 @@ class EventView extends StatelessWidget {
     required this.onTick,
     this.report = const [],
     this.previousReport,
+    this.followUps = const [],
+    this.onAddFollowUp,
+    this.onOpenTask,
+    this.onToggleTask,
     super.key,
   });
 
@@ -424,6 +445,13 @@ class EventView extends StatelessWidget {
   /// The last call's report with the same person, from
   /// [previousReportProvider].
   final CalendarEvent? previousReport;
+
+  /// This event's follow-ups (#574), from `followUpsOf`. Shown under the
+  /// report, and kept in view when its type no longer has one.
+  final List<Task> followUps;
+  final VoidCallback? onAddFollowUp;
+  final void Function(Task)? onOpenTask;
+  final void Function(Task)? onToggleTask;
 
   @override
   Widget build(BuildContext context) {
@@ -525,6 +553,16 @@ class EventView extends StatelessWidget {
               key: reportEditorKey(event, report),
               event: event,
               entries: report,
+            ),
+          ],
+          if (onAddFollowUp case final onAdd?
+              when report.isNotEmpty || followUps.isNotEmpty) ...[
+            SizedBox(height: report.isEmpty ? AppSpacing.lg : AppSpacing.sm),
+            FollowUpsBlock(
+              tasks: followUps,
+              onAdd: onAdd,
+              onOpen: (task) => onOpenTask?.call(task),
+              onToggle: (task) => onToggleTask?.call(task),
             ),
           ],
           if (steps.isNotEmpty) ...[

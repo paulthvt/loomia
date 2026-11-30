@@ -13,6 +13,7 @@ class TaskRow extends StatelessWidget {
     required this.onOpen,
     required this.onToggle,
     this.busy = false,
+    this.detail,
     super.key,
   });
 
@@ -23,6 +24,10 @@ class TaskRow extends StatelessWidget {
   /// A write is in flight: the ring takes no second tap.
   final bool busy;
 
+  /// A quiet line under the note, e.g. the due day where tasks of several
+  /// days share a list (an event's follow-ups, #574).
+  final String? detail;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -30,6 +35,7 @@ class TaskRow extends StatelessWidget {
       name: task.title,
       tag: repeatIcon(context, task),
       reason: task.note,
+      detail: detail,
       icon: Icons.assignment_outlined,
       chip: timeChip(context, task),
       onOpen: onOpen,
