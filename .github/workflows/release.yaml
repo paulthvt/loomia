@@ -123,7 +123,7 @@ jobs:
           cache: true
 
       # Fastlane uploads to Play (android/fastlane/Fastfile).
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           working-directory: android
           bundler-cache: true
@@ -257,7 +257,7 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
 
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           working-directory: ios
           bundler-cache: true
