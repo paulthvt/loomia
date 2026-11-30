@@ -1067,6 +1067,35 @@ void main() {
         expect(find.text('Send guide'), findsOneWidget);
       });
 
+      testWidgets('the default day counts from the local day of the event', (
+        tester,
+      ) async {
+        final tasks = FakeTaskRepository();
+        final start = addDaysTo(today(), 3);
+        // Stored in UTC, as the server sends it: 00:30 local is the day
+        // before in UTC east of Greenwich.
+        final local = DateTime(start.year, start.month, start.day, 0, 30);
+        await open(tester, [call(startsAt: local.toUtc())], tasks: tasks);
+        await scrollTo(tester, find.text('Add a follow-up'));
+        await tester.tap(find.text('Add a follow-up'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.widgetWithText(LabeledField, 'What'),
+            matching: find.byType(TextFormField),
+          ),
+          'Send guide',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        final after = addDaysTo(start, 1);
+        final written =
+            '${after.year}-${after.month.toString().padLeft(2, '0')}-'
+            '${after.day.toString().padLeft(2, '0')}';
+        expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+      });
+
       testWidgets('ticking on the event ticks the task', (tester) async {
         final tasks = FakeTaskRepository([followUp('t1', 'Send the guide')]);
         await open(tester, [call()], tasks: tasks);

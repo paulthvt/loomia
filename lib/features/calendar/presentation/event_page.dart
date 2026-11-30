@@ -174,7 +174,7 @@ class EventPane extends ConsumerWidget {
       onAddFollowUp: () => unawaited(
         showTask(
           context,
-          day: followUpDay(event.startsAt, today()),
+          day: followUpDay(event.day, today()),
           eventId: event.id,
         ),
       ),
