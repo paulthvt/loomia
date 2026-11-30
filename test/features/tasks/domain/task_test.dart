@@ -88,6 +88,20 @@ void main() {
       expect(result.map((t) => t.id), ['2', '3', '4', '1']);
     });
 
+    test('row parsing reads who sent it', () {
+      final task = taskFromRow({
+        'id': '1',
+        'title': 'Pick her kit',
+        'note': null,
+        'due_on': '2026-12-05',
+        'done_on': null,
+        'created_at': '2026-11-30T10:30:00Z',
+        'from_name': 'Pauline',
+      });
+
+      expect(task.fromName, 'Pauline');
+    });
+
     test('row parsing yields local midnights', () {
       final task = taskFromRow({
         'id': '1',

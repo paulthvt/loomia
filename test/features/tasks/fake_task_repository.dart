@@ -74,6 +74,7 @@ class FakeTaskRepository implements TaskRepository {
       dueTime: draft.dueTime,
       alert: draft.alert,
       eventId: old.eventId,
+      fromName: old.fromName,
     );
     return store[id] = updated;
   }
@@ -94,6 +95,7 @@ class FakeTaskRepository implements TaskRepository {
       dueTime: task.dueTime,
       alert: task.alert,
       eventId: task.eventId,
+      fromName: task.fromName,
     );
     return store[id] = updated;
   }
@@ -176,6 +178,7 @@ class FakeTaskRepository implements TaskRepository {
     dueTime: task.dueTime,
     alert: task.alert,
     eventId: task.eventId,
+    fromName: task.fromName,
   );
 
   @override
