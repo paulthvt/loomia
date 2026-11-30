@@ -93,7 +93,7 @@ already-installed packages first.
   Look for overflow, truncation, mid-word breaks and clipped buttons. Fix the
   layout, not the copy. These renders are never committed.
 - **Copy**: English in `lib/l10n/app_en.arb` only, every key with a
-  description; other languages come from Weblate via the `weblate/l10n`
+  description; other languages come from Weblate via the `weblate-loomia-app`
   pull request. Informal register everywhere — French is *tu*,
   never *vous*. See README.md → *Translations*.
 - **Commits**: Conventional Commits (`feat`/`fix`/`docs`/`style`/`refactor`/
