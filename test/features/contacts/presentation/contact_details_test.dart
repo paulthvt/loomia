@@ -526,7 +526,7 @@ void main() {
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Log something'), findsOneWidget);
+    expect(find.text('Add to history'), findsOneWidget);
     expect(find.text('Move to prospects'), findsNothing);
     expect(find.text('Move to customers'), findsOneWidget);
     expect(find.text('Move to team'), findsOneWidget);
@@ -553,7 +553,7 @@ void main() {
     expect(find.text('Move to prospects'), findsOneWidget);
     expect(find.text('Move to customers'), findsNothing);
     expect(find.text('Move to team'), findsOneWidget);
-    await tester.tap(find.text('Log something'));
+    await tester.tap(find.text('Add to history'));
     await tester.pumpAndSettle();
 
     expect(calls.logs, 1);

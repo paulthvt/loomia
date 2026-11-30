@@ -536,7 +536,7 @@ void main() {
     // Nothing else is due: the section is open.
     expect(find.text('Catch up'), findsOneWidget);
 
-    await tester.tap(find.text('Log something'));
+    await tester.tap(find.text('Add to history'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Welcome call');
     await tester.tap(find.text('Save'));

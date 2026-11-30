@@ -1069,9 +1069,9 @@
   "@editPersonTitle": {
     "description": "Title of the form that edits a person's details."
   },
-  "contactLogSomething": "Log something",
+  "contactLogSomething": "Add to history",
   "@contactLogSomething": {
-    "description": "Item of the ⋯ menu on a person's detail screen that opens Log something."
+    "description": "Item of the ⋯ menu on a person's detail screen, and button on a team check-in row, that opens the form adding an entry to the person's History section. Must say the entry lands in History (French: « Ajouter à l'historique »)."
   },
   "contactMoveToProspects": "Move to prospects",
   "@contactMoveToProspects": {
@@ -1245,7 +1245,7 @@
   },
   "historyAdd": "Add",
   "@historyAdd": {
-    "description": "Action of the History section header; opens Log something."
+    "description": "Action of the History section header; opens the Add to history form."
   },
   "historySeeAll": "See all {count}",
   "@historySeeAll": {
