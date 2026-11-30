@@ -62,6 +62,24 @@ Widget calendarThreeDaysLight() =>
 Widget calendarWeekLight() =>
     _app(AppTheme.light, _calendar(mode: CalendarMode.week));
 
+/// A large system font (#562): the title scales down instead of "…", the
+/// one-line headings and the narrow columns' cards hold.
+@Preview(
+  group: 'Calendar',
+  name: 'Week, 1.3× text — light',
+  size: Size(390, 844),
+)
+Widget calendarWeekLargeTextLight() => _app(
+  AppTheme.light,
+  Builder(
+    builder: (context) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: const TextScaler.linear(1.3)),
+      child: _calendar(mode: CalendarMode.week),
+    ),
+  ),
+);
+
 @Preview(group: 'Calendar', name: 'Week desktop — light', size: Size(1440, 900))
 Widget calendarWeekDesktopLight() =>
     _app(AppTheme.light, _calendar(mode: CalendarMode.week, desktop: true));

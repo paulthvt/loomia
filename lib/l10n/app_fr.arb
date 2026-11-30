@@ -507,7 +507,6 @@
   "eventLinkHint": "Pour un événement en ligne",
   "eventLinkInvalid": "Cela ne ressemble pas à un lien web.",
   "eventNotes": "Notes",
-  "calendarMonth": "{month}",
   "calendarToday": "Aujourd’hui",
   "calendarPreviousMonth": "Mois précédent",
   "calendarNextMonth": "Mois suivant",

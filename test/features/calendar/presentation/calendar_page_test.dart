@@ -186,7 +186,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pump(tester);
 
-    expect(find.text('October 2026'), findsOneWidget);
+    expect(find.text('October'), findsOneWidget);
     expect(
       tester.getCenter(find.text('Sun')).dx,
       lessThan(tester.getCenter(find.text('Mon')).dx),
@@ -201,7 +201,7 @@ void main() {
   testWidgets('in French, the weeks start on Monday', (tester) async {
     await _pump(tester, locale: const Locale('fr'));
 
-    expect(find.text('octobre 2026'), findsOneWidget);
+    expect(find.text('octobre'), findsOneWidget);
     expect(
       tester.getCenter(find.text('lun.')).dx,
       lessThan(tester.getCenter(find.text('dim.')).dx),
@@ -307,7 +307,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('September 2026, choose a month'));
     expect(picked, 1);
-    final title = find.text('September 2026');
+    final title = find.text('September');
     expect(
       tester.getSize(title).height,
       tester.renderObject<RenderParagraph>(title).preferredLineHeight,
@@ -327,7 +327,7 @@ void main() {
     );
 
     // From Sunday in English: October 4 to 10.
-    expect(find.text('Oct 4 – Oct 10'), findsOneWidget);
+    expect(find.text('Oct 4–10'), findsOneWidget);
     expect(find.byType(WeekGrid), findsOneWidget);
     expect(tester.widget<WeekGrid>(find.byType(WeekGrid)).days, hasLength(7));
     expect(find.byType(MonthGrid), findsNothing);
@@ -388,11 +388,8 @@ void main() {
       'days', (tester) async {
     await _pumpLive(tester, threeDays);
 
-    expect(find.text('Oct 21 – Oct 23'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Oct 21 – Oct 23, choose a day'),
-      findsOneWidget,
-    );
+    expect(find.text('Oct 21–23'), findsOneWidget);
+    expect(find.bySemanticsLabel('Oct 21–23, choose a day'), findsOneWidget);
     expect(tester.widget<WeekGrid>(find.byType(WeekGrid)).days, [
       DateTime(2026, 10, 21),
       DateTime(2026, 10, 22),
@@ -402,10 +399,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Next 3 days'));
     await tester.pumpAndSettle();
-    expect(find.text('Oct 24 – Oct 26'), findsOneWidget);
+    expect(find.text('Oct 24–26'), findsOneWidget);
     await tester.tap(find.byTooltip('Previous 3 days'));
     await tester.pumpAndSettle();
-    expect(find.text('Oct 21 – Oct 23'), findsOneWidget);
+    expect(find.text('Oct 21–23'), findsOneWidget);
   });
 
   testWidgets('desktop in 3 days: the arrows turn the week', (tester) async {
@@ -419,7 +416,7 @@ void main() {
     await tester.tap(find.byTooltip('Next week'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Oct 25 – Oct 31'), findsOneWidget);
+    expect(find.text('Oct 25–31'), findsOneWidget);
     expect(container.read(calendarSelectionProvider).mode, CalendarMode.week);
   });
 
@@ -447,9 +444,8 @@ void main() {
     );
   });
 
-  testWidgets('week on a phone: the hours fit and end above the bar', (
-    tester,
-  ) async {
+  testWidgets('week on a phone: the hours fit, the card ends with them above '
+      'the bar (#562)', (tester) async {
     tester.view.padding = const FakeViewPadding(bottom: _barRoom);
     await _pumpLive(tester, week);
     final scrollable = find
@@ -465,9 +461,14 @@ void main() {
     final column = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_DayColumn',
     );
+    // No blank card under the last hour.
     expect(
       tester.getBottomLeft(column.last).dy,
-      moreOrLessEquals(tester.getBottomLeft(scrollable).dy - _barRoom),
+      moreOrLessEquals(tester.getBottomLeft(scrollable).dy),
+    );
+    expect(
+      tester.getBottomLeft(find.byType(WeekGrid)).dy,
+      moreOrLessEquals(tester.view.physicalSize.height - _barRoom),
     );
   });
 
@@ -479,7 +480,7 @@ void main() {
       selection: threeDays,
     );
 
-    expect(find.text('Oct 18 – Oct 24'), findsOneWidget);
+    expect(find.text('Oct 18–24'), findsOneWidget);
     expect(tester.widget<WeekGrid>(find.byType(WeekGrid)).days, hasLength(7));
     expect(find.byTooltip('Next week'), findsOneWidget);
   });
@@ -498,7 +499,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Next week'));
     await tester.tap(find.byTooltip('Previous week'));
-    await tester.tap(find.bySemanticsLabel('Oct 4 – Oct 10, choose a week'));
+    await tester.tap(find.bySemanticsLabel('Oct 4–10, choose a week'));
 
     expect(shifts, [1, -1]);
     expect(picked, isTrue);
@@ -509,10 +510,11 @@ void main() {
   ) async {
     await _pump(tester, selection: week, locale: const Locale('fr'));
 
-    expect(find.text('5 oct. – 11 oct.'), findsOneWidget);
+    expect(find.text('5–11 oct.'), findsOneWidget);
+    // One-line headings (#562): "lun. 5".
     expect(
-      tester.getCenter(find.text('lun.')).dx,
-      lessThan(tester.getCenter(find.text('dim.')).dx),
+      tester.getCenter(find.text('lun. 5', findRichText: true)).dx,
+      lessThan(tester.getCenter(find.text('dim. 11', findRichText: true)).dx),
     );
     expect(tester.takeException(), isNull);
   });
@@ -697,7 +699,7 @@ void main() {
     expect(find.text('pane'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
     expect(
-      tester.getCenter(find.text('October 2026')).dx,
+      tester.getCenter(find.text('October')).dx,
       lessThan(tester.getCenter(find.text('pane')).dx),
     );
   });
@@ -726,10 +728,7 @@ void main() {
     // One header row: the switch beside the title.
     expect(
       tester.getCenter(find.text('Month')).dy,
-      moreOrLessEquals(
-        tester.getCenter(find.text('October 2026')).dy,
-        epsilon: 2,
-      ),
+      moreOrLessEquals(tester.getCenter(find.text('October')).dy, epsilon: 2),
     );
     expect(find.byType(MonthEventChip), findsNWidgets(2));
     expect(find.text('7:00 PM'), findsOneWidget);
@@ -1129,7 +1128,7 @@ void main() {
     await tester.pumpAndSettle();
     final now = today();
 
-    await tester.tap(find.text(DateFormat.yMMMM('en').format(now)));
+    await tester.tap(find.text(DateFormat.LLLL('en').format(now)));
     await tester.pumpAndSettle();
     // A year of months; the arrows change the year.
     expect(find.text(DateFormat.MMM('en').format(now)), findsOneWidget);
@@ -1154,7 +1153,7 @@ void main() {
     container.read(routerProvider).go(Routes.calendar);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(DateFormat.yMMMM('en').format(today())));
+    await tester.tap(find.text(DateFormat.LLLL('en').format(today())));
     await tester.pumpAndSettle();
 
     final card = find
@@ -1173,7 +1172,7 @@ void main() {
     container.read(routerProvider).go(Routes.calendar);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(DateFormat.yMMMM('en').format(today())));
+    await tester.tap(find.text(DateFormat.LLLL('en').format(today())));
     await tester.pumpAndSettle();
 
     // No overflow; the months scroll and the last row is still reachable.

@@ -97,6 +97,10 @@ void main() {
     ),
     'calendar_three_days_light': (const Size(390, 844), calendarThreeDaysLight),
     'calendar_week_light': (const Size(390, 844), calendarWeekLight),
+    'calendar_week_large_text_light': (
+      const Size(390, 844),
+      calendarWeekLargeTextLight,
+    ),
     'calendar_week_desktop_light': (
       const Size(1440, 900),
       calendarWeekDesktopLight,

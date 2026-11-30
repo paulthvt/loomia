@@ -2892,13 +2892,6 @@
   "@eventNotes": {
     "description": "Label of the event form's field for free notes about the event, e.g. what to bring."
   },
-  "calendarMonth": "{month}",
-  "@calendarMonth": {
-    "description": "Title of the Calendar screen: the month shown, e.g. 'October 2026'. The format follows the locale.",
-    "placeholders": {
-      "month": { "type": "DateTime", "format": "yMMMM" }
-    }
-  },
   "calendarToday": "Today",
   "@calendarToday": {
     "description": "Button on the Calendar screen that selects today and shows its month, or its week in week view."
@@ -3042,6 +3035,13 @@
       "title": { "type": "String" },
       "start": { "type": "String" },
       "end": { "type": "String" }
+    }
+  },
+  "calendarAtSameTime": "{count, plural, =1{1 thing at this time} other{{count} things at the same time}}",
+  "@calendarAtSameTime": {
+    "description": "What a screen reader says for a block on the phone's week grid standing for several events and tasks that overlap, too thin to show side by side. Tapping it opens the day. E.g. '3 things at the same time'.",
+    "placeholders": {
+      "count": { "type": "int" }
     }
   },
   "calendarNothingPlanned": "Nothing planned",

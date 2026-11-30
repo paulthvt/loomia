@@ -75,6 +75,12 @@ class EventRow extends StatelessWidget {
   static const double timeWidth = 64;
   static const double _bar = 3;
 
+  static Widget _fitted(Widget text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: text,
+  );
+
   final CalendarEvent event;
   final VoidCallback onTap;
 
@@ -125,18 +131,26 @@ class EventRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: timeWidth,
+                // "10:00 AM" in English, or a large font: scaled down to
+                // the column rather than cut (#562).
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      timeLabel(context, event.startsAt),
-                      style: theme.textTheme.labelLarge?.copyWith(color: ink),
+                    _fitted(
+                      Text(
+                        timeLabel(context, event.startsAt),
+                        maxLines: 1,
+                        style: theme.textTheme.labelLarge?.copyWith(color: ink),
+                      ),
                     ),
                     if (ends != null)
-                      Text(
-                        timeLabel(context, ends),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.textMuted,
+                      _fitted(
+                        Text(
+                          timeLabel(context, ends),
+                          maxLines: 1,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.textMuted,
+                          ),
                         ),
                       ),
                   ],

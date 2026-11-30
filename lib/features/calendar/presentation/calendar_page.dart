@@ -375,7 +375,7 @@ class CalendarView extends StatelessWidget {
         ? weekDays(selection.day, firstDay)
         : shownDays(selection, firstDay);
     final title = mode == CalendarMode.month
-        ? l10n.calendarMonth(selection.month)
+        ? monthTitle(l10n, selection.month, today)
         : weekTitle(l10n, days);
     final modeSwitch = SegmentedButton<CalendarMode>(
       segments: [
@@ -766,7 +766,7 @@ class CalendarView extends StatelessWidget {
       unawaited(showDaySheet(context, latest: latest, day: day));
     }
 
-    return WeekGrid(
+    final grid = WeekGrid(
       // Opened at its own minute: a new page reads it again.
       key: ValueKey((mode, days.first)),
       days: days,
@@ -794,9 +794,17 @@ class CalendarView extends StatelessWidget {
           : null,
       scrolls: scrolls,
       scrollToMinute: scrolls ? _opensAt(days, list) : null,
-      // Week ends its hours above the button; the 3 days' scroll past it.
-      bottomInset: scrolls ? _bottomRoom(context) : 0,
+      // The 3 days' hours scroll past the add button.
+      bottomInset: scrolls && three ? _bottomRoom(context) : 0,
     );
+    // The week's card ends with its hours, above the button: no blank
+    // card under the last one (#562).
+    return scrolls && !three
+        ? Padding(
+            padding: EdgeInsets.only(bottom: _bottomRoom(context)),
+            child: grid,
+          )
+        : grid;
   }
 
   /// Where a page of the grid opens, as a minute of the day it shows an
@@ -1060,7 +1068,7 @@ class _LatestState extends State<_Latest> {
 }
 
 /// The Calendar's title, a button that opens its picker: the month, or the
-/// week. One line, cut with "…" if it still doesn't fit.
+/// week. One line, scaled down if it still doesn't fit (#562).
 class _TitleButton extends StatelessWidget {
   const _TitleButton({
     required this.title,
@@ -1091,11 +1099,10 @@ class _TitleButton extends StatelessWidget {
           spacing: AppSpacing.xs,
           children: [
             Flexible(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(title, maxLines: 1, style: style),
               ),
             ),
             // The hero's icon colour.
