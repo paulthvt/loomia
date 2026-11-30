@@ -26,8 +26,10 @@ class TasksController extends AsyncNotifier<List<Task>> {
 
   /// Saves a new task; the list shows it without a reload. Throws
   /// `PeopleFailure`, and then the list stays as it was.
-  Future<Task> add(TaskDraft draft) async {
-    final task = await ref.read(taskRepositoryProvider).add(draft);
+  Future<Task> add(TaskDraft draft, {String? eventId}) async {
+    final task = await ref
+        .read(taskRepositoryProvider)
+        .add(draft, eventId: eventId);
     _put(task);
     return task;
   }

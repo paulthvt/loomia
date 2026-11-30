@@ -398,4 +398,57 @@ void main() {
       );
     });
   });
+
+  group('followUpDay', () {
+    test('the day after an event still ahead', () {
+      expect(
+        followUpDay(DateTime(2026, 12, 3), DateTime(2026, 11, 30)),
+        DateTime(2026, 12, 4),
+      );
+    });
+
+    test('tomorrow for an event already past', () {
+      expect(
+        followUpDay(DateTime(2026, 11, 20), DateTime(2026, 11, 30)),
+        DateTime(2026, 12),
+      );
+    });
+
+    test('tomorrow for an event today', () {
+      expect(
+        followUpDay(DateTime(2026, 11, 30, 15), DateTime(2026, 11, 30)),
+        DateTime(2026, 12),
+      );
+    });
+  });
+
+  group('followUpsOf', () {
+    Task task(String id, {String? eventId, DateTime? doneOn, int day = 1}) =>
+        Task(
+          id: id,
+          title: id,
+          note: null,
+          dueOn: DateTime(2026, 12, day),
+          doneOn: doneOn,
+          createdAt: DateTime(2026, 11, 30),
+          eventId: eventId,
+        );
+
+    test("keeps this event's tasks only", () {
+      final tasks = [
+        task('mine', eventId: 'e1'),
+        task('other', eventId: 'e2'),
+        task('plain'),
+      ];
+      expect(followUpsOf(tasks, 'e1').map((t) => t.id), ['mine']);
+    });
+
+    test('open before done, even when done is due earlier', () {
+      final tasks = [
+        task('done', eventId: 'e1', doneOn: DateTime(2026, 12), day: 1),
+        task('open', eventId: 'e1', day: 5),
+      ];
+      expect(followUpsOf(tasks, 'e1').map((t) => t.id), ['open', 'done']);
+    });
+  });
 }

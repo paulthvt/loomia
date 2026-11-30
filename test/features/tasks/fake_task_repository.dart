@@ -39,8 +39,11 @@ class FakeTaskRepository implements TaskRepository {
   }
 
   @override
-  Future<Task> add(TaskDraft draft) async {
-    await _record('add(${draft.title}, ${_day(draft.dueOn)})');
+  Future<Task> add(TaskDraft draft, {String? eventId}) async {
+    await _record(
+      'add(${draft.title}, ${_day(draft.dueOn)}'
+      '${eventId == null ? '' : ', event: $eventId'})',
+    );
     final task = Task(
       id: 'new-${_next++}',
       title: draft.title,
@@ -51,6 +54,7 @@ class FakeTaskRepository implements TaskRepository {
       repeat: draft.repeat,
       dueTime: draft.dueTime,
       alert: draft.alert,
+      eventId: eventId,
     );
     return store[task.id] = task;
   }
@@ -69,6 +73,7 @@ class FakeTaskRepository implements TaskRepository {
       repeat: draft.repeat,
       dueTime: draft.dueTime,
       alert: draft.alert,
+      eventId: old.eventId,
     );
     return store[id] = updated;
   }
@@ -88,6 +93,7 @@ class FakeTaskRepository implements TaskRepository {
       repeat: task.repeat,
       dueTime: task.dueTime,
       alert: task.alert,
+      eventId: task.eventId,
     );
     return store[id] = updated;
   }
@@ -169,6 +175,7 @@ class FakeTaskRepository implements TaskRepository {
     repeat: task.repeat,
     dueTime: task.dueTime,
     alert: task.alert,
+    eventId: task.eventId,
   );
 
   @override

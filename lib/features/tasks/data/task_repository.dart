@@ -15,17 +15,18 @@ class TaskRepository {
   static const String _columns =
       'id, title, note, due_on, done_on, created_at, '
       'repeat_every, repeat_unit, repeat_from, repeat_until, scheduled_on, '
-      'due_time, alert';
+      'due_time, alert, event_id';
 
   Future<List<Task>> list() => guardPeople(() async {
     final rows = await _client.from(_table).select(_columns);
     return rows.map(taskFromRow).toList();
   });
 
-  Future<Task> add(TaskDraft draft) => guardPeople(() async {
+  /// [eventId]: the event it follows up (#574), set once, here.
+  Future<Task> add(TaskDraft draft, {String? eventId}) => guardPeople(() async {
     final row = await _client
         .from(_table)
-        .insert(_draftColumns(draft))
+        .insert({..._draftColumns(draft), 'event_id': ?eventId})
         .select(_columns)
         .single();
     return taskFromRow(row);
@@ -115,6 +116,7 @@ Task taskFromRow(Map<String, dynamic> row) => Task(
   repeat: repeatFromRow(row),
   dueTime: timeFromColumn(row['due_time'] as String?),
   alert: row['alert'] as bool? ?? true,
+  eventId: row['event_id'] as String?,
 );
 
 /// Postgres `time` ("14:00:00") as a [TaskTime]; null stays null.
