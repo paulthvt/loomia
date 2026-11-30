@@ -1228,27 +1228,6 @@
   "@inviteContinue": {
     "description": "Button on the accept invite screen that previews the invite after entering a code."
   },
-  "inviteShareWith": "Partager tes objectifs avec {name} ?",
-  "@inviteShareWith": {
-    "description": "Question at the top of the invite preview screen, with the mentor's first name.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "inviteShareWithNoName": "Partager tes objectifs ?",
-  "@inviteShareWithNoName": {
-    "description": "Question at the top of the invite preview screen when the mentor's account has no first name."
-  },
-  "inviteAlwaysShared": "Tes volumes et ton niveau pour le mois",
-  "@inviteAlwaysShared": {
-    "description": "Text of the always-shared item in the invite preview: what is always visible to the mentor, no switch."
-  },
-  "inviteAlwaysSharedBadge": "Toujours partagé",
-  "@inviteAlwaysSharedBadge": {
-    "description": "Badge text on the always-shared row in the invite preview, shown instead of a switch."
-  },
   "shareItemActivityTargets": "Tes objectifs pour les prospects, les clients, l’équipe et la fidélité",
   "@shareItemActivityTargets": {
     "description": "Title of the activity targets share item switch."
@@ -1261,10 +1240,6 @@
   "@shareItemAboutMe": {
     "description": "Title of the about-me share item switch."
   },
-  "inviteAccept": "Partager",
-  "@inviteAccept": {
-    "description": "Button that accepts the invite and starts sharing goals."
-  },
   "inviteErrorInvalid": "Ce code ne fonctionne pas. Demande-en un nouveau.",
   "@inviteErrorInvalid": {
     "description": "Error when the invite code is invalid or expired."
@@ -1272,10 +1247,6 @@
   "inviteErrorOwn": "C’est ta propre invitation.",
   "@inviteErrorOwn": {
     "description": "Error when trying to accept your own invite code."
-  },
-  "inviteErrorAlreadySharing": "Tu partages déjà tes objectifs. Arrête d’abord ce partage dans Paramètres → Partage.",
-  "@inviteErrorAlreadySharing": {
-    "description": "Error when trying to accept an invite while already sharing with someone."
   },
   "sharingTitle": "Partage",
   "@sharingTitle": {
@@ -1294,23 +1265,6 @@
       }
     }
   },
-  "sharingWithNoName": "Partager tes objectifs",
-  "@sharingWithNoName": {
-    "description": "Subtitle on the Sharing list tile in Settings when the user is sharing with someone whose account has no first name."
-  },
-  "sharingLinkedWith": "Tu partages tes objectifs avec {name}",
-  "@sharingLinkedWith": {
-    "description": "Text shown when the user is already sharing with someone.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "sharingLinkedNoName": "Tu partages tes objectifs",
-  "@sharingLinkedNoName": {
-    "description": "Text shown when the user is already sharing with someone whose account has no first name."
-  },
   "sharingStopButton": "Arrêter le partage",
   "@sharingStopButton": {
     "description": "Button to stop sharing goals."
@@ -1322,10 +1276,6 @@
   "sharingStopAction": "Arrêter",
   "@sharingStopAction": {
     "description": "Destructive button that confirms stopping sharing."
-  },
-  "sharingStopBody": "Tes objectifs ne lui seront plus visibles.",
-  "@sharingStopBody": {
-    "description": "Body of the confirm dialog when stopping sharing."
   },
   "sharingAboutMeTitle": "À propos de moi",
   "@sharingAboutMeTitle": {
@@ -1358,15 +1308,6 @@
   "welcomeRegisterButton": "Créer un compte",
   "@welcomeRegisterButton": {
     "description": "Create account button text on welcome screen."
-  },
-  "inviteSheetTitle": "Invite {name} à partager des objectifs",
-  "@inviteSheetTitle": {
-    "description": "Title of the sheet that invites a team member to share their goals. name is their first name.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "inviteSheetBody": "Envoie ceci à {name}. Il fonctionne une seule fois, pendant 14 jours.",
   "@inviteSheetBody": {
@@ -1490,10 +1431,6 @@
   "contactStopSharingBody": "Ses objectifs ne s’afficheront plus ici et tes propres notes réapparaîtront. Pour les voir à nouveau, envoie une nouvelle invitation.",
   "@contactStopSharingBody": {
     "description": "Body of that dialog."
-  },
-  "contactInviteToShare": "Inviter à partager ses objectifs",
-  "@contactInviteToShare": {
-    "description": "Button on a team member's contact page that opens the sheet inviting them to share their goals."
   },
   "contactInviteSent": "Invitation envoyée · {code}",
   "@contactInviteSent": {
@@ -2085,10 +2022,6 @@
   "firstRunInviteTitle": "Tu as un code d’invitation ?",
   "@firstRunInviteTitle": {
     "description": "Title of the optional onboarding step, after the company step, where the user can enter an invite code someone sent them."
-  },
-  "firstRunInviteBody": "Si une personne avec qui tu travailles t’a envoyé un code, saisis-le pour partager tes objectifs avec elle. Tu peux aussi le faire plus tard dans les Paramètres.",
-  "@firstRunInviteBody": {
-    "description": "Under the invite-code title during onboarding. Sharing lets the person who sent the code see the user's goals; Skip moves on, and the code can be entered later in Settings → Sharing."
   },
   "calendarShowMonth": "Afficher tout le mois",
   "@calendarShowMonth": {
