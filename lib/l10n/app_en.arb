@@ -3678,6 +3678,15 @@
   "@inviteAlwaysShared": {"description": "Text of the always-shared item in the invite preview: what is always visible to the mentor, no switch."},
   "inviteAlwaysSharedBadge": "Always shared",
   "@inviteAlwaysSharedBadge": {"description": "Badge text on the always-shared row in the invite preview, shown instead of a switch."},
+  "shareItemGoals": "Your volumes and level for the month",
+  "@shareItemGoals": {"description": "Switch on accepting an invite and on the Sharing page: share the month's volume targets and level with the person who invited them. The activity targets and progress switches below need it."},
+  "shareItemTasks": "Get tasks from {name}",
+  "@shareItemTasks": {
+    "description": "Switch on accepting an invite and on the Sharing page: when on, {name} (who invited them, e.g. their mentor) can add tasks to their Loomia, e.g. after a mentoring call.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "shareItemTasksNoName": "Get tasks they send you",
+  "@shareItemTasksNoName": {"description": "shareItemTasks when the inviter's account has no first name."},
   "shareItemActivityTargets": "Your targets for prospects, customers, team and loyalty",
   "@shareItemActivityTargets": {"description": "Title of the activity targets share item switch."},
   "shareItemProgress": "How your month is going",
