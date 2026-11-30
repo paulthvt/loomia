@@ -224,6 +224,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('mobile week, 12-hour at 1.3× text: "10 AM" stays inside the '
+      'gutter (#562)', (tester) async {
+    await pumpGrid(tester, textScale: 1.3, use24: false);
+    final label = tester.getRect(find.textContaining(RegExp(r'^10\sAM$')));
+    expect(label.left, greaterThanOrEqualTo(0));
+    expect(label.right, lessThanOrEqualTo(32));
+  });
+
   testWidgets('3 days: a typed event is tinted, quiet once over (#516)', (
     tester,
   ) async {

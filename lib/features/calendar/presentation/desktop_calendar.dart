@@ -855,16 +855,32 @@ class WeekGrid extends StatelessWidget {
                                       padding: const EdgeInsets.only(
                                         top: AppSpacing.xs,
                                       ),
-                                      child: Text(
-                                        compact
-                                            ? hourOnly.format(
-                                                DateTime(2000, 1, 1, h),
-                                              )
-                                            : timeLabel(
-                                                context,
-                                                DateTime(2000, 1, 1, h),
-                                              ),
-                                        style: hourStyle,
+                                      // A large font: scaled to the
+                                      // gutter, not cut (#562).
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxWidth:
+                                              gutter -
+                                              (compact
+                                                  ? AppSpacing.xs / 2
+                                                  : AppSpacing.sm),
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
+                                          child: Text(
+                                            compact
+                                                ? hourOnly.format(
+                                                    DateTime(2000, 1, 1, h),
+                                                  )
+                                                : timeLabel(
+                                                    context,
+                                                    DateTime(2000, 1, 1, h),
+                                                  ),
+                                            style: hourStyle,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
