@@ -105,7 +105,7 @@ void main() {
     'event_mobile_dark': (const Size(390, 844), eventMobileDark),
     'event_done_mobile_light': (const Size(390, 844), eventDoneMobileLight),
     'event_report_mobile_light': (
-      const Size(390, 1339),
+      const Size(390, 1740),
       eventReportMobileLight,
     ),
     'report_view_light': (const Size(390, 844), reportViewLight),
