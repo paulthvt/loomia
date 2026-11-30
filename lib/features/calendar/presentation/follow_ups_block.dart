@@ -1,5 +1,4 @@
 import 'package:loomia/app/theme/app_spacing.dart';
-import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
@@ -38,26 +37,13 @@ class FollowUpsBlock extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        if (tasks.isNotEmpty)
-          LoomiaCard(
-            child: Column(
-              children: [
-                for (final (i, task) in tasks.indexed) ...[
-                  if (i > 0)
-                    const Divider(
-                      height: 1,
-                      indent: AppSpacing.md,
-                      endIndent: AppSpacing.md,
-                    ),
-                  TaskRow(
-                    task: task,
-                    detail: dayLabel(l10n, task.dueOn, now),
-                    onOpen: () => onOpen(task),
-                    onToggle: () => onToggle(task),
-                  ),
-                ],
-              ],
-            ),
+        // Each row is a card of its own, as on Today.
+        for (final task in tasks)
+          TaskRow(
+            task: task,
+            detail: dayLabel(l10n, task.dueOn, now),
+            onOpen: () => onOpen(task),
+            onToggle: () => onToggle(task),
           ),
         Align(
           alignment: AlignmentDirectional.centerStart,
