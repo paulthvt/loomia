@@ -399,7 +399,7 @@ class FirstRunInviteStep extends ConsumerWidget {
       children: [
         Text(l10n.firstRunInviteTitle, style: text.titleLarge),
         const SizedBox(height: AppSpacing.sm),
-        Text(l10n.firstRunInviteBody, style: text.bodyMedium),
+        Text(l10n.firstRunInviteConnectBody, style: text.bodyMedium),
         const SizedBox(height: AppSpacing.lg),
         myShare.when(
           data: (share) => share == null

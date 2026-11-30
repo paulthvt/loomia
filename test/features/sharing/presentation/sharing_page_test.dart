@@ -101,7 +101,7 @@ void main() {
       ),
     );
 
-    expect(find.text('You share your goals with Alice'), findsOneWidget);
+    expect(find.text("You're connected with Alice"), findsOneWidget);
   });
 
   testWidgets('a mentor without a first name: the line goes without', (
@@ -112,7 +112,7 @@ void main() {
       initialShare: const MyShare(mentorFirstName: '', items: {}),
     );
 
-    expect(find.text('You share your goals'), findsOneWidget);
+    expect(find.text("You're connected"), findsOneWidget);
   });
 
   testWidgets('Settings, a mentor without a first name: sharing your goals', (
@@ -124,7 +124,7 @@ void main() {
       open: false,
     );
 
-    expect(find.text('Sharing your goals'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
   });
 
   testWidgets('a failed load offers Try again, then shows the link', (
@@ -140,11 +140,11 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
-    expect(find.text('You share your goals with Alice'), findsOneWidget);
+    expect(find.text("You're connected with Alice"), findsOneWidget);
     expect(find.text('Stop sharing'), findsOneWidget);
   });
 
-  testWidgets('toggling progress calls setItems', (tester) async {
+  testWidgets('turning tasks on calls setItems', (tester) async {
     final sharing = await _openSharing(
       tester,
       initialShare: const MyShare(
@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.byType(SwitchListTile).last);
     await tester.pumpAndSettle();
 
-    expect(sharing.calls.last, 'setItems(2 items)');
+    expect(sharing.calls.last, 'setItems(activity_targets,tasks)');
   });
 
   testWidgets('stop sharing after confirm calls stopSharing', (tester) async {

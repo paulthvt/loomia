@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/features/auth/presentation/widgets/submit_button.dart';
-import 'package:loomia/features/settings/presentation/widgets/settings_group.dart';
 import 'package:loomia/features/sharing/data/sharing_repository.dart';
 import 'package:loomia/features/sharing/domain/invite_code.dart';
 import 'package:loomia/features/sharing/domain/invite_failure.dart';
 import 'package:loomia/features/sharing/domain/share_item.dart';
+import 'package:loomia/features/sharing/presentation/share_switches.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +24,7 @@ class _AcceptInviteState extends ConsumerState<AcceptInvite> {
   final _codeController = TextEditingController();
   String? _normalised;
   String? _mentorName;
-  final _items = {ShareItem.activityTargets};
+  final _items = Set.of(acceptDefaults);
   var _busy = false;
   String? _error;
 
@@ -103,7 +103,7 @@ class _AcceptInviteState extends ConsumerState<AcceptInvite> {
     return switch (error) {
       InviteFailure.invalid => l10n.inviteErrorInvalid,
       InviteFailure.own => l10n.inviteErrorOwn,
-      InviteFailure.alreadySharing => l10n.inviteErrorAlreadySharing,
+      InviteFailure.alreadySharing => l10n.inviteErrorAlreadyConnected,
       _ => l10n.authFailureUnknown,
     };
   }
@@ -163,61 +163,34 @@ class _AcceptInviteState extends ConsumerState<AcceptInvite> {
         children: [
           Text(
             _mentorName!.isEmpty
-                ? l10n.inviteShareWithNoName
-                : l10n.inviteShareWith(_mentorName!),
+                ? l10n.inviteConnectWithNoName
+                : l10n.inviteConnectWith(_mentorName!),
             style: theme.textTheme.titleLarge,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          SettingsGroup(
-            children: [
-              ListTile(
-                title: Text(l10n.inviteAlwaysShared),
-                trailing: Text(l10n.inviteAlwaysSharedBadge),
-              ),
-              SwitchListTile(
-                title: Text(l10n.shareItemActivityTargets),
-                value: _items.contains(ShareItem.activityTargets),
-                onChanged: (value) {
-                  setState(() {
-                    if (value) {
-                      _items.add(ShareItem.activityTargets);
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _mentorName!.isEmpty
+                ? l10n.inviteConnectBodyNoName
+                : l10n.inviteConnectBody(_mentorName!),
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ShareSwitches(
+            items: _items,
+            name: _mentorName!,
+            onChanged: _busy
+                ? null
+                : (item, on) => setState(() {
+                    if (on) {
+                      _items.add(item);
                     } else {
-                      _items.remove(ShareItem.activityTargets);
+                      _items.remove(item);
                     }
-                  });
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.shareItemProgress),
-                value: _items.contains(ShareItem.progress),
-                onChanged: (value) {
-                  setState(() {
-                    if (value) {
-                      _items.add(ShareItem.progress);
-                    } else {
-                      _items.remove(ShareItem.progress);
-                    }
-                  });
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.shareItemAboutMe),
-                value: _items.contains(ShareItem.aboutMe),
-                onChanged: (value) {
-                  setState(() {
-                    if (value) {
-                      _items.add(ShareItem.aboutMe);
-                    } else {
-                      _items.remove(ShareItem.aboutMe);
-                    }
-                  });
-                },
-              ),
-            ],
+                  }),
           ),
           const SizedBox(height: AppSpacing.lg),
           SubmitButton(
-            label: l10n.inviteAccept,
+            label: l10n.inviteConnect,
             onPressed: _accept,
             busy: _busy,
           ),

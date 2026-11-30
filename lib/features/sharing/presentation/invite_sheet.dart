@@ -187,7 +187,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
 
     if (_loading) {
       return LoomiaDialog(
-        title: l10n.inviteSheetTitle(widget.name),
+        title: l10n.inviteSheetConnectTitle(widget.name),
         actions: const [],
         child: const Center(
           child: Padding(
@@ -200,7 +200,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
 
     if (invite == null) {
       return LoomiaDialog(
-        title: l10n.inviteSheetTitle(widget.name),
+        title: l10n.inviteSheetConnectTitle(widget.name),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -228,7 +228,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
         phone && settings.hasValue && settings.value?.sharing != true;
 
     return LoomiaDialog(
-      title: l10n.inviteSheetTitle(widget.name),
+      title: l10n.inviteSheetConnectTitle(widget.name),
       actions: [
         TextButton(
           onPressed: _canceling ? null : _cancel,

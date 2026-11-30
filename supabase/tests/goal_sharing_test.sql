@@ -126,7 +126,7 @@ select throws_ok(
 select lives_ok(
   $$ select public.accept_share_invite(
        substr(current_setting('test.code'), 1, 4) || '-'
-         || substr(current_setting('test.code'), 5), '{activity_targets}') $$,
+         || substr(current_setting('test.code'), 5), '{goals,activity_targets}') $$,
   'the member accepts'
 );
 reset role;
@@ -166,7 +166,7 @@ select is(
 -- 10: the member's own side.
 select results_eq(
   $$ select * from public.my_share() $$,
-  $$ values ('Anna'::text, '{activity_targets}'::public.share_item[]) $$,
+  $$ values ('Anna'::text, '{goals,activity_targets}'::public.share_item[]) $$,
   'the member sees whom they share with, and what'
 );
 
@@ -220,7 +220,7 @@ select is(
 -- 13: activity targets off.
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
-update public.share_link set items = '{}';
+update public.share_link set items = '{goals}';
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 select results_eq(
@@ -233,7 +233,7 @@ select results_eq(
 -- 14: progress, its counts only with activity targets, and About me.
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
-update public.share_link set items = '{progress}';
+update public.share_link set items = '{goals,progress}';
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 select results_eq(
@@ -244,7 +244,7 @@ select results_eq(
 );
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
-update public.share_link set items = '{progress,activity_targets,about_me}';
+update public.share_link set items = '{goals,progress,activity_targets,about_me}';
 insert into public.about_me (why, own_goal) values ('My kids', 'Gold by June');
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';

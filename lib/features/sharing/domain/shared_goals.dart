@@ -26,6 +26,10 @@ class SharedGoals {
   final Progress? progress;
   final String? why;
   final String? ownGoal;
+
+  /// Goals are shared (#574): volume, level, and what goes with them.
+  /// Without them the link stays, and the lead's own notes show.
+  bool get sharesGoals => items.contains(ShareItem.goals);
 }
 
 class AboutMe {

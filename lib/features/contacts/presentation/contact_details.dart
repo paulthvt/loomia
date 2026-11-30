@@ -580,7 +580,10 @@ class ContactDetails extends StatelessWidget {
 
       return [
         SectionHeader(
-          title: l10n.contactSharedBy(name),
+          // Connected, no goals shared (#574): their own notes stay below.
+          title: shared.sharesGoals
+              ? l10n.contactSharedBy(name)
+              : l10n.contactConnectedWith(name),
           trailing: PopupMenuButton<void>(
             tooltip: l10n.contactMore,
             icon: const Icon(Icons.more_vert_rounded),
@@ -598,67 +601,82 @@ class ContactDetails extends StatelessWidget {
             ],
           ),
         ),
-        card([
-          // Their level comes from a closed month: none closed yet says so.
-          row(
-            l10n.factLevelNow(model.name),
-            shared.levelNow ?? l10n.contactSharedNotSet(name),
-          ),
-          if (plan == null)
-            muted(l10n.contactSharedNoMonth(name))
-          else ...[
-            if (aimingForValue(plan.levelTarget) case final level?)
-              row(l10n.factAimingFor, level),
-            if (plan.ownVolumeTarget case final target?)
-              done == null
-                  ? row(
-                      l10n.goalOwnVolume,
-                      l10n.factEachMonthValue(model.name, target),
-                    )
-                  : row(
-                      l10n.goalOwnVolume,
-                      l10n.contactSharedVolumeOf(
-                        model.name,
-                        number.format(done.ownVolume),
-                        number.format(target),
-                      ),
-                      ratio(done.ownVolume, target),
-                    ),
-            // No bar: team volume is typed at close, never tracked.
-            if (plan.teamVolumeTarget case final target?)
-              row(
-                l10n.contactSharedTeamVolume,
-                l10n.contactSharedTeamVolumeValue(model.name, target),
-              ),
-            if (shared.items.contains(ShareItem.activityTargets))
-              for (final (label, target, value) in [
-                (l10n.goalNewProspects, plan.prospectsTarget, done?.prospects),
-                (l10n.goalNewCustomers, plan.customersTarget, done?.customers),
-                (
-                  l10n.goalNewTeamMembers,
-                  plan.teamMembersTarget,
-                  done?.teamMembers,
-                ),
-                (
-                  l10n.goalLoyalty(model.name),
-                  plan.loyaltyTarget,
-                  done?.loyalty,
-                ),
-              ])
-                if (target != null)
-                  value == null
-                      ? row(label, l10n.contactSharedAimsFor(target))
-                      : row(
-                          label,
-                          l10n.contactSharedCountOf(value, target),
-                          ratio(value, target),
+        if (!shared.sharesGoals) ...[
+          if (aboutMeShared)
+            card([
+              row(l10n.factWhy, written(shared.why)),
+              row(l10n.factOwnGoal, written(shared.ownGoal)),
+            ]),
+        ] else
+          card([
+            // Their level comes from a closed month: none closed yet says so.
+            row(
+              l10n.factLevelNow(model.name),
+              shared.levelNow ?? l10n.contactSharedNotSet(name),
+            ),
+            if (plan == null)
+              muted(l10n.contactSharedNoMonth(name))
+            else ...[
+              if (aimingForValue(plan.levelTarget) case final level?)
+                row(l10n.factAimingFor, level),
+              if (plan.ownVolumeTarget case final target?)
+                done == null
+                    ? row(
+                        l10n.goalOwnVolume,
+                        l10n.factEachMonthValue(model.name, target),
+                      )
+                    : row(
+                        l10n.goalOwnVolume,
+                        l10n.contactSharedVolumeOf(
+                          model.name,
+                          number.format(done.ownVolume),
+                          number.format(target),
                         ),
-          ],
-          if (aboutMeShared) ...[
-            row(l10n.factWhy, written(shared.why)),
-            row(l10n.factOwnGoal, written(shared.ownGoal)),
-          ],
-        ]),
+                        ratio(done.ownVolume, target),
+                      ),
+              // No bar: team volume is typed at close, never tracked.
+              if (plan.teamVolumeTarget case final target?)
+                row(
+                  l10n.contactSharedTeamVolume,
+                  l10n.contactSharedTeamVolumeValue(model.name, target),
+                ),
+              if (shared.items.contains(ShareItem.activityTargets))
+                for (final (label, target, value) in [
+                  (
+                    l10n.goalNewProspects,
+                    plan.prospectsTarget,
+                    done?.prospects,
+                  ),
+                  (
+                    l10n.goalNewCustomers,
+                    plan.customersTarget,
+                    done?.customers,
+                  ),
+                  (
+                    l10n.goalNewTeamMembers,
+                    plan.teamMembersTarget,
+                    done?.teamMembers,
+                  ),
+                  (
+                    l10n.goalLoyalty(model.name),
+                    plan.loyaltyTarget,
+                    done?.loyalty,
+                  ),
+                ])
+                  if (target != null)
+                    value == null
+                        ? row(label, l10n.contactSharedAimsFor(target))
+                        : row(
+                            label,
+                            l10n.contactSharedCountOf(value, target),
+                            ratio(value, target),
+                          ),
+            ],
+            if (aboutMeShared) ...[
+              row(l10n.factWhy, written(shared.why)),
+              row(l10n.factOwnGoal, written(shared.ownGoal)),
+            ],
+          ]),
       ];
     }
 
@@ -669,7 +687,7 @@ class ContactDetails extends StatelessWidget {
         ? [
             ...factsSection(l10n.contactSectionAimingFor, EditPart.aims, [
               if (!aboutMeShared) (l10n.factWhy, person.why, null),
-              if (shared == null) ...[
+              if (shared == null || !shared.sharesGoals) ...[
                 (l10n.factLevelNow(model.name), person.currentLevel, null),
                 (l10n.factAimingFor, aimingForValue(person.targetLevel), null),
                 (
@@ -695,7 +713,7 @@ class ContactDetails extends StatelessWidget {
               FilledButton.tonal(
                 onPressed: onInvite,
                 style: AppTheme.tonal(context),
-                child: Text(l10n.contactInviteToShare),
+                child: Text(l10n.contactInviteToConnect),
               ),
             ] else if (sharing?.invite case final invite?) ...[
               const SizedBox(height: AppSpacing.ms),
