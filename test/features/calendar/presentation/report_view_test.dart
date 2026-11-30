@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,5 +121,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ReportView), findsNothing);
+  });
+
+  group('follow-ups', () {
+    final followUps = [
+      Task(
+        id: 't1',
+        title: 'Choose her kit',
+        note: null,
+        dueOn: DateTime(2026, 10, 9),
+        doneOn: DateTime(2026, 10, 9),
+        createdAt: DateTime(2026, 10, 8),
+        eventId: 'e0',
+      ),
+      Task(
+        id: 't2',
+        title: 'Set a workshop date',
+        note: null,
+        dueOn: DateTime(2026, 10, 13),
+        doneOn: null,
+        createdAt: DateTime(2026, 10, 8),
+        eventId: 'e0',
+      ),
+    ];
+
+    testWidgets('shows follow-ups read only', (tester) async {
+      await _pump(
+        tester,
+        ReportView(
+          report: _report,
+          day: DateTime(2026, 10, 8),
+          followUps: followUps,
+        ),
+      );
+
+      expect(find.text('Follow-ups'), findsOneWidget);
+      expect(find.text('Set a workshop date'), findsOneWidget);
+      final done = tester.widget<Text>(find.text('Choose her kit'));
+      expect(done.style?.decoration, TextDecoration.lineThrough);
+      final open = tester.widget<Text>(find.text('Set a workshop date'));
+      expect(open.style?.decoration, isNot(TextDecoration.lineThrough));
+      expect(
+        find.ancestor(
+          of: find.text('Set a workshop date'),
+          matching: find.byType(InkWell),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('no follow-ups heading without follow-ups', (tester) async {
+      await _pump(
+        tester,
+        ReportView(report: _report, day: DateTime(2026, 10, 8)),
+      );
+
+      expect(find.text('Follow-ups'), findsNothing);
+    });
   });
 }

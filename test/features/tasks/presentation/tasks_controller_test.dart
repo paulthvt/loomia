@@ -209,4 +209,26 @@ void main() {
       expect(tasks(), isEmpty);
     });
   });
+
+  test('add with an event keeps the event on the task', () async {
+    final repo = FakeTaskRepository();
+    final container = ProviderContainer(
+      overrides: [taskRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(tasksProvider('p@example.com').future);
+    await container.read(tasksProvider('p@example.com').notifier).add((
+      title: 'Call',
+      note: null,
+      dueOn: DateTime(2026, 12),
+      dueTime: null,
+      alert: true,
+      repeat: null,
+    ), eventId: 'e1');
+
+    final tasks = container.read(tasksProvider('p@example.com')).value!;
+    expect(tasks.single.eventId, 'e1');
+    expect(repo.calls, contains('add(Call, 2026-12-01, event: e1)'));
+  });
 }

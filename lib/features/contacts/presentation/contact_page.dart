@@ -35,6 +35,8 @@ import 'package:loomia/features/contacts/presentation/tags_controller.dart';
 import 'package:loomia/features/sharing/data/sharing_repository.dart';
 import 'package:loomia/features/sharing/presentation/contact_sharing_controller.dart';
 import 'package:loomia/features/sharing/presentation/invite_sheet.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
+import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/features/workflows/presentation/workflows_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -141,6 +143,9 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
     ref.listen(historyProvider(person.id), (_, _) {});
     final model =
         ref.watch(accountProvider)?.businessModel ?? BusinessModel.other;
+    final tasks =
+        ref.watch(tasksProvider(ref.watch(accountProvider)?.email)).value ??
+        const <Task>[];
     // Gone when the entry is, or when another person opens.
     final report = context.screenSize.isDesktop
         ? ref
@@ -227,6 +232,7 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
                 report: activity.report!,
                 day: activity.happenedOn,
                 title: activityTitle(l10n, activity, model),
+                followUps: followUpsOf(tasks, activity.eventId!),
                 onOpenEvent: () =>
                     context.go(Routes.eventLocation(activity.eventId!)),
               ),
@@ -242,6 +248,7 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
               child: ReportView(
                 report: report.report!,
                 day: report.happenedOn,
+                followUps: followUpsOf(tasks, report.eventId!),
                 onOpenEvent: () =>
                     context.go(Routes.eventLocation(report.eventId!)),
               ),

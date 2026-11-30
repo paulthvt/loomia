@@ -14,6 +14,7 @@ class Task {
     this.repeat,
     this.dueTime,
     this.alert = true,
+    this.eventId,
   });
 
   final String id;
@@ -39,6 +40,10 @@ class Task {
 
   /// The bell (#389): whether [dueTime] pushes. Unused without a time.
   final bool alert;
+
+  /// The event this task follows up (#574), one of the owner's; null for a
+  /// task of its own.
+  final String? eventId;
 
   bool get done => doneOn != null;
 
@@ -115,6 +120,23 @@ bool alertNear(Task task, DateTime now) {
     time.minute,
   );
   return now.isAfter(at.subtract(const Duration(minutes: 15)));
+}
+
+/// The follow-ups of event [eventId]: open first, then by `dueOn`, then
+/// `createdAt`.
+List<Task> followUpsOf(List<Task> tasks, String eventId) =>
+    tasks.where((t) => t.eventId == eventId).toList()..sort((a, b) {
+      if (a.done != b.done) return a.done ? 1 : -1;
+      final day = a.dueOn.compareTo(b.dueOn);
+      return day != 0 ? day : a.createdAt.compareTo(b.createdAt);
+    });
+
+/// A new follow-up's day: the day after the event, or tomorrow when that is
+/// already past.
+DateTime followUpDay(DateTime eventDay, DateTime today) {
+  final after = DateTime(eventDay.year, eventDay.month, eventDay.day + 1);
+  final tomorrow = DateTime(today.year, today.month, today.day + 1);
+  return after.isAfter(tomorrow) ? after : tomorrow;
 }
 
 /// Open tasks grouped by due day.

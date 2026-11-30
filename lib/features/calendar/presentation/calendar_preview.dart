@@ -139,7 +139,7 @@ Widget eventDoneMobileLight() => _app(
 
 /// A mentoring call (#483): prep notes, the previous report, the report
 /// partly written.
-@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1339))
+@Preview(group: 'Calendar', name: 'Event report — light', size: Size(390, 1640))
 Widget eventReportMobileLight() => ProviderScope(
   child: _app(
     AppTheme.light,
@@ -162,6 +162,8 @@ Widget eventReportMobileLight() => ProviderScope(
         onTick: (_, _) {},
         report: _call.report!,
         previousReport: _previousCall,
+        followUps: _callFollowUps,
+        onAddFollowUp: () {},
       ),
     ),
   ),
@@ -179,12 +181,35 @@ Widget reportViewLight() => _app(
         child: ReportView(
           report: _previousCall.report!,
           day: _previousCall.day,
+          followUps: _callFollowUps,
           onOpenEvent: () {},
         ),
       ),
     ),
   ),
 );
+
+/// Agreed on the call (#574): one to do, one done.
+final _callFollowUps = [
+  Task(
+    id: 'f1',
+    title: 'Send her the workshop guide',
+    note: null,
+    dueOn: DateTime(2026, 10, 23),
+    doneOn: null,
+    createdAt: DateTime(2026, 10, 22, 18, 30),
+    eventId: 'm2',
+  ),
+  Task(
+    id: 'f2',
+    title: 'Call the supplier about her kit',
+    note: null,
+    dueOn: DateTime(2026, 10, 22),
+    doneOn: DateTime(2026, 10, 22),
+    createdAt: DateTime(2026, 10, 22, 18, 20),
+    eventId: 'm2',
+  ),
+];
 
 final _call = CalendarEvent(
   id: 'm2',
@@ -205,7 +230,6 @@ final _call = CalendarEvent(
     ),
     (label: 'Actions done, in progress and planned', text: 'Kit chosen.'),
     (label: 'Issues encountered', text: ''),
-    (label: 'To do', text: 'Send her the workshop guide'),
     (label: 'Other', text: ''),
   ],
 );

@@ -3913,6 +3913,14 @@
   "@eventReport": {
     "description": "Heading of an event's report fields (e.g. topics covered, to do), filled in during or after a one-to-one call. Also the title of the sheet that shows a report."
   },
+  "eventFollowUps": "Follow-ups",
+  "@eventFollowUps": {
+    "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."
+  },
+  "eventAddFollowUp": "Add a follow-up",
+  "@eventAddFollowUp": {
+    "description": "Button under an event's Follow-ups: creates a task linked to this event. French: 'Ajouter une suite'."
+  },
   "eventReportSaved": "Saved",
   "@eventReportSaved": {
     "description": "Muted hint beside eventReport once what was typed in the report has been saved on its own (there is no Save button)."

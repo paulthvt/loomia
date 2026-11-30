@@ -1,23 +1,30 @@
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
+import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A written report, read only: its [day], then each section that has text,
-/// in order, and "Open event" with [onOpenEvent].
+/// in order, its follow-ups (#574), and "Open event" with [onOpenEvent].
 class ReportView extends StatelessWidget {
   const ReportView({
     required this.report,
     required this.day,
     this.onOpenEvent,
+    this.followUps = const [],
     super.key,
   });
 
   final List<ReportEntry> report;
   final DateTime day;
   final VoidCallback? onOpenEvent;
+
+  /// The event's follow-ups, from `followUpsOf`: read here, ticked elsewhere.
+  final List<Task> followUps;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +71,21 @@ class ReportView extends StatelessWidget {
                       ),
                     ],
                   ),
+              if (followUps.isNotEmpty)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Text(
+                      l10n.eventFollowUps,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    for (final task in followUps)
+                      _FollowUpLine(task: task, now: today()),
+                  ],
+                ),
             ],
           ),
         ),
@@ -80,6 +102,54 @@ class ReportView extends StatelessWidget {
   }
 }
 
+/// A follow-up as a read-only line: done or not, its title, its day.
+class _FollowUpLine extends StatelessWidget {
+  const _FollowUpLine({required this.task, required this.now});
+
+  final Task task;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = LoomiaColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.sm,
+      children: [
+        Icon(
+          task.done
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          size: 18,
+          color: task.done ? colors.primaryText : colors.textMuted,
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                task.title,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  decoration: task.done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+              Text(
+                dayLabel(l10n, task.dueOn, now),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// [report] under [title] (the report, by default): a bottom sheet on a
 /// phone; elsewhere a side panel whose right edge meets the left of the
 /// widget at [context], so the event pane beside it stays in view. It
@@ -90,11 +160,13 @@ Future<void> showReportSheet(
   required DateTime day,
   VoidCallback? onOpenEvent,
   String? title,
+  List<Task> followUps = const [],
 }) {
   final l10n = AppLocalizations.of(context);
   Widget body(BuildContext sheet) => ReportView(
     report: report,
     day: day,
+    followUps: followUps,
     onOpenEvent: onOpenEvent == null
         ? null
         : () {

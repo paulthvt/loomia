@@ -99,8 +99,8 @@ select is(
 select is(
   (select report_fields from public.event_workflow where name = 'Mentoring'),
   array['Topics covered', 'Actions done, in progress and planned',
-        'Issues encountered', 'To do', 'Other'],
-  'Mentoring: the five report fields, in order'
+        'Issues encountered', 'Other'],
+  'Mentoring: the four report fields, in order (follow-ups replace To do, #574)'
 );
 select results_eq(
   $$ select s.label, s.days, e.name from public.workflow_step s
@@ -136,7 +136,7 @@ select results_eq(
 select results_eq(
   $$ select report_fields from public.event_workflow where name = 'Mentorat' $$,
   $$ values (array['Sujets abordés', 'Actions faites / en cours et prévues',
-       'Problématiques rencontrées', 'À faire', 'Divers']) $$,
+       'Problématiques rencontrées', 'Divers']) $$,
   'Mentorat: the French report fields'
 );
 select results_eq(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/app/theme/app_theme.dart';
@@ -17,6 +18,7 @@ import 'package:loomia/features/calendar/presentation/report_editor.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -25,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_harness.dart';
 import '../../contacts/fake_people_repository.dart';
+import '../../tasks/fake_task_repository.dart';
 import '../../workflows/fake_event_workflow_repository.dart';
 import '../../workflows/fake_workflow_repository.dart';
 import '../fake_event_repository.dart';
@@ -920,6 +923,7 @@ void main() {
       List<Person>? people,
       Size size = const Size(390, 1600),
       Object? failWith,
+      FakeTaskRepository? tasks,
     }) async {
       final events = FakeEventRepository(list)
         ..failWith = failWith
@@ -928,6 +932,7 @@ void main() {
         tester,
         size: size,
         events: events,
+        tasks: tasks,
         people: FakePeopleRepository(people ?? [_claire]),
         eventWorkflows: FakeEventWorkflowRepository(types ?? [mentorat]),
       );
@@ -940,6 +945,169 @@ void main() {
       of: find.widgetWithText(LabeledField, label),
       matching: find.byType(TextField),
     );
+
+    group('follow-ups', () {
+      Task followUp(
+        String id,
+        String title, {
+        String? eventId = 'e1',
+        DateTime? doneOn,
+        DateTime? dueOn,
+      }) => Task(
+        id: id,
+        title: title,
+        note: null,
+        dueOn: dueOn ?? addDaysTo(today(), 1),
+        doneOn: doneOn,
+        createdAt: DateTime(2026, 11, 30),
+        eventId: eventId,
+      );
+
+      Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+        await tester.scrollUntilVisible(
+          finder,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('shows the follow-ups of this event only, with their day', (
+        tester,
+      ) async {
+        final day = addDaysTo(today(), 2);
+        await open(
+          tester,
+          [call()],
+          tasks: FakeTaskRepository([
+            followUp('t1', 'Send the guide', dueOn: day),
+            followUp('t2', 'Call the supplier', doneOn: today()),
+            followUp('t3', 'Another event', eventId: 'e9'),
+            followUp('t4', 'Plain task', eventId: null),
+          ]),
+        );
+        await scrollTo(tester, find.text('Add a follow-up'));
+
+        expect(find.text('Follow-ups'), findsOneWidget);
+        expect(find.text('Send the guide'), findsOneWidget);
+        expect(find.text('Call the supplier'), findsOneWidget);
+        expect(find.text('Another event'), findsNothing);
+        expect(find.text('Plain task'), findsNothing);
+        expect(find.text(DateFormat.MMMMd('en').format(day)), findsOneWidget);
+      });
+
+      testWidgets('no follow-ups block on a group event', (tester) async {
+        await open(
+          tester,
+          [call(type: 'workshop')],
+          types: [
+            mentorat,
+            EventWorkflow(
+              id: 'workshop',
+              name: 'Workshop',
+              steps: const [],
+              isGroup: true,
+            ),
+          ],
+        );
+
+        expect(find.text('Follow-ups'), findsNothing);
+        expect(find.text('Add a follow-up'), findsNothing);
+      });
+
+      testWidgets('follow-ups stay visible after the template is emptied', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          [call(type: 'coffee')],
+          types: [
+            EventWorkflow(
+              id: 'coffee',
+              name: 'Coffee',
+              steps: const [],
+              isGroup: false,
+            ),
+          ],
+          tasks: FakeTaskRepository([followUp('t1', 'Send the guide')]),
+        );
+        await scrollTo(tester, find.text('Send the guide'));
+
+        expect(find.text('Send the guide'), findsOneWidget);
+        expect(find.text('Add a follow-up'), findsOneWidget);
+      });
+
+      testWidgets('add opens the sheet on the day after the event', (
+        tester,
+      ) async {
+        final tasks = FakeTaskRepository();
+        final start = addDaysTo(today(), 3);
+        await open(tester, [
+          call(startsAt: DateTime(start.year, start.month, start.day, 19)),
+        ], tasks: tasks);
+        await scrollTo(tester, find.text('Add a follow-up'));
+        await tester.tap(find.text('Add a follow-up'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.descendant(
+            of: find.widgetWithText(LabeledField, 'What'),
+            matching: find.byType(TextFormField),
+          ),
+          'Send guide',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        final after = addDaysTo(start, 1);
+        final written =
+            '${after.year}-${after.month.toString().padLeft(2, '0')}-'
+            '${after.day.toString().padLeft(2, '0')}';
+        expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+        expect(find.text('Send guide'), findsOneWidget);
+      });
+
+      testWidgets('the default day counts from the local day of the event', (
+        tester,
+      ) async {
+        final tasks = FakeTaskRepository();
+        final start = addDaysTo(today(), 3);
+        // Stored in UTC, as the server sends it: 00:30 local is the day
+        // before in UTC east of Greenwich.
+        final local = DateTime(start.year, start.month, start.day, 0, 30);
+        await open(tester, [call(startsAt: local.toUtc())], tasks: tasks);
+        await scrollTo(tester, find.text('Add a follow-up'));
+        await tester.tap(find.text('Add a follow-up'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.widgetWithText(LabeledField, 'What'),
+            matching: find.byType(TextFormField),
+          ),
+          'Send guide',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        final after = addDaysTo(start, 1);
+        final written =
+            '${after.year}-${after.month.toString().padLeft(2, '0')}-'
+            '${after.day.toString().padLeft(2, '0')}';
+        expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+      });
+
+      testWidgets('ticking on the event ticks the task', (tester) async {
+        final tasks = FakeTaskRepository([followUp('t1', 'Send the guide')]);
+        await open(tester, [call()], tasks: tasks);
+        await scrollTo(tester, find.text('Send the guide'));
+
+        await tester.tap(find.byTooltip('Mark "Send the guide" done'));
+        await tester.pumpAndSettle();
+
+        expect(tasks.calls.any((c) => c.startsWith('setDone(t1,')), isTrue);
+        expect(tasks.store['t1']!.done, isTrue);
+      });
+    });
 
     testWidgets('prep notes, five fields, saved a second after typing', (
       tester,
@@ -1353,3 +1521,6 @@ void main() {
     });
   });
 }
+
+DateTime addDaysTo(DateTime day, int days) =>
+    DateTime(day.year, day.month, day.day + days);
