@@ -28,19 +28,23 @@ Future<Task?> showTask(
   BuildContext context, {
   required DateTime day,
   Task? editing,
+  String? eventId,
 }) => LoomiaDialog.show<Task>(
   context,
-  (_) => _TaskForm(day: day, editing: editing),
+  (_) => _TaskForm(day: day, editing: editing, eventId: eventId),
 );
 
 class _TaskForm extends ConsumerStatefulWidget {
-  const _TaskForm({required this.day, this.editing});
+  const _TaskForm({required this.day, this.editing, this.eventId});
 
   /// The day this task is being created for; ignored when editing.
   final DateTime day;
 
   /// Null when adding.
   final Task? editing;
+
+  /// The event a new task follows up (#574); ignored when editing.
+  final String? eventId;
 
   @override
   ConsumerState<_TaskForm> createState() => _TaskFormState();
@@ -190,7 +194,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     await _write((tasks) async {
       if (arms) await _armPushes();
       final saved = await (editing == null
-          ? tasks.add(draft)
+          ? tasks.add(draft, eventId: widget.eventId)
           : tasks.save(editing.id, draft));
       // The OS prompt, once the task is safe; no answer is a failure.
       if (arms && _allowed != true) await ref.read(pushProvider).ask();

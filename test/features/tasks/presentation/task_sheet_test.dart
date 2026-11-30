@@ -102,6 +102,20 @@ void main() {
 
   setUp(() => tasks = FakeTaskRepository());
 
+  testWidgets('adds a follow-up for the event', (tester) async {
+    await _pumpHarness(
+      tester,
+      tasks: tasks,
+      open: (context) =>
+          showTask(context, day: DateTime(2026, 12), eventId: 'e1'),
+    );
+
+    await tester.enterText(whatField, 'Call');
+    await save(tester);
+
+    expect(tasks.calls, contains('add(Call, 2026-12-01, event: e1)'));
+  });
+
   testWidgets('a field in the sheet has a visible box at rest', (tester) async {
     await _pumpHarness(
       tester,
