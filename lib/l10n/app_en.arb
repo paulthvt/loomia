@@ -2287,9 +2287,9 @@
   },
   "pushRitualPlanBody": "Set your goals before the month starts.",
   "@pushRitualPlanBody": { "description": "Under the card's title, and the month-end push body, when only next month's plan is left. Say goals plainly; « a few numbers » read as vague." },
-  "pushShareAccepted": "{name} now shares their goals with you",
+  "pushShareAccepted": "{name} accepted your invite",
   "@pushShareAccepted": {
-    "description": "Push to the person who sent an invite to share goals, once it is accepted. {name} is the contact as they wrote it on their card. Tapping it opens that contact.",
+    "description": "Push to the person who sent an invite to connect, once it is accepted (they may share goals or not: don't promise goals). {name} is the contact as they wrote it on their card. Tapping it opens that contact.",
     "placeholders": { "name": { "type": "String" } }
   },
   "ritualStart": "Start",
@@ -3511,7 +3511,7 @@
   },
   "notificationsSharing": "Sharing",
   "@notificationsSharing": { "description": "Settings → Notifications switch: pushes about sharing goals (#423)." },
-  "notificationsSharingBody": "When someone accepts your invite to share their goals.",
+  "notificationsSharingBody": "When someone accepts your invite.",
   "@notificationsSharingBody": { "description": "Under the Sharing switch in Settings → Notifications." },
   "planReviewReminder": "Remind me to review {month}",
   "@planReviewReminder": {

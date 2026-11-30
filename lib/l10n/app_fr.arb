@@ -1455,7 +1455,7 @@
   "@contactShareAgain": {
     "description": "Text button beside Invite sent that reopens the invite sheet to send the code again."
   },
-  "pushShareAccepted": "{name} partage désormais ses objectifs avec toi",
+  "pushShareAccepted": "{name} a accepté ton invitation",
   "@pushShareAccepted": {
     "description": "Push to the person who sent an invite to share goals, once it is accepted. {name} is the contact as they wrote it on their card. Tapping it opens that contact.",
     "placeholders": {
@@ -1468,7 +1468,7 @@
   "@notificationsSharing": {
     "description": "Settings → Notifications switch: pushes about sharing goals (#423)."
   },
-  "notificationsSharingBody": "Quand quelqu’un accepte ton invitation à partager ses objectifs.",
+  "notificationsSharingBody": "Quand quelqu’un accepte ton invitation.",
   "@notificationsSharingBody": {
     "description": "Under the Sharing switch in Settings → Notifications."
   },
