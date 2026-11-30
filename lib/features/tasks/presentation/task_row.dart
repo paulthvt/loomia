@@ -35,7 +35,13 @@ class TaskRow extends StatelessWidget {
       name: task.title,
       tag: repeatIcon(context, task),
       reason: task.note,
-      detail: detail,
+      // Someone connected sent it (#574).
+      detail:
+          detail ??
+          switch (task.fromName) {
+            final from? => l10n.taskFrom(from),
+            null => null,
+          },
       icon: Icons.assignment_outlined,
       chip: timeChip(context, task),
       onOpen: onOpen,

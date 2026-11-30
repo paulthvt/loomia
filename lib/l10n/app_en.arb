@@ -1382,6 +1382,11 @@
   "@taskEditTitle": {
     "description": "Title of the sheet where the user edits an existing task."
   },
+  "taskFrom": "From {name}",
+  "@taskFrom": {
+    "description": "On a task someone you're connected with sent you, e.g. your mentor after a mentoring call. name is their first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "taskTitle": "What",
   "@taskTitle": {
     "description": "Label of the task title field: what the user needs to do."

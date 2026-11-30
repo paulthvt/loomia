@@ -187,6 +187,21 @@ void main() {
       expect(find.text('In 15 min'), findsNothing, reason: 'far from its time');
     });
 
+    testWidgets('a task sent by someone says who from', (tester) async {
+      tasks.store['sent'] = Task(
+        id: 'sent',
+        title: 'Pick her kit',
+        note: null,
+        dueOn: DateTime(2026, 12, 5),
+        doneOn: null,
+        createdAt: DateTime(2026, 11, 30),
+        fromName: 'Pauline',
+      );
+      await open(tester, 'sent');
+
+      expect(find.text('From Pauline'), findsOneWidget);
+    });
+
     testWidgets('task shows Mark as done below the hero', (tester) async {
       final task = await add(at: DateTime(2026, 12, 3, 14));
       await open(tester, task.id);
