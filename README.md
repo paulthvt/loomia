@@ -332,7 +332,7 @@ and arrives as a pull request.
   it before merging.
 - **Reviewing:** in Weblate. Approve or fix each string; the glossary and the
   project instructions hold the terms and the tone. Weblate opens (or updates)
-  one pull request, `chore(l10n): sync translations`, from `weblate/l10n`.
+  one pull request, `chore(l10n): sync translations`, from `weblate-loomia-app`.
   `.github/workflows/weblate-pr.yaml` regenerates the push copy on it after
   every Weblate push; merge it when CI is green.
 - **Removing or renaming a string:** change the key in `app_en.arb` *and*
@@ -340,7 +340,7 @@ and arrives as a pull request.
   `test/l10n/arb_keys_test.dart` fails on a key English no longer has.
   Weblate picks up the change from `main`.
 - **Fixing a translation:** in Weblate, not in the ARB. Weblate force-pushes
-  `weblate/l10n`, so a commit added there by hand is lost.
+  `weblate-loomia-app`, so a commit added there by hand is lost.
 - **Auth emails** are the one exception: their English and French live in
   `supabase/templates/` (Running → Auth emails), since Weblate only handles
   the ARB files. A new language there means editing the templates.

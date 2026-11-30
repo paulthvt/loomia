@@ -1,5 +1,6 @@
-# Weblate's translation pull request (branch weblate/l10n), made mergeable: the
-# push copy regenerated from the new ARB files. Weblate sets the title itself.
+# Weblate's translation pull request (branch weblate-loomia-app), made
+# mergeable: the push copy regenerated from the new ARB files. Weblate sets the
+# title itself.
 #
 # Weblate force-pushes its branch, dropping this commit each time; the push
 # re-runs this job, which adds it back. Pushed with the yeet App token: a
@@ -26,7 +27,7 @@ jobs:
   push-strings:
     name: Push strings
     if: >-
-      github.head_ref == 'weblate/l10n' &&
+      github.head_ref == 'weblate-loomia-app' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
