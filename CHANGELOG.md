@@ -1,5 +1,47 @@
 # Changelog
 
+## [v2026.12.1](https://github.com/paulthvt/loomia/compare/v2026.11.13...v2026.12.1) (2026-12-01)
+
+### ✨ Features
+
+- **tasks:** follow-ups for a connected teammate (#596) ([4b2cb81](https://github.com/paulthvt/loomia/commit/4b2cb818dd47feb78dfc3bc2908a2dc0540dc967))
+- **calendar:** reopen on the last used view (#593) ([31a17b3](https://github.com/paulthvt/loomia/commit/31a17b3d27c2c0c1444bc4f5f04c725c2d175e48))
+- **sharing:** a connection, with goals and tasks as switches (#591) ([057d7f7](https://github.com/paulthvt/loomia/commit/057d7f7744e6a0a84e065d41e3df59fa4ad9e1d3))
+- **calendar:** follow-ups at the end of an event's report (#588) ([b5e1045](https://github.com/paulthvt/loomia/commit/b5e1045f8dff5c17bdb5587d710ecb19d7eefd23))
+- **calendar:** change an event's people from its edit form (#582) ([2a485ae](https://github.com/paulthvt/loomia/commit/2a485ae0096e9307f9e945dc46d77e1e7852a41f))
+- **calendar:** People before Title, and the title follows type and person (#581) ([c556dfd](https://github.com/paulthvt/loomia/commit/c556dfda6700a8ae71a174705cf0eeafbeab54c5))
+- **billing:** read the entitlement on every platform (#571) ([a566870](https://github.com/paulthvt/loomia/commit/a5668704b279aff28661c08a9ce24a1199a1ca4b))
+- **calendar:** fold the phone month to the selected week (#564) ([2c8eac3](https://github.com/paulthvt/loomia/commit/2c8eac3ad9e3cef377175952baac1fec252ee3cb))
+
+### 🐛 Bug Fixes
+
+- **calendar:** mobile title cut off, one-line day headings, today ringed (#594) ([27b2329](https://github.com/paulthvt/loomia/commit/27b23296108059646638eaca28c5668913cc4800))
+- **contacts:** say Add to history, not Log something (#586) ([3f29df2](https://github.com/paulthvt/loomia/commit/3f29df23d01c6b0c8a01a00f794454dce57a8046))
+- **goals:** say goals, not numbers, on the plan card (#580) ([a8f70f6](https://github.com/paulthvt/loomia/commit/a8f70f6aa5f448006c5947354ccf64db05b00439))
+- **today:** clearer section names, step vs workflow, visible card hover (#578) ([8ca8298](https://github.com/paulthvt/loomia/commit/8ca8298b27a749297224a18badd1d4ad3f23cabd))
+- **today:** hide the empty Tasks header when up to date (#569) ([01f4c44](https://github.com/paulthvt/loomia/commit/01f4c441964b33d6b73fe24509503f57486f22a5))
+
+### 📚 Documentation
+
+- **calendar:** spec the month fold on phones (#563) ([24d93c4](https://github.com/paulthvt/loomia/commit/24d93c4801abff986cae2abe3bf00561b5d5e433))
+
+### 🔄 CI/CD
+
+- **l10n:** run push strings on Weblate's real branch (#585) ([9c58cfb](https://github.com/paulthvt/loomia/commit/9c58cfb657931cee1bc5017bfa68227a4a409241))
+
+### 🔧 Miscellaneous
+
+- **l10n:** sync translations (#598) ([55634e3](https://github.com/paulthvt/loomia/commit/55634e30155e123020ac99d4bb43459010c1d679))
+- **deps:** update ruby/setup-ruby action to v1.346.0 (#589) ([dd57984](https://github.com/paulthvt/loomia/commit/dd579849aee19cb3ffb4c9e88e7cbafed3be87f6))
+- **deps:** lock file maintenance (#583) ([18e0b96](https://github.com/paulthvt/loomia/commit/18e0b96e91202517375b7db2be05671cae9d66ee))
+- **l10n:** sync translations (#579) ([173aa12](https://github.com/paulthvt/loomia/commit/173aa127de0ae32a1914ae9dd11e2315a488e6c4))
+- **l10n:** sync translations (#570) ([57d2203](https://github.com/paulthvt/loomia/commit/57d2203fb6fd3215565c73e50fbe9742138be4da))
+- **deps:** update plugin com.google.gms.google-services to v4.6.0 (#566) ([d30e03c](https://github.com/paulthvt/loomia/commit/d30e03c6e922a0264ebb9fa9e61d6997f680c4dd))
+- **deps:** update plugin com.android.application to v9.5.3 (#560) ([e7dcd0e](https://github.com/paulthvt/loomia/commit/e7dcd0ecb99cc12c259fbd1778e6e2bb18905641))
+- **deps:** update gradle to v9.9.3 (#557) ([79c69bb](https://github.com/paulthvt/loomia/commit/79c69bbe735c4bd849496e9cd874d5ea8e8b5776))
+- **deps:** update dependency sentry_logging to v10.7.0 (#556) ([2323549](https://github.com/paulthvt/loomia/commit/23235498deda212707c630b5695b5f6a2d9f8081))
+- **release:** name the Release jobs, yeet schema 0.18.4 (#559) ([e369381](https://github.com/paulthvt/loomia/commit/e369381e9c7810c95be753b8a47c7a6a05258f3c))
+
 ## [v2026.11.13](https://github.com/paulthvt/loomia/compare/v2026.11.12...v2026.11.13) (2026-11-27)
 
 ### 🐛 Bug Fixes
