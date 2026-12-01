@@ -192,7 +192,7 @@
   "addPersonReach": "Téléphone, e-mail ou Instagram",
   "addPersonStartWorkflow": "Démarrer son parcours",
   "editPersonTitle": "Modifier les infos",
-  "contactLogSomething": "Noter quelque chose",
+  "contactLogSomething": "Ajouter à l’historique",
   "contactMoveToProspects": "Passer en prospects",
   "contactMoveToCustomers": "Passer en clients",
   "contactMoveToTeam": "Passer dans l’équipe",
@@ -2051,5 +2051,211 @@
         "type": "int"
       }
     }
+  },
+  "eventFormPeopleNotChanged": "L’événement est enregistré, mais les personnes n’ont pas pu être modifiées. Modifie-les depuis l’événement.",
+  "@eventFormPeopleNotChanged": {
+    "description": "Snackbar after editing an event when adding or removing the people changed in the form failed; the event's other changes are saved."
+  },
+  "taskFrom": "De {name}",
+  "@taskFrom": {
+    "description": "On a task someone you're connected with sent you, e.g. your mentor after a mentoring call. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarAtSameTime": "{count, plural, =1{1 chose sur ce créneau} other{{count} choses en même temps}}",
+  "@calendarAtSameTime": {
+    "description": "What a screen reader says for a block on the phone's week grid standing for several events and tasks that overlap, too thin to show side by side. Tapping it opens the day. E.g. '3 things at the same time'.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteConnectWith": "Te connecter avec {name} ?",
+  "@inviteConnectWith": {
+    "description": "Question at the top of the screen that accepts an invite, with the first name of who invited them (e.g. their mentor). Connecting lets them share goals and get tasks, each a switch below.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteConnectWithNoName": "Accepter cette invitation ?",
+  "@inviteConnectWithNoName": {
+    "description": "inviteConnectWith when the inviter's account has no first name."
+  },
+  "inviteConnectBody": "Choisis ce que {name} voit. Tu peux le modifier à tout moment dans Paramètres → Partage.",
+  "@inviteConnectBody": {
+    "description": "Under inviteConnectWith, above the switches of what the connection shares.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteConnectBodyNoName": "Choisis ce que cette personne voit. Tu peux le modifier à tout moment dans Paramètres → Partage.",
+  "@inviteConnectBodyNoName": {
+    "description": "inviteConnectBody when the inviter's account has no first name."
+  },
+  "inviteConnect": "Se connecter",
+  "@inviteConnect": {
+    "description": "Button that accepts the invite: connects the two accounts with the switches chosen above."
+  },
+  "inviteErrorAlreadyConnected": "Tu es déjà en lien avec quelqu’un. Arrête d’abord cette connexion dans Paramètres → Partage.",
+  "@inviteErrorAlreadyConnected": {
+    "description": "Error when accepting an invite while already connected with someone (one connection at a time)."
+  },
+  "sharingConnectedWith": "Tu es en lien avec {name}",
+  "@sharingConnectedWith": {
+    "description": "Top of the Sharing page (and onboarding) when the user accepted an invite: who they are connected with. Below: switches for what is shared.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharingConnectedNoName": "Tu es en lien",
+  "@sharingConnectedNoName": {
+    "description": "sharingConnectedWith when the other account has no first name."
+  },
+  "sharingConnectedShort": "En lien",
+  "@sharingConnectedShort": {
+    "description": "Subtitle of the Sharing row in Settings when connected with someone whose account has no first name."
+  },
+  "sharingStopConnectionBody": "Cette personne ne verra plus ce que tu partages et ne pourra plus t’envoyer de tâches.",
+  "@sharingStopConnectionBody": {
+    "description": "Body of the dialog confirming Stop sharing: the connection ends, goals stop showing and tasks can no longer be sent."
+  },
+  "inviteSheetConnectTitle": "Invite {name} à se connecter",
+  "@inviteSheetConnectTitle": {
+    "description": "Title of the sheet that invites a team member to connect, so they can share their goals and get tasks. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareItemGoals": "Tes volumes et ton niveau pour le mois",
+  "@shareItemGoals": {
+    "description": "Switch on accepting an invite and on the Sharing page: share the month's volume targets and level with the person who invited them. The activity targets and progress switches below need it."
+  },
+  "shareItemTasks": "Recevoir les tâches de {name}",
+  "@shareItemTasks": {
+    "description": "Switch on accepting an invite and on the Sharing page: when on, {name} (who invited them, e.g. their mentor) can add tasks to their Loomia, e.g. after a mentoring call.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareItemTasksNoName": "Recevoir les tâches que cette personne t’envoie",
+  "@shareItemTasksNoName": {
+    "description": "shareItemTasks when the inviter's account has no first name."
+  },
+  "firstRunInviteConnectBody": "Si une personne avec qui tu travailles t’a envoyé un code, saisis-le pour te connecter avec elle. Tu peux aussi le faire plus tard dans les Réglages.",
+  "@firstRunInviteConnectBody": {
+    "description": "Body of the optional onboarding step that takes an invite code: connecting lets them share goals and get tasks from that person."
+  },
+  "contactStopConnectionTitle": "Arrêter la connexion avec {name} ?",
+  "@contactStopConnectionTitle": {
+    "description": "Title of the dialog confirming, from a team member's contact, that the user ends the connection with them. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactStopConnectionBody": "Tu ne verras plus ce qu’elle partage et tu ne pourras plus lui envoyer de tâches. Tes propres notes restent. Pour te reconnecter avec elle, envoie une nouvelle invitation.",
+  "@contactStopConnectionBody": {
+    "description": "Body of that dialog: what ends (seeing what they share, sending them tasks), what stays."
+  },
+  "contactInviteToConnect": "Inviter à se connecter",
+  "@contactInviteToConnect": {
+    "description": "Button on a team member's contact page that opens the sheet inviting them to connect: they can then share their goals and get tasks from you."
+  },
+  "contactConnectedWith": "En connexion avec {name}",
+  "@contactConnectedWith": {
+    "description": "Header on a team member's contact when they accepted the invite but share no goals; your own notes about them show below, and its menu stops the connection.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpForMe": "Pour moi",
+  "@followUpForMe": {
+    "description": "Choice at the top of the follow-up sheet on an event: the follow-up is the user's own task."
+  },
+  "followUpFor": "Pour {name}",
+  "@followUpFor": {
+    "description": "Choice at the top of the follow-up sheet on an event: send it to the attendee instead, a connected teammate who gets tasks. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpForHint": "{name} le retrouvera dans ses tâches, ce jour-là.",
+  "@followUpForHint": {
+    "description": "Under the day on the follow-up sheet when it is for the teammate. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpSend": "Envoyer à {name}",
+  "@followUpSend": {
+    "description": "Save button of the follow-up sheet when it is for the teammate: adds it to their tasks. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpSent": "Ajouté aux tâches de {name}",
+  "@followUpSent": {
+    "description": "Snackbar once a follow-up was added to the connected teammate's tasks. Nothing more is known after that. name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpSendFailed": "Impossible de l’ajouter aux tâches de {name}. Réessaie plus tard.",
+  "@followUpSendFailed": {
+    "description": "Error on the follow-up sheet when sending to the teammate was refused. Deliberately neutral: it must not hint at why (e.g. that they turned tasks off). name is their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpSentLine": "{name} · {day}",
+  "@followUpSentLine": {
+    "description": "Under a follow-up sent to a connected teammate, in the event's Follow-ups: their first name and the task's day (e.g. 'Marie · December 5'). No status: nothing is known after sending.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpRemoveSent": "Retirer de cette liste",
+  "@followUpRemoveSent": {
+    "description": "Tooltip of the button on a follow-up sent to a teammate: removes the user's record only; the teammate's task stays."
+  },
+  "eventFollowUps": "Suivis",
+  "@eventFollowUps": {
+    "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."
+  },
+  "eventAddFollowUp": "Ajouter un suivi",
+  "@eventAddFollowUp": {
+    "description": "Button under an event's Follow-ups: creates a task linked to this event. French: 'Ajouter une suite'."
   }
 }
