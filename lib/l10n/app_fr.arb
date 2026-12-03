@@ -53,7 +53,7 @@
   "todayEventDay": "{day}",
   "planEventTitle": "{type} — {name}",
   "planGroupTitle": "Inviter {name} à {type}",
-  "planGroupBody": "{name} a d’abord le statut invité. Aujourd’hui te rappelle de relancer après 3 jours.",
+  "planGroupBody": "{name} a d’abord le statut invité. « Aujourd’hui » te rappelle de relancer après 3 jours.",
   "planEventOption": "{title} · {day} · {people}",
   "planGroupNew": "Nouveau {type}",
   "planInvite": "Inviter",
@@ -64,7 +64,7 @@
   "todaySectionThisMonth": "Ce mois-ci",
   "todaySectionRecent": "Tu as parlé à",
   "todayEmptyTitle": "Tu es à jour",
-  "todayEmptyBody": "Rien ne t’attend aujourd’hui. Quand quelqu’un mérite un message, il apparaît ici.",
+  "todayEmptyBody": "Rien ne t’attend aujourd’hui. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
   "todayDate": "{day}",
   "todayGreeting": "{part, select, morning{Bonjour} afternoon{Bon après-midi} other{Bonsoir}}",
   "todayGreetingNamed": "{part, select, morning{Bonjour, {name}} afternoon{Bon après-midi, {name}} other{Bonsoir, {name}}}",
@@ -72,7 +72,7 @@
   "todayDone": "{done} sur {total} terminés",
   "todayAllDone": "Tu as tout terminé pour aujourd’hui",
   "todayReminderDetail": "Rappel",
-  "todayShowMore": "{count, plural, =1{Et une de plus en attente} other{Et {count} de plus en attente}}",
+  "todayShowMore": "{count, plural, =1{Et une autre en attente} other{Et {count} autres en attente}}",
   "todayLoadFailed": "Impossible de charger ta journée.",
   "actionMarkAsDone": "Marquer comme fait",
   "languageName": "Français",
@@ -137,7 +137,7 @@
   "contactLoyaltySince": "{label} · Depuis le {date}",
   "contactLoyaltyRenews": "{line} · renouvellement le {day}",
   "loyaltyRenewsOn": "Le {label} se renouvelle le",
-  "loyaltyRenewsHint": "Jour du mois, de 1 à 28. Aujourd’hui te prévient 3 jours avant.",
+  "loyaltyRenewsHint": "Jour du mois, de 1 à 28. « Aujourd’hui » te prévient 3 jours avant.",
   "contactLoyaltySinceWithYear": "{label} · Depuis {date}",
   "contactLoyaltyNone": "{label} · Aucun",
   "loyaltySheetQuestion": "Ça a commencé quand ?",
@@ -210,7 +210,7 @@
   "activityKindMeeting": "Rencontre",
   "activityKindStep": "Étape",
   "activityKindReminder": "Rappel",
-  "activityKindEvent": "Évènement",
+  "activityKindEvent": "Événement",
   "logRemindMe": "Me le rappeler",
   "logRemindOn": "Rappel le",
   "logReminder": "Rappel",
@@ -308,7 +308,7 @@
   "contactPaused": "En pause depuis {month}",
   "contactPausedNotNow": "Pas maintenant · en pause depuis {month}",
   "settingsSectionWorkflows": "Parcours",
-  "workflowsIntro": "Ce que tu fais d’habitude avec quelqu’un, étape par étape. Loomia met la prochaine étape dans Aujourd’hui quand elle arrive à échéance.",
+  "workflowsIntro": "Ce que tu fais d’habitude avec quelqu’un, étape par étape. Loomia met la prochaine étape dans « Aujourd’hui » quand elle arrive à échéance.",
   "workflowsDefaultSteps": "Par défaut · {steps}",
   "workflowsNew": "Nouveau parcours",
   "workflowName": "Nom",
@@ -319,7 +319,7 @@
   "workflowsEventsHint": "Les étapes liées à un événement, comme les rappels et les remerciements.",
   "eventWorkflowNew": "Nouveau parcours d’événement",
   "eventWorkflowGroup": "Plusieurs personnes",
-  "eventWorkflowGroupNote": "Activé : les personnes ajoutées ont d’abord le statut invité, et Aujourd’hui te rappelle de les relancer.",
+  "eventWorkflowGroupNote": "Activé : les personnes ajoutées ont d’abord le statut invité, et « Aujourd’hui » te rappelle de les relancer.",
   "eventWorkflowFooter": "Chaque étape arrive à échéance un certain nombre de jours avant ou après l’événement.",
   "eventType": "Type",
   "eventTypeNone": "Aucun",
@@ -331,10 +331,10 @@
   "eventStepWhenBefore": "Avant",
   "eventStepWhenAfter": "Après",
   "eventStepDays": "Jours",
-  "eventStepDaysInvalid": "Entre un nombre de 1 à 365.",
+  "eventStepDaysInvalid": "Saisis un nombre de 1 à 365.",
   "workflowMissingTitle": "Ce parcours n’est plus là",
   "workflowMissingBody": "Il a peut-être été supprimé sur un autre appareil.",
-  "workflowBackToList": "Retour aux workflows",
+  "workflowBackToList": "Retour aux parcours",
   "stepTitle": "Étape {number}",
   "stepNew": "Nouvelle étape",
   "stepLabel": "À faire",
@@ -365,7 +365,7 @@
   "goalLoyalty": "{model, select, doterra{LRPs} other{Commandes fidélité}}",
   "goalAimedFor": "sur les {target} visés",
   "goalLoyaltyOf": "sur {target}",
-  "goalMoreLikely": "{count, plural, other{{count} plus de chances}}",
+  "goalMoreLikely": "{count, plural, other{{count} probables}}",
   "goalAimingFor": "Objectif : {level}",
   "goalTeamVolume": "{model, select, doterra{OV {amount}} other{Volume d’équipe {amount}}}",
   "goalDeclaredNote": "Ton entreprise comptabilise ces chiffres. Tu ajouteras ton résultat au moment de clôturer le mois.",
@@ -423,8 +423,8 @@
   "workflowStepRepeatFirst": "{days, plural, =1{1 jour après le début ou la dernière étape} other{{days} jours après le début ou la dernière étape}}",
   "workflowStepRepeatFirstSameDay": "Dès le début, puis juste après la dernière étape",
   "workflowNext": "Et ensuite",
-  "workflowNextNote": "Quand {name} est terminé, Aujourd’hui propose ces options. Même étape uniquement.",
-  "workflowNextNone": "Aucun autre parcours pour cette étape pour l’instant.",
+  "workflowNextNote": "Quand {name} est terminé, « Aujourd’hui » propose ces options. Même statut uniquement.",
+  "workflowNextNone": "Aucun autre parcours pour ce statut pour l’instant.",
   "workflowRepeats": "Recommencer après la dernière étape",
   "workflowRepeatsOn": "{days, plural, =0{L’étape 1 revient juste après la dernière étape} =1{L’étape 1 revient 1 jour après la dernière étape} other{L’étape 1 revient {days} jours après la dernière étape}}",
   "workflowRepeatsNeedsDays": "Il faut au moins 1 jour sur l’ensemble des étapes",
@@ -469,7 +469,7 @@
   "importReadError": "Impossible de lire tes contacts",
   "importReadErrorBody": "Ton téléphone n’a pas répondu. Réessaie dans un instant.",
   "contactsSelect": "Sélectionner",
-  "contactsSelected": "{count} sélectionné·e·s",
+  "contactsSelected": "{count} sélectionnés",
   "contactsSelectAll": "Tout sélectionner",
   "contactsStopSelecting": "Arrêter la sélection",
   "contactsMoveSelected": "Déplacer vers…",
@@ -484,8 +484,8 @@
   "contactsMoveManyTitle": "{count, plural, =1{Déplacer une personne vers…} other{Déplacer {count} personnes vers…}}",
   "contactsMoveManyBody": "Ensuite, tu choisis leur parcours à cet endroit.",
   "contactsMovePartly": "{moving, plural, =1{1 sur {total} est déplacée, les autres y sont déjà} other{{moving} sur {total} sont déplacées, les autres y sont déjà}}",
-  "calendarNewEvent": "Nouvel évènement",
-  "eventEdit": "Modifier l’évènement",
+  "calendarNewEvent": "Nouvel événement",
+  "eventEdit": "Modifier l’événement",
   "eventTitle": "Titre",
   "eventTitleRequired": "Donne un titre",
   "eventDate": "Date",
@@ -533,10 +533,10 @@
   "eventPersonInvited": "{stage} · invité",
   "eventPersonGoing": "{stage} · participe",
   "eventPersonInvitedOn": "{stage} · invitation le {invited}",
-  "eventPersonFollowedUp": "{stage} · invitation le {invited} · suivi le {followed}",
+  "eventPersonFollowedUp": "{stage} · invitation le {invited} · relancé le {followed}",
   "eventPersonMore": "Plus d’options pour {name}",
   "eventGoing": "Participe",
-  "eventFollowedUp": "Suivi fait",
+  "eventFollowedUp": "Relancé",
   "eventRemoveFromEvent": "Retirer de l’événement",
   "eventPeopleGoing": "Personnes · {count} · {going} participent",
   "eventPersonWasThere": "{stage} · présent",
@@ -558,15 +558,15 @@
   "eventThereCount": "{count, plural, =0{personne n’était là} =1{1 présent} other{{count} présents}}",
   "eventThereCountAlone": "{count, plural, =0{Personne n’était là} =1{1 présent} other{{count} présents}}",
   "eventRowLine": "{where} · {people}",
-  "eventChecklist": "Liste de tâches",
+  "eventChecklist": "Check-list",
   "eventStepDue": "{timing} · {day}",
-  "eventStepTick": "Marquer \"{label}\" comme fait",
-  "eventStepUntick": "Marquer \"{label}\" comme non fait",
-  "pushSummaryBody": "{count, plural, =1{Une personne mérite un message aujourd’hui} other{{count} personnes méritent un message aujourd’hui}}",
+  "eventStepTick": "Marquer « {label} » comme fait",
+  "eventStepUntick": "Marquer « {label} » comme non fait",
+  "pushSummaryBody": "{count, plural, =1{Une personne à relancer aujourd’hui} other{{count} personnes à relancer aujourd’hui}}",
   "settingsSectionNotifications": "Notifications",
   "notificationsOff": "Désactivé",
   "notificationsSummary": "Résumé quotidien",
-  "notificationsSummaryBody": "Un court rappel avec les personnes qui méritent un message aujourd’hui.",
+  "notificationsSummaryBody": "Un court récap des personnes à relancer aujourd’hui.",
   "notificationsRitual": "Bilan de fin de mois",
   "notificationsRitualBody": "Quand arrive le moment de clôturer le mois et de planifier le suivant.",
   "notificationsTime": "Heure",
@@ -577,7 +577,7 @@
   "notificationsPhoneOnly": "Les notifications arrivent sur l’application Android et iOS.",
   "todayNudgeQuestion": "Tu veux un petit rappel quotidien ?",
   "todayNudgeTimeLabel": "Heure du récapitulatif, {time}",
-  "todayNudgeBody": "Un message par jour avec les personnes à qui écrire, seulement les jours où tu as quelque chose à faire.",
+  "todayNudgeBody": "Une notification par jour avec les personnes à relancer, seulement les jours où tu as quelque chose à faire.",
   "todayNudgeTurnOn": "Activer",
   "todayNudgeNotNow": "Pas maintenant",
   "notificationsLoadFailed": "Impossible de charger tes réglages de notification.",
@@ -737,7 +737,7 @@
       }
     }
   },
-  "tickDoneLoyalty": "LRP vérifié pour {name}",
+  "tickDoneLoyalty": "LRP coché pour {name}",
   "@tickDoneLoyalty": {
     "description": "Snackbar after checking in about someone's LRP (loyalty order) renewal on Today, shown with an Undo action. name is the person.",
     "placeholders": {
@@ -1010,7 +1010,7 @@
   "@taskNotificationsOff": {
     "description": "Under a task's time when the phone doesn't allow Loomia's pushes: the time is kept, but no push will come. Followed by taskNotificationsSettings."
   },
-  "taskNotificationsSettings": "Paramètres",
+  "taskNotificationsSettings": "Réglages",
   "@taskNotificationsSettings": {
     "description": "Link after taskNotificationsOff: opens Settings, Notifications."
   },
@@ -1171,7 +1171,7 @@
   "@taskAlertsOff": {
     "description": "Under a task's time when the Tasks switch in Settings, Notifications is off: no task pushes, whatever the bell. Followed by taskAlertsTurnOn."
   },
-  "taskAlertsTurnOn": "Active-les dans les paramètres",
+  "taskAlertsTurnOn": "Active-les dans les réglages",
   "@taskAlertsTurnOn": {
     "description": "Link after taskAlertsOff: opens Settings, Notifications, where the Tasks switch is."
   },
@@ -1211,7 +1211,7 @@
   "@firstRunNameQuestion": {
     "description": "Question on the first-run step that asks for the user's first name, shown only when their account came without one (Sign in with Apple)."
   },
-  "firstRunNameBody": "Ton prénom, pour t’accueillir dans Aujourd’hui.",
+  "firstRunNameBody": "Ton prénom, pour t’accueillir dans « Aujourd’hui ».",
   "@firstRunNameBody": {
     "description": "Sentence under the first-name question on the first-run screen. Today is the name of the app's home screen."
   },
@@ -1308,7 +1308,7 @@
   "@welcomeRegisterButton": {
     "description": "Create account button text on welcome screen."
   },
-  "inviteSheetBody": "Envoie ceci à {name}. Il fonctionne une seule fois, pendant 14 jours.",
+  "inviteSheetBody": "Envoie ce lien à {name}. Il ne marche qu’une fois, pendant 14 jours.",
   "@inviteSheetBody": {
     "description": "Body text of the invite sheet explaining how the code works. name is their first name.",
     "placeholders": {
@@ -1518,7 +1518,7 @@
   "@factBioHint": {
     "description": "Placeholder inside the empty Bio field of the edit form, suggesting what to write."
   },
-  "factConcerns": "Problématiques",
+  "factConcerns": "Préoccupations",
   "@factConcerns": {
     "description": "Label of the issues a person wants help with (e.g. 'Sleep, stress'). Also the edit form field. French: 'Problématiques'."
   },
@@ -1575,7 +1575,7 @@
       }
     }
   },
-  "closeFinalNumbersHint": "{model, select, doterra{Loomia ne peut pas voir ces deux éléments. Copie-les depuis ton compte dōTERRA.} other{Loomia ne peut pas voir ces deux éléments. Copie-les depuis le compte de ton entreprise.}}",
+  "closeFinalNumbersHint": "{model, select, doterra{Loomia ne peut pas voir ces deux chiffres. Copie-les depuis ton compte dōTERRA.} other{Loomia ne peut pas voir ces deux chiffres. Copie-les depuis le compte de ton entreprise.}}",
   "@closeFinalNumbersHint": {
     "description": "Under 'Your final numbers for October': where these numbers come from. dōTERRA stays as written.",
     "placeholders": {
@@ -1819,7 +1819,7 @@
   "@todayCatchUpNotNow": {
     "description": "Button on a Catch up row on Today, and on the folded Catch up line for everyone in it; also shown under a row being swiped away. Leaves the team member(s) out of Catch up for a month, without logging anything. Not a refusal: just not today."
   },
-  "todayCatchUpPutOff": "{name} revient dans Prendre des nouvelles dans un mois",
+  "todayCatchUpPutOff": "On te reparlera de {name} dans un mois",
   "@todayCatchUpPutOff": {
     "description": "Snackbar on Today after Not now on one Catch up row, next to an Undo button. {name} is the team member's full name.",
     "placeholders": {
@@ -1829,7 +1829,7 @@
       }
     }
   },
-  "todayCatchUpPutOffAll": "{count, plural, =1{1 personne revient dans Prendre des nouvelles dans un mois} other{{count} personnes reviennent dans Prendre des nouvelles dans un mois}}",
+  "todayCatchUpPutOffAll": "{count, plural, =1{On te reparlera d’une personne dans un mois} other{On te reparlera de {count} personnes dans un mois}}",
   "@todayCatchUpPutOffAll": {
     "description": "Snackbar on Today after Not now on the folded Catch up line, which puts off everyone in it, next to an Undo button.",
     "placeholders": {
@@ -1935,7 +1935,7 @@
   "@reminderScopeRuleChanged": {
     "description": "Note under the choices of reminderScopeChangeTitle when the repeat changed too: reminderScopeThis is then disabled."
   },
-  "todayAllDoneBody": "Bravo, {firstName} — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’une personne mérite un message, elle apparaîtra ici.",
+  "todayAllDoneBody": "Bravo, {firstName} — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
   "@todayAllDoneBody": {
     "description": "Shows under the all-done title on the Today hero card once everything on today's list was ticked. Warm, never counts or compares: no streak, score or rank.",
     "placeholders": {
@@ -1944,7 +1944,7 @@
       }
     }
   },
-  "todayAllDoneBodyUnnamed": "Bravo — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’une personne mérite un message, elle apparaîtra ici.",
+  "todayAllDoneBodyUnnamed": "Bravo — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
   "@todayAllDoneBodyUnnamed": {
     "description": "todayAllDoneBody for an account without a first name: shows under the all-done title on the Today hero card. Warm, never counts or compares: no streak, score or rank."
   },
@@ -2074,7 +2074,7 @@
       }
     }
   },
-  "inviteConnectWith": "Te connecter avec {name} ?",
+  "inviteConnectWith": "Te mettre en lien avec {name} ?",
   "@inviteConnectWith": {
     "description": "Question at the top of the screen that accepts an invite, with the first name of who invited them (e.g. their mentor). Connecting lets them share goals and get tasks, each a switch below.",
     "placeholders": {
@@ -2087,7 +2087,7 @@
   "@inviteConnectWithNoName": {
     "description": "inviteConnectWith when the inviter's account has no first name."
   },
-  "inviteConnectBody": "Choisis ce que {name} voit. Tu peux le modifier à tout moment dans Paramètres → Partage.",
+  "inviteConnectBody": "Choisis ce que {name} voit. Tu peux le modifier à tout moment dans Réglages → Partage.",
   "@inviteConnectBody": {
     "description": "Under inviteConnectWith, above the switches of what the connection shares.",
     "placeholders": {
@@ -2096,15 +2096,15 @@
       }
     }
   },
-  "inviteConnectBodyNoName": "Choisis ce que cette personne voit. Tu peux le modifier à tout moment dans Paramètres → Partage.",
+  "inviteConnectBodyNoName": "Choisis ce que cette personne voit. Tu peux le modifier à tout moment dans Réglages → Partage.",
   "@inviteConnectBodyNoName": {
     "description": "inviteConnectBody when the inviter's account has no first name."
   },
-  "inviteConnect": "Se connecter",
+  "inviteConnect": "Me mettre en lien",
   "@inviteConnect": {
     "description": "Button that accepts the invite: connects the two accounts with the switches chosen above."
   },
-  "inviteErrorAlreadyConnected": "Tu es déjà en lien avec quelqu’un. Arrête d’abord cette connexion dans Paramètres → Partage.",
+  "inviteErrorAlreadyConnected": "Tu es déjà en lien avec quelqu’un. Arrête d’abord ce lien dans Réglages → Partage.",
   "@inviteErrorAlreadyConnected": {
     "description": "Error when accepting an invite while already connected with someone (one connection at a time)."
   },
@@ -2129,7 +2129,7 @@
   "@sharingStopConnectionBody": {
     "description": "Body of the dialog confirming Stop sharing: the connection ends, goals stop showing and tasks can no longer be sent."
   },
-  "inviteSheetConnectTitle": "Invite {name} à se connecter",
+  "inviteSheetConnectTitle": "Invite {name} à se mettre en lien avec toi",
   "@inviteSheetConnectTitle": {
     "description": "Title of the sheet that invites a team member to connect, so they can share their goals and get tasks. name is their first name.",
     "placeholders": {
@@ -2155,11 +2155,11 @@
   "@shareItemTasksNoName": {
     "description": "shareItemTasks when the inviter's account has no first name."
   },
-  "firstRunInviteConnectBody": "Si une personne avec qui tu travailles t’a envoyé un code, saisis-le pour te connecter avec elle. Tu peux aussi le faire plus tard dans les Réglages.",
+  "firstRunInviteConnectBody": "Si une personne avec qui tu travailles t’a envoyé un code, saisis-le pour te mettre en lien avec elle. Tu peux aussi le faire plus tard dans les réglages.",
   "@firstRunInviteConnectBody": {
     "description": "Body of the optional onboarding step that takes an invite code: connecting lets them share goals and get tasks from that person."
   },
-  "contactStopConnectionTitle": "Arrêter la connexion avec {name} ?",
+  "contactStopConnectionTitle": "Arrêter le lien avec {name} ?",
   "@contactStopConnectionTitle": {
     "description": "Title of the dialog confirming, from a team member's contact, that the user ends the connection with them. name is their first name.",
     "placeholders": {
@@ -2168,15 +2168,15 @@
       }
     }
   },
-  "contactStopConnectionBody": "Tu ne verras plus ce qu’elle partage et tu ne pourras plus lui envoyer de tâches. Tes propres notes restent. Pour te reconnecter avec elle, envoie une nouvelle invitation.",
+  "contactStopConnectionBody": "Tu ne verras plus ce qu’elle partage et tu ne pourras plus lui envoyer de tâches. Tes propres notes restent. Pour te remettre en lien avec elle, envoie une nouvelle invitation.",
   "@contactStopConnectionBody": {
     "description": "Body of that dialog: what ends (seeing what they share, sending them tasks), what stays."
   },
-  "contactInviteToConnect": "Inviter à se connecter",
+  "contactInviteToConnect": "Inviter à se mettre en lien",
   "@contactInviteToConnect": {
     "description": "Button on a team member's contact page that opens the sheet inviting them to connect: they can then share their goals and get tasks from you."
   },
-  "contactConnectedWith": "En connexion avec {name}",
+  "contactConnectedWith": "En lien avec {name}",
   "@contactConnectedWith": {
     "description": "Header on a team member's contact when they accepted the invite but share no goals; your own notes about them show below, and its menu stops the connection.",
     "placeholders": {
@@ -2249,5 +2249,13 @@
   "followUpRemoveSent": "Retirer de cette liste",
   "@followUpRemoveSent": {
     "description": "Tooltip of the button on a follow-up sent to a teammate: removes the user's record only; the teammate's task stays."
+  },
+  "eventToDo": "À faire",
+  "@eventToDo": {
+    "description": "Heading of the last block of an event's report (#599, was Follow-ups): tasks agreed during the meeting, to be done after it, each a task on its day, for the user or the connected attendee. Not the Checklist (steps from the event type). French: 'À faire' (the main tester's word), not 'Suivis' nor 'Tâches'."
+  },
+  "eventAddToDo": "Ajouter une tâche",
+  "@eventAddToDo": {
+    "description": "Button under an event's To do block: creates a task linked to this event (for the user, or sent to the connected attendee). French: 'Ajouter'."
   }
 }
