@@ -12,9 +12,9 @@
     <string name="push_share_accepted_en">%1$s accepted your invite</string>
     <string name="push_share_accepted_fr">%1$s a accepté ton invitation</string>
     <string name="push_summary_body_one_en">One person to follow up today</string>
-    <string name="push_summary_body_one_fr">Une personne mérite un message aujourd’hui</string>
+    <string name="push_summary_body_one_fr">Une personne à relancer aujourd’hui</string>
     <string name="push_summary_body_other_en">%1$s people to follow up today</string>
-    <string name="push_summary_body_other_fr">%1$s personnes méritent un message aujourd’hui</string>
+    <string name="push_summary_body_other_fr">%1$s personnes à relancer aujourd’hui</string>
     <string name="push_summary_both_one_one_en">One person and one task today</string>
     <string name="push_summary_both_one_one_fr">Une personne et une tâche aujourd’hui</string>
     <string name="push_summary_both_one_other_en">One person and %1$s tasks today</string>
