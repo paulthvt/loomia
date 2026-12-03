@@ -3442,7 +3442,7 @@
       "label": { "type": "String" }
     }
   },
-  "pushSummaryBody": "{count, plural, =1{One person is worth a message today} other{{count} people are worth a message today}}",
+  "pushSummaryBody": "{count, plural, =1{One person to follow up today} other{{count} people to follow up today}}",
   "@pushSummaryBody": {
     "description": "The daily summary push on the lock screen, the same sentence as the Today hero. count is the people with a follow-up due today or late, never 0. No names: it shows on a locked phone. The phone renders it, so tool/push_strings.dart copies it into the native strings files.",
     "placeholders": {
