@@ -3965,13 +3965,13 @@
   },
   "followUpRemoveSent": "Remove from this list",
   "@followUpRemoveSent": {"description": "Tooltip of the button on a follow-up sent to a teammate: removes the user's record only; the teammate's task stays."},
-  "eventFollowUps": "Follow-ups",
-  "@eventFollowUps": {
-    "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."
+  "eventToDo": "To do",
+  "@eventToDo": {
+    "description": "Heading of the last block of an event's report (#599, was Follow-ups): tasks agreed during the meeting, to be done after it, each a task on its day, for the user or the connected attendee. Not the Checklist (steps from the event type). French: 'À faire' (the main tester's word), not 'Suivis' nor 'Tâches'."
   },
-  "eventAddFollowUp": "Add a follow-up",
-  "@eventAddFollowUp": {
-    "description": "Button under an event's Follow-ups: creates a task linked to this event. French: 'Ajouter une suite'."
+  "eventAddToDo": "Add a to-do",
+  "@eventAddToDo": {
+    "description": "Button under an event's To do block: creates a task linked to this event (for the user, or sent to the connected attendee). French: 'Ajouter'."
   },
   "eventReportSaved": "Saved",
   "@eventReportSaved": {

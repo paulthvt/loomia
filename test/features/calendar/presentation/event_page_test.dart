@@ -882,7 +882,7 @@ void main() {
         'Topics covered',
         'Actions done, in progress and planned',
         'Issues encountered',
-        'To do',
+        'Next steps',
         'Other',
       ],
     );
@@ -995,9 +995,9 @@ void main() {
             followUp('t4', 'Plain task', eventId: null),
           ]),
         );
-        await scrollTo(tester, find.text('Add a follow-up'));
+        await scrollTo(tester, find.text('Add a to-do'));
 
-        expect(find.text('Follow-ups'), findsOneWidget);
+        expect(find.text('To do'), findsOneWidget);
         expect(find.text('Send the guide'), findsOneWidget);
         expect(find.text('Call the supplier'), findsOneWidget);
         expect(find.text('Another event'), findsNothing);
@@ -1020,8 +1020,8 @@ void main() {
           ],
         );
 
-        expect(find.text('Follow-ups'), findsNothing);
-        expect(find.text('Add a follow-up'), findsNothing);
+        expect(find.text('To do'), findsNothing);
+        expect(find.text('Add a to-do'), findsNothing);
       });
 
       testWidgets('follow-ups stay visible after the template is emptied', (
@@ -1043,7 +1043,7 @@ void main() {
         await scrollTo(tester, find.text('Send the guide'));
 
         expect(find.text('Send the guide'), findsOneWidget);
-        expect(find.text('Add a follow-up'), findsOneWidget);
+        expect(find.text('Add a to-do'), findsOneWidget);
       });
 
       testWidgets('add opens the sheet on the day after the event', (
@@ -1054,8 +1054,8 @@ void main() {
         await open(tester, [
           call(startsAt: DateTime(start.year, start.month, start.day, 19)),
         ], tasks: tasks);
-        await scrollTo(tester, find.text('Add a follow-up'));
-        await tester.tap(find.text('Add a follow-up'));
+        await scrollTo(tester, find.text('Add a to-do'));
+        await tester.tap(find.text('Add a to-do'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -1085,8 +1085,8 @@ void main() {
         // before in UTC east of Greenwich.
         final local = DateTime(start.year, start.month, start.day, 0, 30);
         await open(tester, [call(startsAt: local.toUtc())], tasks: tasks);
-        await scrollTo(tester, find.text('Add a follow-up'));
-        await tester.tap(find.text('Add a follow-up'));
+        await scrollTo(tester, find.text('Add a to-do'));
+        await tester.tap(find.text('Add a to-do'));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.descendant(
@@ -1113,8 +1113,8 @@ void main() {
             );
 
       Future<void> openSheet(WidgetTester tester) async {
-        await scrollTo(tester, find.text('Add a follow-up'));
-        await tester.tap(find.text('Add a follow-up'));
+        await scrollTo(tester, find.text('Add a to-do'));
+        await tester.tap(find.text('Add a to-do'));
         await tester.pumpAndSettle();
       }
 
@@ -1230,7 +1230,7 @@ void main() {
     testWidgets('leaving before the second is up still saves', (tester) async {
       final events = await open(tester, [call()]);
 
-      await tester.enterText(field('To do'), 'Send the guide');
+      await tester.enterText(field('Next steps'), 'Send the guide');
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -1238,7 +1238,9 @@ void main() {
       expect(find.byType(CalendarView), findsOneWidget);
       expect(events.calls, contains('saveReport(e1)'));
       expect(
-        events.store.last.report?.firstWhere((e) => e.label == 'To do').text,
+        events.store.last.report
+            ?.firstWhere((e) => e.label == 'Next steps')
+            .text,
         'Send the guide',
       );
     });
@@ -1274,7 +1276,7 @@ void main() {
         call(),
       ], failWith: PeopleFailure.network);
 
-      await tester.enterText(field('To do'), 'Send the guide');
+      await tester.enterText(field('Next steps'), 'Send the guide');
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(find.text('Saved'), findsNothing);
@@ -1283,7 +1285,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        events.store.last.report?.firstWhere((e) => e.label == 'To do').text,
+        events.store.last.report
+            ?.firstWhere((e) => e.label == 'Next steps')
+            .text,
         'Send the guide',
       );
     });
@@ -1338,7 +1342,7 @@ void main() {
     ) async {
       final events = await open(tester, [call()], failWith: StateError('x'));
 
-      await tester.enterText(field('To do'), 'Send the guide');
+      await tester.enterText(field('Next steps'), 'Send the guide');
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(tester.takeException(), isNull);
@@ -1348,7 +1352,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        events.store.last.report?.firstWhere((e) => e.label == 'To do').text,
+        events.store.last.report
+            ?.firstWhere((e) => e.label == 'Next steps')
+            .text,
         'Send the guide',
       );
     });

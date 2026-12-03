@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/form_error.dart';
@@ -173,11 +174,14 @@ void main() {
     testWidgets('shows the title, day, time with its bell, repeat and note', (
       tester,
     ) async {
-      final task = await add(at: DateTime(2026, 12, 3, 14), weekly: true);
+      // A month ahead: far from its time whatever day the suite runs.
+      final day = DateTime.now().add(const Duration(days: 30));
+      final at = DateTime(day.year, day.month, day.day, 14);
+      final task = await add(at: at, weekly: true);
       await open(tester, task.id);
 
       expect(find.text('Call the supplier'), findsOneWidget);
-      expect(find.text('Thursday, December 3'), findsOneWidget);
+      expect(find.text(DateFormat.MMMMEEEEd('en').format(at)), findsOneWidget);
       expect(find.text('2:00 PM'), findsOneWidget);
       expect(icon('Notifies at this time'), findsOneWidget);
       expect(find.textContaining('Every week'), findsOneWidget);

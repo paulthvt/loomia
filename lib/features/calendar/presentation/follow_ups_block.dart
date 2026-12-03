@@ -41,7 +41,7 @@ class FollowUpsBlock extends StatelessWidget {
       spacing: AppSpacing.sm,
       children: [
         Text(
-          l10n.eventFollowUps,
+          l10n.eventToDo,
           style: theme.textTheme.labelLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -82,7 +82,7 @@ class FollowUpsBlock extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onAdd,
             icon: const Icon(Icons.add_rounded),
-            label: Text(l10n.eventAddFollowUp),
+            label: Text(l10n.eventAddToDo),
           ),
         ),
       ],

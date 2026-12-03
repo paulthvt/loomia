@@ -2249,13 +2249,5 @@
   "followUpRemoveSent": "Retirer de cette liste",
   "@followUpRemoveSent": {
     "description": "Tooltip of the button on a follow-up sent to a teammate: removes the user's record only; the teammate's task stays."
-  },
-  "eventFollowUps": "Suivis",
-  "@eventFollowUps": {
-    "description": "Heading of the last block of an event's report: tasks agreed during the meeting, to be done after it, each a task on its day. Not the Checklist (steps from the event type). French: 'Suites à donner', not 'Tâches'."
-  },
-  "eventAddFollowUp": "Ajouter un suivi",
-  "@eventAddFollowUp": {
-    "description": "Button under an event's Follow-ups: creates a task linked to this event. French: 'Ajouter une suite'."
   }
 }

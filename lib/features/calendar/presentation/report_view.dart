@@ -82,7 +82,7 @@ class ReportView extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   children: [
                     Text(
-                      l10n.eventFollowUps,
+                      l10n.eventToDo,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
