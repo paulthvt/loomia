@@ -286,7 +286,6 @@ final _previousCall = CalendarEvent(
       text: 'First order placed. Training module 1 started.',
     ),
     (label: 'Issues encountered', text: 'Short on time in the evenings.'),
-    (label: 'To do', text: 'Pick her kit. Set a date for the workshop.'),
     (label: 'Other', text: ''),
   ],
 );

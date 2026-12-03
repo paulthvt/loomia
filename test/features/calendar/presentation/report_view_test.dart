@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 const List<ReportEntry> _report = [
   (label: 'Topics covered', text: 'Her first orders'),
   (label: 'Issues encountered', text: ''),
-  (label: 'To do', text: 'Pick her kit'),
+  (label: 'Next steps', text: 'Pick her kit'),
 ];
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -42,7 +42,7 @@ void main() {
     expect(find.text('Issues encountered'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Topics covered')).dy,
-      lessThan(tester.getTopLeft(find.text('To do')).dy),
+      lessThan(tester.getTopLeft(find.text('Next steps')).dy),
     );
     expect(find.text('Open event'), findsNothing);
   });
@@ -156,7 +156,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Follow-ups'), findsOneWidget);
+      expect(find.text('To do'), findsOneWidget);
       expect(find.text('Set a workshop date'), findsOneWidget);
       final done = tester.widget<Text>(find.text('Choose her kit'));
       expect(done.style?.decoration, TextDecoration.lineThrough);
@@ -190,7 +190,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Follow-ups'), findsOneWidget);
+      expect(find.text('To do'), findsOneWidget);
       expect(find.text('Book her workshop'), findsOneWidget);
       expect(find.textContaining('Marie · '), findsOneWidget);
       expect(find.byType(IconButton), findsNothing);
@@ -202,7 +202,7 @@ void main() {
         ReportView(report: _report, day: DateTime(2026, 10, 8)),
       );
 
-      expect(find.text('Follow-ups'), findsNothing);
+      expect(find.text('To do'), findsNothing);
     });
   });
 }
