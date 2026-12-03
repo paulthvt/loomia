@@ -3971,7 +3971,7 @@
   },
   "eventAddToDo": "Add a to-do",
   "@eventAddToDo": {
-    "description": "Button under an event's To do block: creates a task linked to this event (for the user, or sent to the connected attendee). French: 'Ajouter'."
+    "description": "Button under an event's To do block: creates a task linked to this event (for the user, or sent to the connected attendee). French: 'Ajouter une tâche' (they are tasks: they show in Tasks and on Today)."
   },
   "eventReportSaved": "Saved",
   "@eventReportSaved": {
