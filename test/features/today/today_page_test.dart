@@ -290,7 +290,7 @@ void main() {
     ]);
     await pumpLoomia(tester, size: _tallPhone, people: people);
 
-    expect(find.text('Reminder · Every month on the 3rd'), findsOneWidget);
+    expect(find.text('Every month on the 3rd'), findsOneWidget);
   });
 
   testWidgets('a reminder joins Priority beside the step; the person counts '
@@ -311,7 +311,8 @@ void main() {
     expect(find.text('2 people to follow up today'), findsOneWidget);
     expect(find.text('Send her the price list'), findsOneWidget);
     expect(find.text('Call back'), findsOneWidget);
-    expect(find.text('Reminder'), findsNWidgets(2));
+    // What she wrote needs no label (#607).
+    expect(find.text('Reminder'), findsNothing);
     expect(find.textContaining('Next week'), findsNothing);
     // Late: the accent chip; due today: none.
     expect(find.text('2 days late'), findsOneWidget);

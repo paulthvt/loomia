@@ -419,20 +419,6 @@
   "@todayAllDoneBodyUnnamed": {
     "description": "todayAllDoneBody for an account without a first name: shows under the all-done title on the Today hero card. Warm, never counts or compares: no streak, score or rank."
   },
-  "todayReminderDetail": "Reminder",
-  "@todayReminderDetail": {
-    "description": "Quiet line under a reminder on Today, below what the user wrote for themselves: says the row is a reminder they set, not a workflow step."
-  },
-  "todayReminderRepeats": "Reminder · {repeat}",
-  "@todayReminderRepeats": {
-    "description": "Replaces todayReminderDetail under a repeating reminder on Today (#486): it is a reminder, and how it repeats.",
-    "placeholders": {
-      "repeat": {
-        "type": "String",
-        "example": "Every month on the 3rd"
-      }
-    }
-  },
   "todayShowMore": "{count, plural, =1{And one more waiting} other{And {count} more waiting}}",
   "@todayShowMore": {
     "description": "Button under the first rows on Today; shows the rest in place. count is how many are not shown yet.",
@@ -1381,6 +1367,11 @@
   "taskEditTitle": "Edit task",
   "@taskEditTitle": {
     "description": "Title of the sheet where the user edits an existing task. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
+  },
+  "actionFromEvent": "{event} · {day}",
+  "@actionFromEvent": {
+    "description": "Quiet line under a task written from an event's report (#607): the event it came from, by its title and day (e.g. 'Mentoring Cécile · November 10'); day as the history writes it.",
+    "placeholders": {"event": {"type": "String"}, "day": {"type": "String"}}
   },
   "taskFrom": "From {name}",
   "@taskFrom": {
