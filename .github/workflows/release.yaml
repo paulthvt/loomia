@@ -80,7 +80,7 @@ jobs:
           client-id: ${{ vars.YEET_APP_ID }}
           private-key: ${{ secrets.YEET_APP_PRIVATE_KEY }}
 
-      - uses: docker://ghcr.io/monkescience/yeet:v0.18.4@sha256:6868abf3b6d8020d364f35bbd807561b24669a577f628b907a11e6c8571ebf70
+      - uses: docker://ghcr.io/monkescience/yeet:v0.18.5@sha256:476a44ca9f8417dd67b3245469251eee7425ed1f45d1e18333a0f00a591d0b37
         with:
           args: release
         env:
@@ -123,7 +123,7 @@ jobs:
           cache: true
 
       # Fastlane uploads to Play (android/fastlane/Fastfile).
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           working-directory: android
           bundler-cache: true
@@ -257,7 +257,7 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
 
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           working-directory: ios
           bundler-cache: true
