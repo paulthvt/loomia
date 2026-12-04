@@ -1139,7 +1139,7 @@ void main() {
     people.store['p1'] = _marieOn(1);
     await openMarie(tester);
 
-    await tester.tap(find.text('Add a reminder'));
+    await tester.tap(find.text('Add a task'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(

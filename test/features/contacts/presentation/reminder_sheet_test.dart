@@ -57,7 +57,7 @@ void main() {
   ) async {
     await open(tester);
 
-    expect(find.text('Remind me'), findsOneWidget);
+    expect(find.text('New task'), findsOneWidget);
     expect(_selected(tester, 'Tomorrow'), isTrue);
     expect(find.text(_written(addDays(today(), 1))), findsOneWidget);
 
@@ -72,7 +72,7 @@ void main() {
     expect(people.calls, contains('addReminder(p1)'));
     expect(people.reminders['p1']!.single.text, 'Call back about the diffuser');
     expect(people.reminders['p1']!.single.dueOn, addDays(today(), 7));
-    expect(find.text('Remind me'), findsNothing);
+    expect(find.text('New task'), findsNothing);
   });
 
   testWidgets('says what is missing and saves nothing', (tester) async {
@@ -94,7 +94,7 @@ void main() {
     );
     await open(tester, editing: reminder);
 
-    expect(find.text('Edit reminder'), findsOneWidget);
+    expect(find.text('Edit task'), findsOneWidget);
     expect(find.text('Price list'), findsOneWidget);
     expect(_selected(tester, 'Pick a day'), isTrue);
 
@@ -115,7 +115,7 @@ void main() {
 
     expect(people.calls.last, 'deleteReminder(${reminder.id})');
     expect(people.reminders['p1'], isEmpty);
-    expect(find.text('Edit reminder'), findsNothing);
+    expect(find.text('Edit task'), findsNothing);
   });
 
   group('Today (#486)', () {
@@ -227,7 +227,7 @@ void main() {
       await open(tester, editing: reminder);
       await moveToTomorrow(tester);
 
-      expect(find.text('Change a repeating reminder'), findsOneWidget);
+      expect(find.text('Change a repeating task'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
       await tester.pumpAndSettle();
 
@@ -243,7 +243,7 @@ void main() {
       final reminder = await monthly();
       await open(tester, editing: reminder);
       await moveToTomorrow(tester);
-      await tester.tap(find.text('This and following reminders'));
+      await tester.tap(find.text('This and following tasks'));
       await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
       await tester.pumpAndSettle();
 
@@ -297,12 +297,12 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Delete a repeating reminder'), findsOneWidget);
+      expect(find.text('Delete a repeating task'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
 
       expect(people.calls, contains('skipReminder(${reminder.id})'));
-      expect(find.text('Edit reminder'), findsNothing);
+      expect(find.text('Edit task'), findsNothing);
     });
 
     testWidgets('Delete, following: it goes', (tester) async {
@@ -310,7 +310,7 @@ void main() {
       await open(tester, editing: reminder);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('This and following reminders'));
+      await tester.tap(find.text('This and following tasks'));
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
 
@@ -330,6 +330,6 @@ void main() {
       find.text("Couldn't save. Check your connection and try again."),
       findsOneWidget,
     );
-    expect(find.text('Remind me'), findsOneWidget);
+    expect(find.text('New task'), findsOneWidget);
   });
 }

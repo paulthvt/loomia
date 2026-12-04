@@ -140,7 +140,7 @@ void main() {
   testWidgets('done on desktop: no empty Tasks header', (tester) async {
     await pump(tester, due: const [], done: 2, size: _desktop);
 
-    expect(find.text('Tasks'), findsNothing);
+    expect(find.text('For me'), findsNothing);
   });
 
   testWidgets('done on desktop: Catch up leads the main column, not the side', (
@@ -194,7 +194,7 @@ void main() {
 
     expect(find.byType(AllDoneCard), findsOneWidget);
     expect(find.byType(AllDoneBand), findsNothing);
-    expect(find.text('Tasks'), findsNothing);
+    expect(find.text('For me'), findsNothing);
   });
 
   testWidgets('phone done: Catch up sits one gap under the hero, not two', (

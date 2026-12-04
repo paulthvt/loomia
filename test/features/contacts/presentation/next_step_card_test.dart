@@ -252,7 +252,7 @@ void main() {
       // The mockup's chips (contact_mobile_*), the step's included.
       expect(find.byType(DateChip), findsNWidgets(3));
       expect(find.text('Next step'), findsOneWidget);
-      expect(find.text('Add a reminder'), findsOneWidget);
+      expect(find.text('Add a task'), findsOneWidget);
     });
 
     testWidgets('a repeating one shows the repeat icon (#486)', (tester) async {
@@ -293,7 +293,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Mark "${_late.text}" done'));
       await tester.tap(find.text(_later.text));
-      await tester.tap(find.text('Add a reminder'));
+      await tester.tap(find.text('Add a task'));
 
       expect(calls.tickedReminders, [_late]);
       expect(calls.editedReminders, [_later]);
@@ -310,7 +310,7 @@ void main() {
       ]) {
         await _pump(tester, progress, person: reminders);
         expect(find.text(_late.text), findsOneWidget);
-        expect(find.text('Add a reminder'), findsOneWidget);
+        expect(find.text('Add a task'), findsOneWidget);
       }
       expect(find.text('No workflow'), findsOneWidget);
       expect(find.text('Nothing planned'), findsNothing);
@@ -319,7 +319,7 @@ void main() {
     testWidgets('with none and no workflow: Nothing planned', (tester) async {
       await _pump(tester, null);
       expect(find.text('Nothing planned'), findsOneWidget);
-      expect(find.text('Add a reminder'), findsOneWidget);
+      expect(find.text('Add a task'), findsOneWidget);
     });
 
     testWidgets('there while the workflows load, and when they failed', (
