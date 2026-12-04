@@ -40,6 +40,7 @@ import 'package:loomia/features/tasks/presentation/task_row.dart';
 import 'package:loomia/features/tasks/presentation/task_sheet.dart';
 import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
 import 'package:loomia/features/tasks/presentation/toggle_task.dart';
+import 'package:loomia/features/today/presentation/action_origin.dart';
 import 'package:loomia/features/workflows/presentation/workflows_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1618,11 +1619,13 @@ class _DaySectionState extends State<DaySection> {
     if (list == null) {
       body = [?eventsNotLoaded(context, widget.events, widget.onRetry)];
     } else {
+      final byId = {for (final event in list) event.id: event};
       final onDay = <Widget>[
         for (final task in tasksOn(widget.tasks, widget.day))
           TaskRow(
             key: ValueKey('task:${task.id}'),
             task: task,
+            origin: taskOrigin(l10n, task, byId, today()),
             busy: widget.busy.contains(task.key),
             onOpen: () => widget.onOpenTask?.call(task),
             onToggle: () => widget.onToggleTask?.call(task),

@@ -14,6 +14,7 @@ class TaskRow extends StatelessWidget {
     required this.onToggle,
     this.busy = false,
     this.detail,
+    this.origin,
     super.key,
   });
 
@@ -28,6 +29,10 @@ class TaskRow extends StatelessWidget {
   /// days share a list (an event's follow-ups, #574).
   final String? detail;
 
+  /// Where it comes from (#607), from `taskOrigin`: under the note when no
+  /// [detail] takes its place.
+  final String? origin;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -38,6 +43,7 @@ class TaskRow extends StatelessWidget {
       // Someone connected sent it (#574).
       detail:
           detail ??
+          origin ??
           switch (task.fromName) {
             final from? => l10n.taskFrom(from),
             null => null,
