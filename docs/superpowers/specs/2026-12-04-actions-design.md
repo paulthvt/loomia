@@ -103,7 +103,10 @@ FOR ME
 
 Title, day (with time, alert, repeat, note as tasks have today), **About**
 (a contact, optional) and, when written from an event, the event (shown, not
-editable). On a one-person event the contact defaults to the attendee. "For
+editable). On a one-person event the contact defaults to the attendee.
+**About** is offered wherever an action is added: from Today and the
+Calendar it starts empty (pick a contact with the existing people picker, or
+none); from a contact's page it is that contact (asked 2026-12-04, PR 2). "For
 Julie" (#596) stays as is.
 
 For a computed action (workflow or checklist step) the same sheet opens with
