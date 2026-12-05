@@ -1072,7 +1072,10 @@ void main() {
         final written =
             '${after.year}-${after.month.toString().padLeft(2, '0')}-'
             '${after.day.toString().padLeft(2, '0')}';
-        expect(tasks.calls, contains('add(Send guide, $written, event: e1, person: p1)'));
+        expect(
+          tasks.calls,
+          contains('add(Send guide, $written, event: e1, person: p1)'),
+        );
         expect(find.text('Send guide'), findsOneWidget);
       });
 
@@ -1102,7 +1105,10 @@ void main() {
         final written =
             '${after.year}-${after.month.toString().padLeft(2, '0')}-'
             '${after.day.toString().padLeft(2, '0')}';
-        expect(tasks.calls, contains('add(Send guide, $written, event: e1, person: p1)'));
+        expect(
+          tasks.calls,
+          contains('add(Send guide, $written, event: e1, person: p1)'),
+        );
       });
 
       FakeSharingRepository connected({bool tasks = true}) =>
