@@ -3,11 +3,13 @@ import 'package:loomia/features/calendar/domain/missed.dart';
 import 'package:loomia/features/contacts/domain/loyalty_renewal.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/search_key.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 
-/// Something worth doing with someone today: their workflow step, a
-/// reminder they asked for (#217), or following up an invitation (#314).
+/// Something worth doing with someone today: their workflow step, a task
+/// about them (#607, was a reminder #217), or following up an invitation
+/// (#314).
 sealed class Due {
   const Due(this.person);
 
@@ -37,16 +39,17 @@ final class DueStep extends Due {
   String get key => person.id;
 }
 
-final class DueReminder extends Due {
-  const DueReminder(super.person, this.reminder);
+/// A task about [person] (#607, was a reminder): due on its day.
+final class DueTask extends Due {
+  const DueTask(super.person, this.task);
 
-  final Reminder reminder;
-
-  @override
-  DateTime get day => reminder.dueOn;
+  final Task task;
 
   @override
-  String get key => reminder.id;
+  DateTime get day => task.dueOn;
+
+  @override
+  String get key => task.key;
 }
 
 /// Their LRP renews on [renewal] (#317): from [loyaltyRenewalAhead] days
@@ -105,12 +108,14 @@ List<Due> dueToday(
   List<Workflow> workflows,
   DateTime today, {
   List<CalendarEvent> events = const [],
+  List<Task> tasks = const [],
 }) {
   final byId = {for (final person in people) person.id: person};
   final due = <Due>[
+    for (final task in tasks)
+      if (!task.done && !task.dueOn.isAfter(today))
+        if (byId[task.personId] case final person?) DueTask(person, task),
     for (final person in people) ...[
-      for (final reminder in person.reminders)
-        if (!reminder.dueOn.isAfter(today)) DueReminder(person, reminder),
       if (loyaltyRenewal(person, today) case final renewal?)
         DueLoyalty(person, renewal),
       if (progressOf(person, findWorkflow(workflows, person.place?.workflowId))
@@ -146,13 +151,15 @@ List<Due> dueOn(
   DateTime day,
   DateTime today, {
   List<CalendarEvent> events = const [],
+  List<Task> tasks = const [],
 }) {
   if (day.isBefore(today)) return const [];
   final byId = {for (final person in people) person.id: person};
   final due = <Due>[
+    for (final task in tasks)
+      if (!task.done && task.dueOn == day)
+        if (byId[task.personId] case final person?) DueTask(person, task),
     for (final person in people) ...[
-      for (final reminder in person.reminders)
-        if (reminder.dueOn == day) DueReminder(person, reminder),
       if (loyaltyRenewal(person, day) case final renewal?
           when DueLoyalty(person, renewal).day == day)
         DueLoyalty(person, renewal),
@@ -193,8 +200,9 @@ int _compare(Due a, Due b) {
   final byKind = _rank(a).compareTo(_rank(b));
   if (byKind != 0) return byKind;
   return switch ((a, b)) {
-    (DueReminder(reminder: final x), DueReminder(reminder: final y)) =>
-      x.createdAt.compareTo(y.createdAt),
+    (DueTask(task: final x), DueTask(task: final y)) => x.createdAt.compareTo(
+      y.createdAt,
+    ),
     (DueFollowUp(event: final x), DueFollowUp(event: final y)) =>
       x.startsAt.compareTo(y.startsAt),
     _ => 0,
@@ -202,7 +210,7 @@ int _compare(Due a, Due b) {
 }
 
 int _rank(Due due) => switch (due) {
-  DueReminder() => 0,
+  DueTask() => 0,
   DueLoyalty() => 1,
   DueFollowUp() => 2,
   DueNext() => 3,

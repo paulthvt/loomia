@@ -186,13 +186,27 @@ Due _due(String name, int step, DateTime due) => DueStep(
 );
 
 Due _reminder(String name, String text, DateTime due, {Repeat? repeat}) =>
-    DueReminder(_sample(name), (
-      id: 'r-$name',
-      text: text,
-      dueOn: due,
-      createdAt: DateTime.utc(2026, 9),
-      repeat: repeat,
-    ));
+    DueTask(
+      _sample(name),
+      Task(
+        id: 'r-$name',
+        title: text,
+        note: null,
+        dueOn: due,
+        doneOn: null,
+        createdAt: DateTime.utc(2026, 9),
+        repeat: repeat == null
+            ? null
+            : (
+                every: repeat.every,
+                unit: repeat.unit,
+                from: repeat.from,
+                until: repeat.until,
+                scheduledOn: due,
+              ),
+        personId: name,
+      ),
+    );
 
 /// Invited to a workshop on Thursday, not going yet, due a follow-up [due].
 Due _followUp(String name, DateTime due) => DueFollowUp(

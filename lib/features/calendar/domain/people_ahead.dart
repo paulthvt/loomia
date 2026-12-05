@@ -1,5 +1,6 @@
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/today/domain/due.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 
@@ -11,6 +12,7 @@ final class PeopleAhead {
     required this.workflows,
     required DateTime this.today,
     this.events = const [],
+    this.tasks = const [],
   });
 
   /// Nobody: while people or workflows load, or failed to.
@@ -18,11 +20,15 @@ final class PeopleAhead {
     : people = const [],
       workflows = const [],
       events = const [],
+      tasks = const [],
       today = null;
 
   final List<Person> people;
   final List<Workflow> workflows;
   final List<CalendarEvent> events;
+
+  /// Tasks about someone (#607) show under them, on their day.
+  final List<Task> tasks;
 
   /// Null for [PeopleAhead.none].
   final DateTime? today;
@@ -32,7 +38,7 @@ final class PeopleAhead {
   /// build); memoise per day if a profile ever shows it.
   List<List<Due>> on(DateTime day) => switch (today) {
     final from? => byPerson(
-      dueOn(people, workflows, day, from, events: events),
+      dueOn(people, workflows, day, from, events: events, tasks: tasks),
     ),
     null => const [],
   };

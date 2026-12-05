@@ -1438,45 +1438,47 @@ void main() {
         name: 'Alice Smith',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r1',
-            text: 'Follow up',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
       ),
       Person(
         id: 'p2',
         name: 'Bob Jones',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r2',
-            text: 'Call',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
       ),
       Person(
         id: 'p3',
         name: 'Charlie Brown',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r3',
-            text: 'Meeting',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
+      ),
+    ];
+    final about = [
+      Task(
+        id: 'r1',
+        title: 'Follow up',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p1',
+      ),
+      Task(
+        id: 'r2',
+        title: 'Call',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p2',
+      ),
+      Task(
+        id: 'r3',
+        title: 'Meeting',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p3',
       ),
     ];
     final events = [
@@ -1509,6 +1511,7 @@ void main() {
         people: people,
         workflows: const <Workflow>[],
         events: events,
+        tasks: about,
         today: oct21,
       ),
     );

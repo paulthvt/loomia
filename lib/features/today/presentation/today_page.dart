@@ -152,6 +152,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final key = due.key;
     if (!_busy.add(key)) return;
     setState(() {});
+    // A task about someone (#607) ticks as any task, its Undo included; the
+    // history entry and the count follow the server's tick.
+    if (due case DueTask(:final task)) {
+      try {
+        await toggleTask(context, ref, task);
+        ref.invalidate(doneTodayProvider);
+      } finally {
+        if (mounted) setState(() => _busy.remove(key));
+      }
+      return;
+    }
     final done = ref.read(
       doneTodayProvider((owner: ref.read(accountProvider)?.email, day: today()))
           .notifier,
@@ -167,8 +178,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         switch (due) {
           case DueStep(:final person, :final step):
             after = await people.completeStep(person, step, day);
-          case DueReminder(:final person, :final reminder):
-            await people.completeReminder(person, reminder, day);
+          case DueTask():
+            throw StateError('a task ticks as a task');
           // Its row has buttons instead of the ring: see _invite.
           case DueFollowUp():
             throw StateError('a follow-up has no ring');
@@ -193,11 +204,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           (PeopleController people) =>
               people.undoStep(person, after!, step, day),
         ),
-        DueReminder(:final person, :final reminder) => (
-          l10n.tickDoneFor(person.name, reminder.text),
-          (PeopleController people) =>
-              people.undoReminder(person, reminder, day),
-        ),
+        DueTask() => throw StateError('a task ticks as a task'),
         DueLoyalty(:final person, :final renewal) => (
           l10n.tickDoneLoyalty(person.name),
           (PeopleController people) =>
@@ -373,6 +380,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             all,
             today(),
             events: calendarEvents.value ?? const [],
+            tasks: tasks.value ?? const [],
           ),
         ),
         _ when people.hasError => AsyncError(
@@ -386,8 +394,12 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         _ => const AsyncLoading(),
       },
       // `.value` survives a failed refresh here too.
+      // For me: tasks about no one; the others are under their person.
       tasks: switch (tasks.value) {
-        final list? => AsyncData(list),
+        final list? => AsyncData([
+          for (final task in list)
+            if (task.personId == null) task,
+        ]),
         _ => tasks,
       },
       now: now,
@@ -398,7 +410,8 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         final ticked? =>
           ticked +
               (tasks.value ?? const <Task>[])
-                  .where((task) => task.doneOn == day)
+                  // About someone: counted with the history already.
+                  .where((task) => task.doneOn == day && task.personId == null)
                   .length +
               // Event steps ticked today: not in the history either.
               [
@@ -1266,12 +1279,13 @@ class _TodayViewState extends State<TodayView> {
         l10n.nextStepProgress(step.workflow.name, step.index, step.total),
       ),
       // What she wrote needs no label (#607): only how it repeats.
-      DueReminder(:final reminder) => (
-        reminder.id,
-        switch (reminder.repeat) {
-          final repeat? => repeatRuleLine(l10n, repeat),
-          null => null,
-        },
+      DueTask(:final task) => (
+        task.key,
+        taskOrigin(l10n, task, widget.eventsById, day) ??
+            switch (task.repeat) {
+              final repeat? => repeatRuleLine(l10n, repeat),
+              null => null,
+            },
       ),
       DueFollowUp() => throw StateError('built by _followUp'),
       DueNext() => throw StateError('built by _whatsNext'),
@@ -1293,7 +1307,10 @@ class _TodayViewState extends State<TodayView> {
       chip: due is! DueLoyalty && due.day.isBefore(day)
           ? DateChip(dueLabel(l10n, due.day, day))
           : null,
-      onOpen: () => widget.onOpen(due.person),
+      onOpen: switch ((due, widget.onOpenTask)) {
+        (DueTask(:final task), final open?) => () => open(task),
+        _ => () => widget.onOpen(due.person),
+      },
       onResolve: () => widget.onTick(due),
       resolved: widget.busy.contains(due.key),
       resolveLabel: l10n.nextStepMarkDone(reason),
@@ -1333,7 +1350,7 @@ class _UpToDate extends StatelessWidget {
 String dueReason(AppLocalizations l10n, BusinessModel model, Due due) =>
     switch (due) {
       DueStep(:final step) => step.step.label,
-      DueReminder(:final reminder) => reminder.text,
+      DueTask(:final task) => task.title,
       DueLoyalty(:final person, :final renewal) => loyaltyRenewsText(
         l10n,
         model,

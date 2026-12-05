@@ -164,6 +164,8 @@ class FakeTaskRepository implements TaskRepository {
       createdAt: DateTime.now(),
       dueTime: task.dueTime,
       alert: task.alert,
+      eventId: task.eventId,
+      personId: task.personId,
       repeat: (
         every: n,
         unit: repeat.unit,
