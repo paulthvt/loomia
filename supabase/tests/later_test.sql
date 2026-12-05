@@ -2,7 +2,7 @@
 -- invitation follow-up, what's next. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com'), ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
 insert into public.person (id, owner_id, name, stage, loyalty_since, loyalty_day) values
@@ -62,6 +62,11 @@ update public.person set loyalty_later_until = '2027-06-01' where id = '00000000
 reset role;
 select is((select loyalty_later_until from public.person where id = '00000000-0000-0000-0000-0000000000a1'), null::date,
   'owner-only');
+
+-- 12: what's next put off, then a new workflow: the later goes with it.
+update public.person set at_position = 1 where id = '00000000-0000-0000-0000-0000000000a3';
+select is((select next_later_until from public.person where id = '00000000-0000-0000-0000-0000000000a3'), null::date,
+  'a new place clears the later');
 
 select * from finish();
 rollback;

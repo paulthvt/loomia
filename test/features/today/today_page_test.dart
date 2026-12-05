@@ -796,6 +796,11 @@ void main() {
 
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
+    // No later than the renewal: further would skip next month's too.
+    final last = tester
+        .widget<DatePickerDialog>(find.byType(DatePickerDialog))
+        .lastDate;
+    expect(last.difference(today()).inDays, lessThanOrEqualTo(3));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 

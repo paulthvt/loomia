@@ -59,9 +59,17 @@ final class DueLoyalty extends Due {
 
   final DateTime renewal;
 
+  /// From [loyaltyRenewalAhead] days before, or the day it was put off to.
   @override
-  DateTime get day =>
-      DateTime(renewal.year, renewal.month, renewal.day - loyaltyRenewalAhead);
+  DateTime get day {
+    final from = DateTime(
+      renewal.year,
+      renewal.month,
+      renewal.day - loyaltyRenewalAhead,
+    );
+    final later = person.loyaltyLaterUntil;
+    return later != null && later.isAfter(from) ? later : from;
+  }
 
   @override
   String get key => 'lrp:${person.id}';

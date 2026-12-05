@@ -57,39 +57,6 @@ begin
   return saved;
 end $$;
 
--- As in 20261014191609_whats_next.sql, with LRP renewals.
-create or replace function public.due_people_count(p_owner uuid, p_on date)
-returns int
-language sql stable security invoker set search_path = '' as $$
-  select count(*)::int from public.person p
-  where p.owner_id = p_owner
-    and (public.due_on(p) <= p_on
-         or public.needs_next(p)
-         or public.loyalty_renewal_on(p, p_on) is not null
-         or exists (
-           select 1 from public.reminder r
-           where r.person_id = p.id and r.owner_id = p_owner
-             and r.due_on <= p_on)
-         or exists (
-           select 1 from public.event_attendee a
-           join public.event e on e.id = a.event_id
-           where a.person_id = p.id and a.owner_id = p_owner
-             and public.follow_up_on(a) <= p_on
-             and (e.starts_at at time zone coalesce(
-                   (select s.time_zone from public.notification_settings s
-                    where s.owner_id = p_owner),
-                   'UTC'))::date >= p_on))
-$$;
-
-revoke execute on function public.loyalty_renewal_on(public.person, date)
-  from public, anon;
-revoke execute on function public.check_loyalty(uuid, date, date, text)
-  from public, anon;
-grant execute on function public.loyalty_renewal_on(public.person, date)
-  to authenticated, service_role;
-grant execute on function public.check_loyalty(uuid, date, date, text)
-  to authenticated;
-
 -- As in 20261014171423_event_invitations.sql; whichever is later wins, so a
 -- real follow-up after the day picked counts from that follow-up.
 create or replace function public.follow_up_on(a public.event_attendee) returns date
@@ -122,3 +89,18 @@ language sql stable security invoker set search_path = '' as $$
                     where s.owner_id = p_owner),
                    'UTC'))::date >= p_on))
 $$;
+
+-- As in 20261205115336_step_label_undo.sql; a new place also clears what's
+-- next's later, so it never hides the next "what's next".
+create or replace function public.person_step_label_reset() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.at_position is distinct from old.at_position
+     or new.workflow_id is distinct from old.workflow_id then
+    new.next_later_until := null;
+    if new.step_label is not distinct from old.step_label then
+      new.step_label := null;
+    end if;
+  end if;
+  return new;
+end $$;

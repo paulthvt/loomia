@@ -286,7 +286,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   /// Later on an event step, a renewal, what comes next or a follow-up
   /// (#607): back on the day picked.
   Future<void> _later(Due due) async {
-    final day = await pickLater(context);
+    // A renewal no later than its day: further would skip next month's too.
+    final day = await pickLater(
+      context,
+      last: due is DueLoyalty ? due.renewal : null,
+    );
     if (day == null || !mounted) return;
     if (due is DueFollowUp) {
       return _invite(

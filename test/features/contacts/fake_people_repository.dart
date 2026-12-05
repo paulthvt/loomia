@@ -616,9 +616,13 @@ class FakePeopleRepository implements PeopleRepository {
       loyaltyLaterUntil: loyaltyLaterUntil == null
           ? before.loyaltyLaterUntil
           : loyaltyLaterUntil(),
-      nextLaterUntil: nextLaterUntil == null
+      // As person_step_label_reset, like stepLabel.
+      nextLaterUntil: nextLaterUntil != null
+          ? nextLaterUntil()
+          : place?.atPosition == before.place?.atPosition &&
+                place?.workflowId == before.place?.workflowId
           ? before.nextLaterUntil
-          : nextLaterUntil(),
+          : null,
       tagIds: before.tagIds,
       // Every write moves updated_at, as the trigger does.
       updatedAt: 'v${_next++}',
