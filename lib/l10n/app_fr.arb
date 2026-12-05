@@ -2258,5 +2258,21 @@
         "type": "String"
       }
     }
+  },
+  "taskAbout": "Pour qui",
+  "@taskAbout": {
+    "description": "Field of the task sheet (#607): the contact the task is about, or no one. Its tick then goes in their history. French: 'Pour qui'."
+  },
+  "taskAboutNobody": "Personne",
+  "@taskAboutNobody": {
+    "description": "In the About field of the task sheet when the task is about no one; tapping it picks a contact. French: 'Personne'."
+  },
+  "taskAboutClear": "Retirer la personne",
+  "@taskAboutClear": {
+    "description": "Tooltip of the button clearing the About field of the task sheet. French: 'Retirer la personne'."
+  },
+  "taskAboutPickTitle": "Pour qui ?",
+  "@taskAboutPickTitle": {
+    "description": "Title of the contact picker opened from the task sheet's About field: pick one contact. French: 'Pour qui ?'."
   }
 }
