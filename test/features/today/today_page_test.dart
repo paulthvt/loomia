@@ -446,14 +446,73 @@ void main() {
     expect(find.text("You're offline"), findsNothing);
   });
 
-  testWidgets('tapping a row opens the person', (tester) async {
-    final people = FakePeopleRepository([_on('p1', 'Anna')]);
-    await pumpLoomia(tester, size: _phone, people: people);
+  group('a step row opens Edit task (#607)', () {
+    Future<FakePeopleRepository> open(WidgetTester tester) async {
+      final people = FakePeopleRepository([_on('p1', 'Anna')]);
+      await pumpLoomia(tester, size: _phone, people: people);
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+      expect(find.text('Samples workflow · step 1 of 5'), findsNWidgets(2));
+      return people;
+    }
 
-    await tester.tap(find.text('Anna'));
-    await tester.pumpAndSettle();
+    testWidgets('renamed: the new title on Today, nothing put off', (
+      tester,
+    ) async {
+      final people = await open(tester);
 
-    expect(find.byType(ContactPage), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Send a first message'),
+        'Say hi to Anna',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(people.calls, contains('renameStep(p1:Say hi to Anna)'));
+      expect(people.calls.where((c) => c.startsWith('postponeStep')), isEmpty);
+      expect(find.text('Say hi to Anna'), findsOneWidget);
+    });
+
+    testWidgets('put off to tomorrow: off Today', (tester) async {
+      final people = await open(tester);
+
+      await tester.tap(find.text('Tomorrow'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(
+        people.calls.where((c) => c.startsWith('postponeStep(p1:')),
+        hasLength(1),
+      );
+      expect(people.calls.where((c) => c.startsWith('renameStep')), isEmpty);
+      expect(find.text('Anna'), findsNothing);
+    });
+
+    testWidgets('skipped: skipStep', (tester) async {
+      final people = await open(tester);
+
+      await tester.tap(find.text('Skip this step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Skip this step for Anna?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Skip'));
+      await tester.pumpAndSettle();
+
+      expect(
+        people.calls.where((c) => c.startsWith('skipStep(p1:')),
+        hasLength(1),
+      );
+    });
+
+    testWidgets("Open Anna's page opens the person", (tester) async {
+      await open(tester);
+
+      await tester.tap(find.text("Open Anna's page"));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContactPage), findsOneWidget);
+    });
   });
 
   testWidgets('desktop refresh button reloads the book', (tester) async {

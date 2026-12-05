@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loomia/app/router/app_router.dart';
+import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
@@ -342,6 +344,61 @@ void main() {
     expect(tester.getTopLeft(title).dx, lessThan(start));
     await tester.pumpAndSettle();
     expect(find.text("Remind everyone it's tomorrow"), findsOneWidget);
+  });
+
+  testWidgets('in the app: tapping a step row opens Edit task (#607)', (
+    tester,
+  ) async {
+    final events = FakeEventRepository();
+    final now = DateTime.now();
+    events.store.add(
+      CalendarEvent(
+        id: 'e1',
+        title: 'Workshop',
+        startsAt: DateTime(now.year, now.month, now.day + 1, 19),
+        eventWorkflowId: 'workshop',
+      ),
+    );
+    await pumpLoomia(tester, size: const Size(390, 1400), events: events);
+
+    await tester.tap(find.text("Remind everyone it's tomorrow"));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit task'), findsOneWidget);
+    expect(
+      find.text("For this event only: its type doesn't change."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('in the app: the step sheet still opens its event (#607)', (
+    tester,
+  ) async {
+    final events = FakeEventRepository();
+    final now = DateTime.now();
+    events.store.add(
+      CalendarEvent(
+        id: 'e1',
+        title: 'Workshop',
+        startsAt: DateTime(now.year, now.month, now.day + 1, 19),
+        eventWorkflowId: 'workshop',
+      ),
+    );
+    final container = await pumpLoomia(
+      tester,
+      size: const Size(390, 1400),
+      events: events,
+    );
+
+    await tester.tap(find.text("Remind everyone it's tomorrow"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open the event'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(routerProvider).state.uri.path,
+      Routes.eventLocation('e1'),
+    );
   });
 
   testWidgets('in the app: Undo on an event step unticks it (#372)', (

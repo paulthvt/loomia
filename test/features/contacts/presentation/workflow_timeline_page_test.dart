@@ -113,9 +113,33 @@ void main() {
     expect(find.byType(ContactDetails), findsOneWidget);
   });
 
-  testWidgets('the card opens it, and back returns to the person', (
+  testWidgets('the step opens Edit task; saving renames it for her (#607)', (
     tester,
   ) async {
+    people = FakePeopleRepository([_marie(position: 1)]);
+    final container = await pumpLoomia(tester, size: _phone, people: people);
+    container.read(routerProvider).go(Routes.contactLocation('p1'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit task'), findsOneWidget);
+    // Already on her page: no link to it.
+    expect(find.text("Open Marie's page"), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Send a first message'),
+      'Say hi to Marie',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(people.calls, contains('renameStep(p1:Say hi to Marie)'));
+    expect(find.text('Say hi to Marie'), findsOneWidget);
+    expect(find.byType(WorkflowTimelinePage), findsNothing);
+  });
+
+  testWidgets('the step\'s See the workflow opens it, and back returns to the '
+      'person', (tester) async {
     people = FakePeopleRepository([_marie(position: 1)]);
     final container = await pumpLoomia(tester, size: _phone, people: people);
     container.read(routerProvider).go(Routes.contacts);
@@ -124,6 +148,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See the workflow'));
     await tester.pumpAndSettle();
     expect(find.byType(WorkflowTimelinePage), findsOneWidget);
 
@@ -146,6 +172,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See the workflow'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(WorkflowTimelinePage), findsOneWidget);

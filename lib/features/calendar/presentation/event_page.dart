@@ -52,6 +52,7 @@ import 'package:loomia/features/tasks/presentation/toggle_task.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/presentation/event_step_copy.dart';
 import 'package:loomia/features/workflows/presentation/event_workflows_controller.dart';
+import 'package:loomia/features/workflows/presentation/step_action_sheet.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -143,6 +144,41 @@ class EventPage extends StatelessWidget {
 /// An event found in the loaded calendar (there is no second fetch), wired
 /// to editing, deleting and the other apps. Shared by [EventPage] and the
 /// desktop pane.
+/// [step]'s sheet on [event] (#607): renamed, put off or skipped, on this
+/// event only. Its type's own title and day are stored as none.
+Future<void> editEventStep(
+  BuildContext context,
+  WidgetRef ref,
+  CalendarEvent event,
+  EventWorkflowStep step, {
+  bool onItsPage = false,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final events = ref.read(
+    eventsProvider(ref.read(accountProvider)?.email).notifier,
+  );
+  final day = event.day;
+  final typeDay = DateTime(day.year, day.month, day.day + step.days);
+  return showStepAction(
+    context,
+    title: stepLabel(event, step),
+    due: stepDue(event, step),
+    origin: event.title,
+    onlyFor: l10n.stepActionOnlyThisEvent,
+    skipConfirm: l10n.stepActionSkipForEvent,
+    onSave: (title, due) => events.setStepOverride(
+      event.id,
+      step.id,
+      dueOn: due == typeDay ? null : due,
+      label: title == step.label ? null : title,
+    ),
+    onSkip: () => events.setStepOverride(event.id, step.id, skipped: true),
+    // From Today, the event is one tap away, as the row used to open it.
+    onOpenPerson: onItsPage ? null : () => openEvent(context, event.id),
+    openLabel: l10n.stepActionOpenEvent,
+  );
+}
+
 class EventPane extends ConsumerWidget {
   const EventPane({required this.id, super.key});
 
@@ -287,6 +323,8 @@ class EventPane extends ConsumerWidget {
       onJoin: (link) => unawaited(openExternal(context, link)),
       steps: steps,
       onTick: (step, done) => unawaited(_tick(context, ref, event, step, done)),
+      onEditStep: (step) =>
+          unawaited(editEventStep(context, ref, event, step, onItsPage: true)),
     );
   }
 
@@ -483,6 +521,7 @@ class EventView extends StatelessWidget {
     required this.onJoin,
     required this.steps,
     required this.onTick,
+    this.onEditStep,
     this.report = const [],
     this.previousReport,
     this.followUps = const [],
@@ -518,6 +557,9 @@ class EventView extends StatelessWidget {
   final void Function(Uri link) onJoin;
   final List<EventWorkflowStep> steps;
   final void Function(EventWorkflowStep step, bool done) onTick;
+
+  /// A step's row, past its ring: its sheet (#607).
+  final void Function(EventWorkflowStep step)? onEditStep;
 
   /// Its fields, from `reportFor`: none outside a one-person type with a
   /// report, and then the notes read as prep notes.
@@ -674,6 +716,10 @@ class EventView extends StatelessWidget {
                         endIndent: AppSpacing.md,
                       ),
                     ListTile(
+                      onTap: switch (onEditStep) {
+                        final edit? => () => edit(step),
+                        null => null,
+                      },
                       title: Text(stepLabel(event, step)),
                       subtitle: Text(
                         l10n.eventStepDue(

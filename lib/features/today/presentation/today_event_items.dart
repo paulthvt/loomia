@@ -21,6 +21,7 @@ List<Widget> todayEventItems(
   required void Function(CalendarEvent event) onMarkDone,
   required void Function(DueEventStep step) onTick,
   required void Function(Uri link) onJoin,
+  void Function(DueEventStep step)? onEditStep,
   Set<String> busySteps = const {},
 }) {
   if (events.isEmpty) return const [];
@@ -58,7 +59,11 @@ List<Widget> todayEventItems(
     for (final due in events.steps)
       _Card(
         key: ValueKey(stepKey(due)),
-        onTap: () => onOpen(due.event),
+        // Its sheet (#607); the event's title opens the event.
+        onTap: switch (onEditStep) {
+          final edit? => () => edit(due),
+          null => () => onOpen(due.event),
+        },
         title: stepLabel(due.event, due.step),
         subtitle: l10n.todayStepFor(due.event.title, due.event.startsAt),
         trailing: TickRing(
