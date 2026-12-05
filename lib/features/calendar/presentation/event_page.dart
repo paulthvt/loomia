@@ -192,7 +192,10 @@ class EventPane extends ConsumerWidget {
         ref.watch(eventWorkflowsProvider(owner)).value ??
         const <EventWorkflow>[];
     final type = findEventWorkflow(eventWorkflows, event.eventWorkflowId);
-    final steps = type?.steps ?? const <EventWorkflowStep>[];
+    final steps = [
+      for (final step in type?.steps ?? const <EventWorkflowStep>[])
+        if (!stepSkipped(event, step)) step,
+    ];
     final report = reportFor(event, type);
     final attendee = event.attendees.singleOrNull;
     final previous = type == null || report.isEmpty || attendee == null
@@ -671,7 +674,7 @@ class EventView extends StatelessWidget {
                         endIndent: AppSpacing.md,
                       ),
                     ListTile(
-                      title: Text(step.label),
+                      title: Text(stepLabel(event, step)),
                       subtitle: Text(
                         l10n.eventStepDue(
                           stepTiming(l10n, step.days),
@@ -683,8 +686,8 @@ class EventView extends StatelessWidget {
                             onTick(step, !event.stepsDone.containsKey(step.id)),
                         selected: event.stepsDone.containsKey(step.id),
                         tooltip: event.stepsDone.containsKey(step.id)
-                            ? l10n.eventStepUntick(step.label)
-                            : l10n.eventStepTick(step.label),
+                            ? l10n.eventStepUntick(stepLabel(event, step))
+                            : l10n.eventStepTick(stepLabel(event, step)),
                       ),
                     ),
                   ],

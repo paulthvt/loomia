@@ -59,14 +59,14 @@ List<Widget> todayEventItems(
       _Card(
         key: ValueKey(stepKey(due)),
         onTap: () => onOpen(due.event),
-        title: due.step.label,
+        title: stepLabel(due.event, due.step),
         subtitle: l10n.todayStepFor(due.event.title, due.event.startsAt),
         trailing: TickRing(
           onPressed: busySteps.contains(stepKey(due))
               ? null
               : () => onTick(due),
           selected: busySteps.contains(stepKey(due)),
-          tooltip: l10n.eventStepTick(due.step.label),
+          tooltip: l10n.eventStepTick(stepLabel(due.event, due.step)),
         ),
       ),
   ];

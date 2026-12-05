@@ -140,6 +140,28 @@ void main() {
       expect(stepDue(event, step(1)), DateTime(2026, 10, 9));
     });
 
+    test('a correction on this event: its own day, title or skip', () {
+      final plain = on(DateTime(2026, 10, 8, 19));
+      final corrected = CalendarEvent(
+        id: 'e',
+        title: 'Workshop',
+        startsAt: DateTime(2026, 10, 8, 19),
+        stepOverrides: {
+          's': (
+            dueOn: DateTime(2026, 10, 3),
+            label: 'Text them',
+            skipped: true,
+          ),
+        },
+      );
+
+      expect(stepDue(corrected, step(-1)), DateTime(2026, 10, 3));
+      expect(stepLabel(corrected, step(-1)), 'Text them');
+      expect(stepSkipped(corrected, step(-1)), isTrue);
+      expect(stepLabel(plain, step(-1)), 'Step');
+      expect(stepSkipped(plain, step(-1)), isFalse);
+    });
+
     test('across a month end', () {
       expect(
         stepDue(on(DateTime(2026, 10, 1, 10)), step(-1)),

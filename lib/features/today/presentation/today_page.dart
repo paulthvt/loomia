@@ -200,7 +200,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       done.add();
       final (message, undo) = switch (due) {
         DueStep(:final person, :final step) => (
-          l10n.tickDoneFor(person.name, step.step.label),
+          l10n.tickDoneFor(person.name, step.label),
           (PeopleController people) =>
               people.undoStep(person, after!, step, day),
         ),
@@ -327,7 +327,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     // No history entry, not in the done count: the untick is all there is.
     offerUndo(
       context,
-      l10n.tickDone(due.step.label),
+      l10n.tickDone(stepLabel(due.event, due.step)),
       (container) => container
           .read(eventsProvider(owner).notifier)
           .untick(due.event.id, due.step.id),
@@ -1349,7 +1349,7 @@ class _UpToDate extends StatelessWidget {
 /// Calendar (#378).
 String dueReason(AppLocalizations l10n, BusinessModel model, Due due) =>
     switch (due) {
-      DueStep(:final step) => step.step.label,
+      DueStep(:final step) => step.label,
       DueTask(:final task) => task.title,
       DueLoyalty(:final person, :final renewal) => loyaltyRenewsText(
         l10n,

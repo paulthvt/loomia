@@ -45,6 +45,14 @@ void main() {
       expect(personFromRow(_row()).tagIds, isEmpty);
     });
 
+    test('reads her name for the step, none when absent', () {
+      expect(
+        personFromRow(_row({'step_label': 'Call her'})).stepLabel,
+        'Call her',
+      );
+      expect(personFromRow(_row()).stepLabel, isNull);
+    });
+
     test('reads the photo path, blank as none', () {
       expect(personFromRow(_row({'photo_path': 'u1/abc'})).photoPath, 'u1/abc');
       expect(personFromRow(_row({'photo_path': ' '})).photoPath, isNull);

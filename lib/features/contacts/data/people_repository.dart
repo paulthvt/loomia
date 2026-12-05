@@ -154,8 +154,30 @@ class PeopleRepository {
         return personFromRow(row);
       });
 
-  /// Puts off [stepId], the person's current event step, to [until] (#315).
-  /// The server refuses another step, or a plain one.
+  /// Her own name for her current step (#607); blank or null takes it back.
+  Future<Person> renameStep(String personId, String? label) =>
+      _write(personId, {'step_label': _text(label)});
+
+  /// Moves past [stepId], her current step, with no history entry; the next
+  /// one counts from [today]. Any other step is refused.
+  Future<Person> skipStep(String personId, String stepId, DateTime today) =>
+      guardPeople(() async {
+        final row = await _client
+            .rpc<Object?>(
+              'skip_step',
+              params: {
+                'p_person': personId,
+                'p_step': stepId,
+                'p_today': dayColumn(today),
+              },
+            )
+            .select(_columns)
+            .single();
+        return personFromRow(row);
+      });
+
+  /// Puts off [stepId], the person's current step, to [until] (#315, #607).
+  /// The server refuses another step.
   Future<Person> postponeStep(String personId, String stepId, DateTime until) =>
       guardPeople(() async {
         final row = await _client
@@ -423,6 +445,7 @@ Person personFromRow(Map<String, dynamic> row) {
       _ => null,
     },
     currentStepId: row['current_step_id'] as String?,
+    stepLabel: _text(row['step_label']),
     plannedEventId: row['planned_event_id'] as String?,
     needsNext: row['needs_next'] as bool? ?? false,
     dueOn: switch (row['due_on']) {

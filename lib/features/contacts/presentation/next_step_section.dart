@@ -432,7 +432,7 @@ class NextStepCard extends StatelessWidget {
         key: ValueKey(on.step.id),
         name: person.name,
         icon: Icons.route_rounded,
-        title: on.step.label,
+        title: on.label,
         // Missed says when itself; otherwise the note, and when as a chip.
         reason: switch (missed) {
           final event? => l10n.nextStepMissed(
@@ -446,7 +446,7 @@ class NextStepCard extends StatelessWidget {
         onOpen: onOpen,
         onResolve: () => onTick(on),
         resolved: busy,
-        resolveLabel: l10n.nextStepMarkDone(on.step.label),
+        resolveLabel: l10n.nextStepMarkDone(on.label),
         actions: on.isEvent
             ? planButtons(
                 context,
@@ -467,7 +467,7 @@ class NextStepCard extends StatelessWidget {
         key: ValueKey('${on.step.id}:${on.eventId}'),
         name: person.name,
         icon: Icons.event_rounded,
-        title: event?.title ?? on.step.label,
+        title: event?.title ?? on.label,
         reason: event == null
             ? l10n.nextStepPlanned
             : l10n.nextStepPlannedWhen(whenLabel(context, event)),
