@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
-import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -18,31 +18,30 @@ final _today = DateTime(2026, 9, 29);
 final _samples = FakeWorkflowRepository.samples().first;
 final _newCustomer = FakeWorkflowRepository.samples()[2];
 
-Person _sarah({
-  Stage stage = Stage.prospect,
-  List<Reminder> reminders = const [],
-}) => Person(
+Person _sarah({Stage stage = Stage.prospect}) => Person(
   id: 'p1',
   name: 'Sarah Martin',
   stage: stage,
   stageSince: DateTime.utc(2026, 3, 4),
-  reminders: reminders,
 );
 
-final Reminder _late = (
-  id: 'r1',
-  text: 'Call back about the diffuser',
-  dueOn: DateTime(2026, 9, 27),
+Task _about(String id, String title, DateTime dueOn, {Repeat? repeat}) => Task(
+  id: id,
+  title: title,
+  note: null,
+  dueOn: dueOn,
+  doneOn: null,
   createdAt: DateTime.utc(2026, 9),
-  repeat: null,
+  repeat: repeat,
+  personId: 'p1',
 );
-final Reminder _later = (
-  id: 'r2',
-  text: 'Send her the price list',
-  dueOn: DateTime(2026, 10, 4),
-  createdAt: DateTime.utc(2026, 9),
-  repeat: null,
+
+final _late = _about(
+  'r1',
+  'Call back about the diffuser',
+  DateTime(2026, 9, 27),
 );
+final _later = _about('r2', 'Send her the price list', DateTime(2026, 10, 4));
 
 class _Calls {
   final ticks = <OnStep>[];
@@ -50,9 +49,9 @@ class _Calls {
   var notNows = 0;
   var followWiths = 0;
   var becameCustomers = 0;
-  final tickedReminders = <Reminder>[];
-  final editedReminders = <Reminder>[];
-  var addReminders = 0;
+  final tickedTasks = <Task>[];
+  final editedTasks = <Task>[];
+  var addTasks = 0;
   var retries = 0;
   final plans = <OnStep>[];
   final laters = <OnStep>[];
@@ -64,6 +63,7 @@ Future<_Calls> _pump(
   WidgetTester tester,
   WorkflowProgress? progress, {
   Person? person,
+  List<Task> tasks = const [],
   bool busy = false,
   bool waiting = false,
   bool failed = false,
@@ -79,6 +79,7 @@ Future<_Calls> _pump(
       home: Scaffold(
         body: NextStepCard(
           person: person ?? _sarah(),
+          tasks: tasks,
           progress: progress,
           today: _today,
           busy: busy,
@@ -89,9 +90,9 @@ Future<_Calls> _pump(
           onBecameCustomer: () => calls.becameCustomers++,
           waiting: waiting,
           onRetry: failed ? () => calls.retries++ : null,
-          onTickReminder: calls.tickedReminders.add,
-          onEditReminder: calls.editedReminders.add,
-          onAddReminder: () => calls.addReminders++,
+          onTickTask: calls.tickedTasks.add,
+          onEditTask: calls.editedTasks.add,
+          onAddTask: () => calls.addTasks++,
           events: events,
           onPlan: calls.plans.add,
           onLater: calls.laters.add,
@@ -121,7 +122,7 @@ void main() {
     expect(find.text('Next step'), findsOneWidget);
     expect(find.text('Ask how the samples went'), findsOneWidget);
     // Where it is goes on the step's row, under when: the header also sits
-    // above the reminders.
+    // above the tasks.
     expect(find.text('Due today'), findsOneWidget);
     expect(find.text('Samples workflow · step 4 of 5'), findsOneWidget);
     expect(find.byIcon(Icons.route_rounded), findsOneWidget);
@@ -155,11 +156,7 @@ void main() {
   testWidgets('when is a chip: accent late, amber today, neutral later', (
     tester,
   ) async {
-    await _pump(
-      tester,
-      onStep(4, _today),
-      person: _sarah(reminders: [_late, _later]),
-    );
+    await _pump(tester, onStep(4, _today), tasks: [_late, _later]);
 
     ChipTone tone(String label) => tester
         .widget<LoomiaChip>(
@@ -233,16 +230,16 @@ void main() {
     expect(calls.followWiths, 1);
   });
 
-  group('reminders', () {
-    final reminders = _sarah(reminders: [_late, _later]);
+  group('tasks about her (#607)', () {
+    final tasks = [_late, _later];
 
     testWidgets('sorted with the step by day, each with its date chip', (
       tester,
     ) async {
-      await _pump(tester, onStep(4, _today), person: reminders);
+      await _pump(tester, onStep(4, _today), tasks: tasks);
 
-      final late = tester.getTopLeft(find.text(_late.text)).dy;
-      final later = tester.getTopLeft(find.text(_later.text)).dy;
+      final late = tester.getTopLeft(find.text(_late.title)).dy;
+      final later = tester.getTopLeft(find.text(_later.title)).dy;
       final step = tester.getTopLeft(find.text('Ask how the samples went')).dy;
       expect(late, lessThan(step));
       expect(step, lessThan(later));
@@ -256,11 +253,10 @@ void main() {
     });
 
     testWidgets('a repeating one shows the repeat icon (#486)', (tester) async {
-      final Reminder monthly = (
-        id: 'r3',
-        text: 'Ask how the oils go',
-        dueOn: DateTime(2026, 10, 4),
-        createdAt: DateTime.utc(2026, 9),
+      final monthly = _about(
+        'r3',
+        'Ask how the oils go',
+        DateTime(2026, 10, 4),
         repeat: (
           every: 1,
           unit: RepeatUnit.month,
@@ -269,11 +265,7 @@ void main() {
           scheduledOn: DateTime(2026, 10, 3),
         ),
       );
-      await _pump(
-        tester,
-        onStep(4, _today),
-        person: _sarah(reminders: [_late, monthly]),
-      );
+      await _pump(tester, onStep(4, _today), tasks: [_late, monthly]);
 
       final icon = tester.widget<Icon>(find.byIcon(Icons.repeat_rounded));
       expect(icon.semanticLabel, 'Every month on the 3rd');
@@ -281,23 +273,23 @@ void main() {
     });
 
     testWidgets('on the same day, the step first', (tester) async {
-      await _pump(tester, onStep(4, _later.dueOn), person: reminders);
+      await _pump(tester, onStep(4, _later.dueOn), tasks: tasks);
 
-      final later = tester.getTopLeft(find.text(_later.text)).dy;
+      final later = tester.getTopLeft(find.text(_later.title)).dy;
       final step = tester.getTopLeft(find.text('Ask how the samples went')).dy;
       expect(step, lessThan(later));
     });
 
     testWidgets('tick, edit and add', (tester) async {
-      final calls = await _pump(tester, onStep(4, _today), person: reminders);
+      final calls = await _pump(tester, onStep(4, _today), tasks: tasks);
 
-      await tester.tap(find.byTooltip('Mark "${_late.text}" done'));
-      await tester.tap(find.text(_later.text));
+      await tester.tap(find.byTooltip('Mark "${_late.title}" done'));
+      await tester.tap(find.text(_later.title));
       await tester.tap(find.text('Add a task'));
 
-      expect(calls.tickedReminders, [_late]);
-      expect(calls.editedReminders, [_later]);
-      expect(calls.addReminders, 1);
+      expect(calls.tickedTasks, [_late]);
+      expect(calls.editedTasks, [_later]);
+      expect(calls.addTasks, 1);
       expect(calls.ticks, isEmpty);
     });
 
@@ -308,8 +300,8 @@ void main() {
         Done(_samples),
         null,
       ]) {
-        await _pump(tester, progress, person: reminders);
-        expect(find.text(_late.text), findsOneWidget);
+        await _pump(tester, progress, tasks: tasks);
+        expect(find.text(_late.title), findsOneWidget);
         expect(find.text('Add a task'), findsOneWidget);
       }
       expect(find.text('No workflow'), findsOneWidget);
@@ -325,20 +317,20 @@ void main() {
     testWidgets('there while the workflows load, and when they failed', (
       tester,
     ) async {
-      await _pump(tester, null, person: reminders, waiting: true);
-      expect(find.text(_late.text), findsOneWidget);
+      await _pump(tester, null, tasks: tasks, waiting: true);
+      expect(find.text(_late.title), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       final calls = await _pump(
         tester,
         null,
-        person: reminders,
+        tasks: tasks,
         waiting: true,
         failed: true,
       );
       // The card resizes from the spinner to the message.
       await tester.pumpAndSettle();
-      expect(find.text(_late.text), findsOneWidget);
+      expect(find.text(_late.title), findsOneWidget);
       expect(find.text("Couldn't load the workflows"), findsOneWidget);
       expect(find.text('Nothing planned'), findsNothing);
       await tester.tap(find.text('Try again'));

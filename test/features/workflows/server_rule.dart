@@ -69,7 +69,6 @@ Person withServerFields(
         (workflow.next.isNotEmpty ||
             (person.stage == Stage.customer && person.loyaltySince == null)),
     lastContactOn: person.lastContactOn,
-    reminders: person.reminders,
     photoPath: person.photoPath,
     loyaltySince: person.loyaltySince,
     loyaltyDay: person.loyaltyDay,
@@ -119,7 +118,6 @@ Person withLastContact(Person person, DateTime? day) => Person(
   loyaltyDay: person.loyaltyDay,
   loyaltyCheckedFor: person.loyaltyCheckedFor,
   catchUpDismissedOn: person.catchUpDismissedOn,
-  reminders: person.reminders,
   updatedAt: person.updatedAt,
 );
 

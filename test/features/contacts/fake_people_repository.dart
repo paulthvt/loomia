@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -17,15 +16,10 @@ class FakePeopleRepository implements PeopleRepository {
   FakePeopleRepository([Iterable<Person> people = const []]) {
     for (final person in people) {
       store[person.id] = person;
-      if (person.reminders.isNotEmpty) reminders[person.id] = person.reminders;
     }
   }
 
   final Map<String, Person> store = {};
-
-  /// Open reminders by person id, as the embedded `reminder(...)` reads them.
-  /// Seeded from the people given.
-  final Map<String, List<Reminder>> reminders = {};
 
   /// One entry per call, e.g. `update(p1)`.
   final List<String> calls = <String>[];
@@ -53,7 +47,7 @@ class FakePeopleRepository implements PeopleRepository {
       person,
       workflows,
       plannedEventId: plannedEvents[person.id],
-    ).withReminders(reminders[person.id] ?? const []);
+    );
     final history = activities;
     if (history == null) return served;
     // As last_contact_on: the latest entry that is neither a stage change
@@ -494,121 +488,6 @@ class FakePeopleRepository implements PeopleRepository {
         ),
       );
 
-  @override
-  Future<Reminder> addReminder(
-    String personId,
-    String text,
-    DateTime dueOn, {
-    Repeat? repeat,
-  }) async {
-    await _record('addReminder($personId)');
-    final Reminder reminder = (
-      id: 'r-${_next++}',
-      text: text.trim(),
-      dueOn: dueOn,
-      createdAt: DateTime.utc(2026, 10, 8, 12, 0, _next),
-      repeat: repeat,
-    );
-    (reminders[personId] ??= []).add(reminder);
-    return reminder;
-  }
-
-  @override
-  Future<Reminder> updateReminder(
-    String id,
-    String text,
-    DateTime dueOn, {
-    Repeat? repeat,
-  }) async {
-    await _record('updateReminder($id)');
-    for (final list in reminders.values) {
-      final index = list.indexWhere((reminder) => reminder.id == id);
-      if (index < 0) continue;
-      final Reminder saved = (
-        id: id,
-        text: text.trim(),
-        dueOn: dueOn,
-        createdAt: list[index].createdAt,
-        repeat: repeat,
-      );
-      list[index] = saved;
-      return saved;
-    }
-    throw PeopleFailure.unknown;
-  }
-
-  @override
-  Future<void> deleteReminder(String id) async {
-    await _record('deleteReminder($id)');
-    for (final list in reminders.values) {
-      list.removeWhere((reminder) => reminder.id == id);
-    }
-  }
-
-  /// As `complete_reminder`: the entry, then the delete, or a repeating one
-  /// moved to its next day (#486); one already gone is refused.
-  @override
-  Future<void> completeReminder(String id, DateTime on) async {
-    await _record('completeReminder($id)');
-    final MapEntry(key: personId, value: list) = reminders.entries.firstWhere(
-      (entry) => entry.value.any((reminder) => reminder.id == id),
-      orElse: () => throw PeopleFailure.unknown,
-    );
-    final reminder = list.firstWhere((reminder) => reminder.id == id);
-    _moveOn(list, reminder, on);
-    final history = activities;
-    if (history == null) {
-      store[personId] = withLastContact(store[personId]!, on);
-    } else {
-      history.store.add(
-        Activity(
-          id: 'a-$id',
-          personId: personId,
-          kind: ActivityKind.reminder,
-          happenedOn: on,
-          text: reminder.text,
-          createdAt: DateTime.utc(2026, 10, 8, 12),
-        ),
-      );
-    }
-  }
-
-  /// As `skip_reminder` (#486): a repeating one to its next day, no entry.
-  @override
-  Future<void> skipReminder(String id, DateTime on) async {
-    await _record('skipReminder($id)');
-    final list = reminders.values.firstWhere(
-      (list) =>
-          list.any((reminder) => reminder.id == id && reminder.repeat != null),
-      orElse: () => throw PeopleFailure.unknown,
-    );
-    _moveOn(list, list.firstWhere((reminder) => reminder.id == id), on);
-  }
-
-  /// [reminder] out of [list], or on its next day when it repeats.
-  void _moveOn(List<Reminder> list, Reminder reminder, DateTime on) {
-    final repeat = reminder.repeat;
-    final next = repeat == null ? null : nextRepeatDay(repeat, on);
-    final index = list.indexOf(reminder);
-    if (repeat == null || next == null) {
-      list.removeAt(index);
-    } else {
-      list[index] = (
-        id: reminder.id,
-        text: reminder.text,
-        dueOn: next,
-        createdAt: reminder.createdAt,
-        repeat: (
-          every: repeat.every,
-          unit: repeat.unit,
-          from: repeat.from,
-          until: repeat.until,
-          scheduledOn: next,
-        ),
-      );
-    }
-  }
-
   /// [before] with the given fields replaced, stored and returned. Stage and
   /// status default to [before]'s; a status never survives outside prospects.
   Person _with(
@@ -710,52 +589,5 @@ class FakePeopleRepository implements PeopleRepository {
   ) async {
     await _record('undoLoyaltyCheck($personId)');
     return _undoTo(personId, updatedAt);
-  }
-
-  /// As `undo_reminder`: back with its id, its entry gone; a repeating one,
-  /// as `undo_repeating_reminder`, back on its day.
-  @override
-  Future<void> undoReminder(
-    String personId,
-    Reminder reminder,
-    DateTime on,
-    String updatedAt,
-  ) async {
-    await _record('undoReminder(${reminder.id})');
-    final open = reminders[personId] ??= [];
-    if ((store[personId]?.updatedAt ?? '') != updatedAt ||
-        (reminder.repeat == null &&
-            open.any((other) => other.id == reminder.id))) {
-      throw const UndoStale();
-    }
-    // A repeating one may still be there, on its next day.
-    open
-      ..removeWhere((other) => other.id == reminder.id)
-      ..add(reminder);
-    activities?.store.removeWhere((entry) => entry.id == 'a-${reminder.id}');
-  }
-}
-
-/// `repeat_next_on`, for the fakes: the first day of [repeat]'s schedule
-/// after both its scheduled day and [on]; null past its end.
-DateTime? nextRepeatDay(Repeat repeat, DateTime on) {
-  final after = repeat.scheduledOn.isAfter(on) ? repeat.scheduledOn : on;
-  final from = repeat.from;
-  DateTime clamped(int year, int month) {
-    final last = DateTime(year, month + 1, 0).day;
-    return DateTime(year, month, from.day < last ? from.day : last);
-  }
-
-  for (var k = 1; ; k++) {
-    final n = k * repeat.every;
-    final day = switch (repeat.unit) {
-      RepeatUnit.day => DateTime(from.year, from.month, from.day + n),
-      RepeatUnit.week => DateTime(from.year, from.month, from.day + 7 * n),
-      RepeatUnit.month => clamped(from.year, from.month + n),
-      RepeatUnit.year => clamped(from.year + n, from.month),
-    };
-    if (!day.isAfter(after)) continue;
-    final until = repeat.until;
-    return until != null && day.isAfter(until) ? null : day;
   }
 }

@@ -28,9 +28,12 @@ import 'package:loomia/features/contacts/presentation/change_workflow_sheet.dart
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
-import 'package:loomia/features/contacts/presentation/reminder_sheet.dart';
 import 'package:loomia/features/contacts/presentation/undo_tick.dart';
 import 'package:loomia/features/contacts/presentation/whats_next_sheet.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
+import 'package:loomia/features/tasks/presentation/task_sheet.dart';
+import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
+import 'package:loomia/features/tasks/presentation/toggle_task.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -39,7 +42,7 @@ import 'package:loomia/features/workflows/presentation/workflows_controller.dart
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// `NEXT STEP` on a contact: their reminders (#217), then what to do next in
+/// `NEXT STEP` on a contact: their tasks (#607, were reminders #217), then what to do next in
 /// their workflow, or what comes after it. Reads the workflows and saves
 /// through the book.
 class NextStepSection extends ConsumerStatefulWidget {
@@ -56,14 +59,14 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
   /// can't tick the next step too.
   bool _busy = false;
 
-  /// Reminders whose tick is in flight.
-  final Set<String> _busyReminders = {};
+  /// Tasks whose tick is in flight.
+  final Set<String> _busyTasks = {};
 
-  Future<void> _tickReminder(Reminder reminder) async {
-    if (!_busyReminders.add(reminder.id)) return;
+  Future<void> _tickTask(Task task) async {
+    if (!_busyTasks.add(task.id)) return;
     setState(() {});
-    await tickReminder(context, ref, widget.person, reminder);
-    if (mounted) setState(() => _busyReminders.remove(reminder.id));
+    await toggleTask(context, ref, task);
+    if (mounted) setState(() => _busyTasks.remove(task.id));
   }
 
   Future<void> _tickStep(OnStep step) async {
@@ -109,8 +112,13 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
     final owner = ref.watch(accountProvider)?.email;
     final events = ref.watch(eventsProvider(owner)).value ?? const [];
     final types = ref.watch(eventWorkflowsProvider(owner)).value;
+    final tasks = tasksAbout(
+      ref.watch(tasksProvider(owner)).value ?? const [],
+      person.id,
+    );
     return NextStepCard(
       person: person,
+      tasks: tasks,
       progress: waiting ? null : progressOf(person, workflow),
       waiting: waiting,
       onRetry: waiting && workflows.hasError
@@ -151,11 +159,12 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
       onFollowWith: () => unawaited(showChangeWorkflow(context, [person])),
       onBecameCustomer: () =>
           unawaited(showChangeStage(context, [person], Stage.customer)),
-      busyReminders: _busyReminders,
-      onTickReminder: (reminder) => unawaited(_tickReminder(reminder)),
-      onEditReminder: (reminder) =>
-          unawaited(showReminder(context, person, editing: reminder)),
-      onAddReminder: () => unawaited(showReminder(context, person)),
+      busyTasks: _busyTasks,
+      onTickTask: (task) => unawaited(_tickTask(task)),
+      onEditTask: (task) =>
+          unawaited(showTask(context, day: task.dueOn, editing: task)),
+      onAddTask: () =>
+          unawaited(showTask(context, day: today(), about: person)),
     );
   }
 }
@@ -181,10 +190,11 @@ class NextStepCard extends StatelessWidget {
     this.waiting = false,
     this.onRetry,
     this.offline = false,
-    this.busyReminders = const {},
-    this.onTickReminder,
-    this.onEditReminder,
-    this.onAddReminder,
+    this.tasks = const [],
+    this.busyTasks = const {},
+    this.onTickTask,
+    this.onEditTask,
+    this.onAddTask,
     super.key,
   });
 
@@ -228,13 +238,16 @@ class NextStepCard extends StatelessWidget {
   /// With [onRetry]: the workflows failed because the server is unreachable.
   final bool offline;
 
-  /// Reminders whose tick is in flight.
-  final Set<String> busyReminders;
+  /// Their open tasks (#607), soonest first, future ones included.
+  final List<Task> tasks;
+
+  /// Tasks whose tick is in flight.
+  final Set<String> busyTasks;
 
   /// Null: not offered (previews).
-  final ValueChanged<Reminder>? onTickReminder;
-  final ValueChanged<Reminder>? onEditReminder;
-  final VoidCallback? onAddReminder;
+  final ValueChanged<Task>? onTickTask;
+  final ValueChanged<Task>? onEditTask;
+  final VoidCallback? onAddTask;
 
   VoidCallback? _unlessBusy(VoidCallback action) => busy ? null : action;
 
@@ -256,33 +269,31 @@ class NextStepCard extends StatelessWidget {
       _ => l10n.nextStepTitle,
     };
     final retry = onRetry;
-    final reminders = person.reminders;
-    // Soonest first, the step among the reminders; on a tie, the step first.
-    // Reminders are sorted, so those before the step are a prefix.
+    // Soonest first, the step among the tasks; on a tie, the step first.
+    // Tasks are sorted, so those before the step are a prefix.
     final cut = switch (progress) {
-      final OnStep on when !waiting => reminders.indexWhere(
-        (reminder) => !reminder.dueOn.isBefore(on.due),
+      final OnStep on when !waiting => tasks.indexWhere(
+        (task) => !task.dueOn.isBefore(on.due),
       ),
       _ => -1,
     };
-    final before = cut == -1 ? reminders.length : cut;
+    final before = cut == -1 ? tasks.length : cut;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
           title: header,
-          actionLabel: onAddReminder == null ? null : l10n.reminderAdd,
+          actionLabel: onAddTask == null ? null : l10n.reminderAdd,
           actionIcon: Icons.add_rounded,
-          onAction: onAddReminder,
+          onAction: onAddTask,
         ),
         AnimatedRows(
           spacing: AppSpacing.ms,
           gap: RowGap.below,
           slideOut: true,
           children: [
-            for (final reminder in reminders.take(before))
-              _reminder(context, l10n, reminder),
+            for (final task in tasks.take(before)) _task(context, l10n, task),
           ],
         ),
         // A new state (the last step ticked: Done) slides in whole; a new
@@ -364,9 +375,9 @@ class NextStepCard extends StatelessWidget {
                       ],
                     ),
                     null => _Panel(
-                      // With reminders above, "nothing planned" would be
+                      // With tasks above, "nothing planned" would be
                       // wrong: only the workflow is missing.
-                      body: person.reminders.isEmpty
+                      body: tasks.isEmpty
                           ? l10n.nextStepNothingPlanned
                           : l10n.nextStepNoWorkflow,
                       actions: [followWith],
@@ -379,8 +390,7 @@ class NextStepCard extends StatelessWidget {
           gap: RowGap.above,
           slideOut: true,
           children: [
-            for (final reminder in reminders.skip(before))
-              _reminder(context, l10n, reminder),
+            for (final task in tasks.skip(before)) _task(context, l10n, task),
           ],
         ),
       ],
@@ -397,24 +407,21 @@ class NextStepCard extends StatelessWidget {
     },
   );
 
-  Widget _reminder(
-    BuildContext context,
-    AppLocalizations l10n,
-    Reminder reminder,
-  ) {
-    final tick = onTickReminder;
-    final edit = onEditReminder;
+  Widget _task(BuildContext context, AppLocalizations l10n, Task task) {
+    final tick = onTickTask;
+    final edit = onEditTask;
     return ActionItem(
-      key: ValueKey(reminder.id),
+      key: ValueKey(task.key),
       name: person.name,
       icon: Icons.schedule_rounded,
-      title: reminder.text,
-      tag: repeatBadge(context, reminder.repeat),
-      chip: _dueChip(l10n, reminder.dueOn),
-      onOpen: edit == null ? null : () => edit(reminder),
-      onResolve: tick == null ? null : () => tick(reminder),
-      resolved: busyReminders.contains(reminder.id),
-      resolveLabel: l10n.nextStepMarkDone(reminder.text),
+      title: task.title,
+      reason: task.note,
+      tag: repeatBadge(context, task.repeat),
+      chip: _dueChip(l10n, task.dueOn),
+      onOpen: edit == null ? null : () => edit(task),
+      onResolve: tick == null ? null : () => tick(task),
+      resolved: busyTasks.contains(task.id),
+      resolveLabel: l10n.nextStepMarkDone(task.title),
     );
   }
 

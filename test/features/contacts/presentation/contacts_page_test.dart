@@ -11,9 +11,11 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
+import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -22,12 +24,15 @@ import 'package:loomia/features/contacts/presentation/contact_list.dart';
 import 'package:loomia/features/contacts/presentation/contact_page.dart';
 import 'package:loomia/features/contacts/presentation/history_section.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
+import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_harness.dart';
 import '../../../core/photos/fake_photo_picker.dart';
 import '../../../core/photos/fake_photo_repository.dart';
 import '../../auth/fake_auth_repository.dart';
+import '../../tasks/fake_task_repository.dart';
 import '../../workflows/fake_workflow_repository.dart';
 import '../fake_activity_repository.dart';
 import '../fake_people_repository.dart';
@@ -93,6 +98,17 @@ Person _marieOn(num position, {DateTime? pausedAt}) => Person(
   pausedAt: pausedAt,
 );
 
+/// A task about Marie, due [inDays] from today.
+Task _aboutMarie(String id, String title, int inDays) => Task(
+  id: id,
+  title: title,
+  note: null,
+  dueOn: addDays(today(), inDays),
+  doneOn: null,
+  createdAt: DateTime.utc(2026),
+  personId: 'p1',
+);
+
 /// The custom actions on [finder]'s semantics node, a tap hint included.
 List<CustomSemanticsAction> _customActions(
   WidgetTester tester,
@@ -110,6 +126,7 @@ List<CustomSemanticsAction> _customActions(
 void main() {
   late FakePeopleRepository people;
   late FakeActivityRepository activities;
+  late FakeTaskRepository tasks;
   late FakePhotoRepository photos;
   late FakePhotoPicker picker;
   late ProviderContainer container;
@@ -118,6 +135,7 @@ void main() {
     photos = FakePhotoRepository();
     picker = FakePhotoPicker(jpegBytes);
     activities = FakeActivityRepository();
+    tasks = FakeTaskRepository();
     people = FakePeopleRepository([_marie, _lucas])..activities = activities;
   });
 
@@ -133,6 +151,7 @@ void main() {
       auth: auth,
       people: people,
       activities: activities,
+      tasks: tasks,
       workflows: workflows,
       photos: photos,
       picker: picker,
@@ -1061,57 +1080,72 @@ void main() {
     expect(activities.store, isEmpty);
   });
 
-  testWidgets('a ticked reminder draws its check, then slides out (#384)', (
+  testWidgets('Next step lists her tasks, a future one too (#607)', (
     tester,
   ) async {
     people.store['p1'] = _marieOn(1);
-    people.reminders['p1'] = [
-      (
-        id: 'r1',
-        text: 'Call back about the diffuser',
+    tasks.store
+      ..['r1'] = _aboutMarie('r1', 'Send her the price list', 5)
+      ..['r2'] = Task(
+        id: 'r2',
+        title: 'Ask Lucas about his order',
+        note: null,
         dueOn: today(),
+        doneOn: null,
         createdAt: DateTime.utc(2026),
-        repeat: null,
-      ),
-    ];
+        personId: 'p2',
+      );
+    await openMarie(tester);
+
+    final task = find.text('Send her the price list');
+    await tester.ensureVisible(task);
+    expect(task, findsOneWidget);
+    expect(find.text('Due in 5 days'), findsOneWidget);
+    expect(find.text('Ask Lucas about his order'), findsNothing);
+  });
+
+  testWidgets('a ticked task draws its check, then slides out (#384)', (
+    tester,
+  ) async {
+    people.store['p1'] = _marieOn(1);
+    tasks.store['r1'] = _aboutMarie('r1', 'Call back about the diffuser', 0);
     await openMarie(tester);
     final tick = find.byTooltip('Mark "Call back about the diffuser" done');
     await tester.ensureVisible(tick);
     await tester.pumpAndSettle();
-    final reminder = find.text('Call back about the diffuser').first;
-    final x = tester.getTopLeft(reminder).dx;
+    final task = find.text('Call back about the diffuser').first;
+    final x = tester.getTopLeft(task).dx;
 
-    people.gate = Completer<void>();
+    tasks.gate = Completer<void>();
     await tester.tap(tick);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    people.gate!.complete();
-    people.gate = null;
+    tasks.gate!.complete();
+    tasks.gate = null;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     // Still there, check drawing: nothing has moved yet.
-    expect(tester.getTopLeft(reminder).dx, x);
+    expect(tester.getTopLeft(task).dx, x);
 
     await tester.pump(AppMotion.medium + AppMotion.slow);
     await tester.pump(AppMotion.slow ~/ 2);
-    expect(tester.getTopLeft(reminder).dx, lessThan(x));
+    expect(tester.getTopLeft(task).dx, lessThan(x));
     await tester.pumpAndSettle();
-    // Left: only its history entry has the text.
-    expect(find.text('Call back about the diffuser'), findsOneWidget);
+    expect(tasks.calls, contains(startsWith('setDone(r1, ')));
+    expect(
+      find.descendant(
+        of: find.byType(NextStepCard),
+        matching: find.text('Call back about the diffuser'),
+      ),
+      findsNothing,
+    );
   });
 
-  testWidgets('a reminder ticked on a contact can be undone after leaving '
-      'it', (tester) async {
+  testWidgets('a task ticked on a contact can be undone after leaving it', (
+    tester,
+  ) async {
     people.store['p1'] = _marieOn(1);
-    people.reminders['p1'] = [
-      (
-        id: 'r1',
-        text: 'Call back about the diffuser',
-        dueOn: today(),
-        createdAt: DateTime.utc(2026),
-        repeat: null,
-      ),
-    ];
+    tasks.store['r1'] = _aboutMarie('r1', 'Call back about the diffuser', 0);
     await openMarie(tester);
     final tick = find.byTooltip('Mark "Call back about the diffuser" done');
     await tester.ensureVisible(tick);
@@ -1128,19 +1162,27 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
 
-    expect(people.calls, contains('undoReminder(r1)'));
+    expect(tasks.calls, contains('setDone(r1, null)'));
     await tester.tap(find.text('Marie Dupont'));
     await tester.pumpAndSettle();
     expect(find.text('Call back about the diffuser'), findsOneWidget);
   });
 
-  testWidgets('a reminder: added from Next step, then ticked into the '
-      'history', (tester) async {
+  testWidgets('Add a task: about her already, then ticked (#607)', (
+    tester,
+  ) async {
     people.store['p1'] = _marieOn(1);
     await openMarie(tester);
 
     await tester.tap(find.text('Add a task'));
     await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(LoomiaDialog),
+        matching: find.text('Marie Dupont'),
+      ),
+      findsOneWidget,
+    );
     await tester.enterText(
       find.descendant(
         of: find.widgetWithText(LabeledField, 'What'),
@@ -1151,9 +1193,15 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
+    expect(
+      tasks.calls,
+      contains(
+        'add(Call back about the diffuser, ${dayColumn(today())}, '
+        'person: p1)',
+      ),
+    );
     expect(find.text('Call back about the diffuser'), findsOneWidget);
-    expect(find.text('Due tomorrow'), findsOneWidget);
-    // The step is still there, below.
+    // The step is still there.
     expect(find.text('Send a first message'), findsOneWidget);
 
     final tick = find.byTooltip('Mark "Call back about the diffuser" done');
@@ -1162,11 +1210,7 @@ void main() {
     await tester.tap(tick);
     await tester.pumpAndSettle();
 
-    expect(people.calls, contains(startsWith('completeReminder(')));
-    expect(
-      activities.store.where((entry) => entry.kind == ActivityKind.reminder),
-      hasLength(1),
-    );
+    expect(tasks.calls, contains(startsWith('setDone(')));
     expect(find.text('Send a first message'), findsOneWidget);
   });
 
