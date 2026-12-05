@@ -1378,6 +1378,14 @@
     "description": "On a task someone you're connected with sent you, e.g. your mentor after a mentoring call. name is their first name.",
     "placeholders": {"name": {"type": "String"}}
   },
+  "taskAbout": "About",
+  "@taskAbout": {"description": "Field of the task sheet (#607): the contact the task is about, or no one. Its tick then goes in their history. French: 'Pour qui'."},
+  "taskAboutNobody": "No one",
+  "@taskAboutNobody": {"description": "In the About field of the task sheet when the task is about no one; tapping it picks a contact. French: 'Personne'."},
+  "taskAboutClear": "Remove the person",
+  "@taskAboutClear": {"description": "Tooltip of the button clearing the About field of the task sheet. French: 'Retirer la personne'."},
+  "taskAboutPickTitle": "Who is it about?",
+  "@taskAboutPickTitle": {"description": "Title of the contact picker opened from the task sheet's About field: pick one contact. French: 'Pour qui ?'."},
   "taskTitle": "What",
   "@taskTitle": {
     "description": "Label of the task title field: what the user needs to do."

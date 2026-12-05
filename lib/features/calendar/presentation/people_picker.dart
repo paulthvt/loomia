@@ -28,10 +28,27 @@ Future<Set<String>?> pickPeople(
   ),
 );
 
+/// One person from [people] (#607): who an action is about. Resolves to
+/// them, or null when dismissed.
+Future<Person?> pickPerson(
+  BuildContext context, {
+  required List<Person> people,
+}) async {
+  final picked = await LoomiaDialog.show<Set<String>>(
+    context,
+    (_) => _PeoplePicker(people: people, single: true),
+  );
+  final id = picked?.singleOrNull;
+  return id == null ? null : people.where((p) => p.id == id).firstOrNull;
+}
+
 class _PeoplePicker extends StatefulWidget {
-  const _PeoplePicker({required this.people});
+  const _PeoplePicker({required this.people, this.single = false});
 
   final List<Person> people;
+
+  /// One tap picks and closes.
+  final bool single;
 
   @override
   State<_PeoplePicker> createState() => _PeoplePickerState();
@@ -44,9 +61,15 @@ class _PeoplePickerState extends State<_PeoplePicker> {
   /// Null is everyone.
   Stage? _stage;
 
-  void _toggle(String id) => setState(() {
-    if (!_picked.remove(id)) _picked.add(id);
-  });
+  void _toggle(String id) {
+    if (widget.single) {
+      Navigator.pop(context, {id});
+      return;
+    }
+    setState(() {
+      if (!_picked.remove(id)) _picked.add(id);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,18 +86,19 @@ class _PeoplePickerState extends State<_PeoplePicker> {
     ];
 
     return LoomiaDialog(
-      title: l10n.peoplePickerTitle,
+      title: widget.single ? l10n.taskAboutPickTitle : l10n.peoplePickerTitle,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
         ),
-        FilledButton(
-          onPressed: _picked.isEmpty
-              ? null
-              : () => Navigator.pop(context, {..._picked}),
-          child: Text(l10n.peoplePickerAdd(_picked.length)),
-        ),
+        if (!widget.single)
+          FilledButton(
+            onPressed: _picked.isEmpty
+                ? null
+                : () => Navigator.pop(context, {..._picked}),
+            child: Text(l10n.peoplePickerAdd(_picked.length)),
+          ),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -108,7 +132,7 @@ class _PeoplePickerState extends State<_PeoplePicker> {
                 name: person.name,
                 photoPath: person.photoPath,
                 subtitle: stageLabel(l10n, person.stage),
-                checked: _picked.contains(person.id),
+                checked: widget.single ? null : _picked.contains(person.id),
                 onTap: () => _toggle(person.id),
               ),
         ],
