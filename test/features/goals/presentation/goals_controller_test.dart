@@ -96,7 +96,7 @@ void main() {
       forecastValue: 3,
     );
     final c = container(goals);
-    final key = (email: null, day: DateTime(2026, 10, 1));
+    final key = (email: 'p@example.com', day: DateTime(2026, 10, 1));
     c.listen(closingProvider(key), (_, _) {});
 
     final closing = (await c.read(closingProvider(key).future))!;
@@ -113,9 +113,21 @@ void main() {
 
   test('closing outside the window is null', () async {
     final c = container(FakeGoalsRepository());
-    final key = (email: null, day: DateTime(2026, 9, 15));
+    final key = (email: 'p@example.com', day: DateTime(2026, 9, 15));
     c.listen(closingProvider(key), (_, _) {});
 
     expect(await c.read(closingProvider(key).future), isNull);
+  });
+
+  test('closing signed out is null, nothing read (#621)', () async {
+    final goals = FakeGoalsRepository(
+      plans: [MonthPlan(month: DateTime(2026, 9), ownVolumeTarget: 2800)],
+    );
+    final c = container(goals);
+    final key = (email: null, day: DateTime(2026, 10, 1));
+    c.listen(closingProvider(key), (_, _) {});
+
+    expect(await c.read(closingProvider(key).future), isNull);
+    expect(goals.calls, isEmpty);
   });
 }

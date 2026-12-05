@@ -93,10 +93,11 @@ typedef Closing = ({
   List<MonthPlan> plans,
 });
 
-/// Keyed by the account and the day, so a test can pin the date.
+/// Keyed by the account and the day, so a test can pin the date. Null
+/// without an account, like [goalsProvider] (#621).
 final closingProvider = FutureProvider.autoDispose
     .family<Closing?, ({String? email, DateTime day})>(
-      (ref, key) => _loadClosing(ref, key.day),
+      (ref, key) async => key.email == null ? null : _loadClosing(ref, key.day),
       retry: (error, _) => null,
     );
 
