@@ -208,11 +208,11 @@
   "activityKindOrder": "Commande",
   "activityKindMeeting": "Rencontre",
   "activityKindStep": "Étape",
-  "activityKindReminder": "Rappel",
+  "activityKindReminder": "Action",
   "activityKindEvent": "Événement",
-  "logRemindMe": "Me le rappeler",
-  "logRemindOn": "Rappel le",
-  "logReminder": "Rappel",
+  "logRemindMe": "Ajouter une action",
+  "logRemindOn": "Action le",
+  "logReminder": "Action",
   "logRemindCallBack": "Rappeler {name}",
   "logRemindFollowUp": "Relancer {name}",
   "logWhen": "Quand",
@@ -249,8 +249,8 @@
   "historyOrderMeta": "{day} · {note}",
   "historyDeleteTitle": "Supprimer cette entrée ?",
   "historyDeleteConfirm": "Supprimer",
-  "reminderNewTitle": "Me le rappeler",
-  "reminderEditTitle": "Modifier le rappel",
+  "reminderNewTitle": "Nouvelle action",
+  "reminderEditTitle": "Modifier l’action",
   "reminderWhat": "Quoi",
   "reminderWhatRequired": "Indique ce qu’il faut faire.",
   "reminderTomorrow": "Demain",
@@ -287,7 +287,7 @@
   "nextStepFollowWith": "Enchaîner avec…",
   "nextStepPausedSince": "En pause depuis le {day}",
   "nextStepNoWorkflow": "Aucun parcours",
-  "reminderAdd": "Ajouter un rappel",
+  "reminderAdd": "Ajouter une action",
   "nextStepNothingPlanned": "Rien de prévu",
   "workflowTimelineStep": "{name} · Étape {index} sur {total}",
   "workflowTimelineDone": "{name} · Terminé",
@@ -766,11 +766,11 @@
   "@todaySectionPeople": {
     "description": "Section heading above the people worth a message today."
   },
-  "todaySectionTasks": "Tâches",
+  "todaySectionTasks": "Pour moi",
   "@todaySectionTasks": {
     "description": "Section heading above the tasks due today."
   },
-  "todayHeadlineTasks": "{count, plural, =1{Une tâche aujourd’hui} other{{count} tâches aujourd’hui}}",
+  "todayHeadlineTasks": "{count, plural, =1{Une action aujourd’hui} other{{count} actions aujourd’hui}}",
   "@todayHeadlineTasks": {
     "description": "The Today hero sentence when there are only tasks, no people due.",
     "placeholders": {
@@ -779,7 +779,7 @@
       }
     }
   },
-  "todayHeadlineBoth": "{people, plural, =1{Une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "todayHeadlineBoth": "{people, plural, =1{Une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une action} other{{tasks} actions}} aujourd’hui",
   "@todayHeadlineBoth": {
     "description": "The Today hero sentence when there are both people and tasks due.",
     "placeholders": {
@@ -791,15 +791,15 @@
       }
     }
   },
-  "todayTasksLoadFailed": "Impossible de charger tes tâches.",
+  "todayTasksLoadFailed": "Impossible de charger tes actions.",
   "@todayTasksLoadFailed": {
     "description": "Heading in place of the Tasks section's rows on Today when the tasks could not be loaded; the rest of Today stays. Above loadFailedBody and a Try again button."
   },
-  "taskNewTitle": "Nouvelle tâche",
+  "taskNewTitle": "Nouvelle action",
   "@taskNewTitle": {
     "description": "Title of the sheet where the user creates a task."
   },
-  "taskEditTitle": "Modifier la tâche",
+  "taskEditTitle": "Modifier l’action",
   "@taskEditTitle": {
     "description": "Title of the sheet where the user edits an existing task."
   },
@@ -815,11 +815,11 @@
   "@taskNote": {
     "description": "Label of the task note field: additional details about the task."
   },
-  "taskDeleteConfirm": "Supprimer cette tâche ?",
+  "taskDeleteConfirm": "Supprimer cette action ?",
   "@taskDeleteConfirm": {
     "description": "Confirmation prompt when deleting a task."
   },
-  "calendarDaySemanticsTasks": "{day}, {events, plural, =0{aucun événement} =1{un événement} other{{events} événements}}, {tasks, plural, =1{une tâche} other{{tasks} tâches}}",
+  "calendarDaySemanticsTasks": "{day}, {events, plural, =0{aucun événement} =1{un événement} other{{events} événements}}, {tasks, plural, =1{une action} other{{tasks} actions}}",
   "@calendarDaySemanticsTasks": {
     "description": "What a screen reader says for a day in the Calendar's month grid or week strip that has open tasks: the date, how many events, then how many open tasks.",
     "placeholders": {
@@ -839,27 +839,27 @@
   "@calendarAddEvent": {
     "description": "Item of the menu that the Calendar's add button and a day's Add open: adds an event (a workshop, a training) on the selected day."
   },
-  "calendarAddTask": "Tâche",
+  "calendarAddTask": "Action",
   "@calendarAddTask": {
     "description": "Item of the menu that the Calendar's add button and a day's Add open: adds a task (something to do, with a due day) on the selected day."
   },
-  "taskScopeChangeTitle": "Modifier une tâche récurrente",
+  "taskScopeChangeTitle": "Modifier une action récurrente",
   "@taskScopeChangeTitle": {
     "description": "Title of the dialog asked before saving a repeating task whose day changed: does the new day move only this task (postpone) or the schedule too."
   },
-  "taskScopeDeleteTitle": "Supprimer une tâche récurrente",
+  "taskScopeDeleteTitle": "Supprimer une action récurrente",
   "@taskScopeDeleteTitle": {
     "description": "Title of the dialog asked before deleting a repeating task. Its Delete button confirms, with no second dialog."
   },
-  "taskScopeThis": "Cette tâche",
+  "taskScopeThis": "Cette action",
   "@taskScopeThis": {
     "description": "Choice in the taskScopeChangeTitle / taskScopeDeleteTitle dialogs: only this task changes; the next one still comes on its usual day. Selected by default."
   },
-  "taskScopeFollowing": "Cette tâche et les suivantes",
+  "taskScopeFollowing": "Cette action et les suivantes",
   "@taskScopeFollowing": {
     "description": "Choice in the taskScopeChangeTitle / taskScopeDeleteTitle dialogs: the schedule moves to the new day, or (delete) the task stops repeating."
   },
-  "taskScopeRuleChanged": "La nouvelle récurrence s’applique à cette tâche et aux suivantes.",
+  "taskScopeRuleChanged": "La nouvelle récurrence s’applique à cette action et aux suivantes.",
   "@taskScopeRuleChanged": {
     "description": "Note under the choices of taskScopeChangeTitle when the repeat changed too: taskScopeThis is then disabled."
   },
@@ -1041,7 +1041,7 @@
   "@taskPostponeHour": {
     "description": "Button: moves the task's time to an hour from now, saves and closes. Its push comes again then."
   },
-  "pushSummaryTasks": "{count, plural, =1{Une tâche aujourd’hui} other{{count} tâches aujourd’hui}}",
+  "pushSummaryTasks": "{count, plural, =1{Une action aujourd’hui} other{{count} actions aujourd’hui}}",
   "@pushSummaryTasks": {
     "description": "The daily summary push when only tasks are due (#377), as todayHeadlineTasks. count is never 0. The phone renders it (tool/push_strings.dart).",
     "placeholders": {
@@ -1050,11 +1050,11 @@
       }
     }
   },
-  "pushSummaryBothOneOne": "Une personne et une tâche aujourd’hui",
+  "pushSummaryBothOneOne": "Une personne et une action aujourd’hui",
   "@pushSummaryBothOneOne": {
     "description": "The daily summary push with 1 person and 1 task due, as todayHeadlineBoth. One key per plural form, as the phone's strings hold one plural per key."
   },
-  "pushSummaryBothOneOther": "Une personne et {tasks} tâches aujourd’hui",
+  "pushSummaryBothOneOther": "Une personne et {tasks} actions aujourd’hui",
   "@pushSummaryBothOneOther": {
     "description": "The daily summary push with 1 person and several tasks due, as todayHeadlineBoth.",
     "placeholders": {
@@ -1064,7 +1064,7 @@
       }
     }
   },
-  "pushSummaryBothOtherOne": "{people} personnes et une tâche aujourd’hui",
+  "pushSummaryBothOtherOne": "{people} personnes et une action aujourd’hui",
   "@pushSummaryBothOtherOne": {
     "description": "The daily summary push with several people and 1 task due, as todayHeadlineBoth.",
     "placeholders": {
@@ -1074,7 +1074,7 @@
       }
     }
   },
-  "pushSummaryBothOtherOther": "{people} personnes et {tasks} tâches aujourd’hui",
+  "pushSummaryBothOtherOther": "{people} personnes et {tasks} actions aujourd’hui",
   "@pushSummaryBothOtherOther": {
     "description": "The daily summary push with several people and several tasks due, as todayHeadlineBoth.",
     "placeholders": {
@@ -1104,7 +1104,7 @@
       }
     }
   },
-  "calendarDaySemanticsTasksPeople": "{day}, {events, plural, =0{aucun événement} =1{un événement} other{{events} événements}}, {tasks, plural, =1{une tâche} other{{tasks} tâches}}, {people, plural, =1{une personne} other{{people} personnes}}",
+  "calendarDaySemanticsTasksPeople": "{day}, {events, plural, =0{aucun événement} =1{un événement} other{{events} événements}}, {tasks, plural, =1{une action} other{{tasks} actions}}, {people, plural, =1{une personne} other{{people} personnes}}",
   "@calendarDaySemanticsTasksPeople": {
     "description": "What a screen reader says for a day in the Calendar that has open tasks and people to follow up: the date, how many events, how many open tasks, then how many people.",
     "placeholders": {
@@ -1166,7 +1166,7 @@
   "@taskAlertOff": {
     "description": "Tooltip and screen reader label of the bell beside a task's time, while it is off (#389): tapping it turns on a push at that time."
   },
-  "taskAlertsOff": "Les notifications de tâches sont désactivées.",
+  "taskAlertsOff": "Les notifications d’actions sont désactivées.",
   "@taskAlertsOff": {
     "description": "Under a task's time when the Tasks switch in Settings, Notifications is off: no task pushes, whatever the bell. Followed by taskAlertsTurnOn."
   },
@@ -1174,11 +1174,11 @@
   "@taskAlertsTurnOn": {
     "description": "Link after taskAlertsOff: opens Settings, Notifications, where the Tasks switch is."
   },
-  "notificationsTasks": "Tâches",
+  "notificationsTasks": "Actions",
   "@notificationsTasks": {
     "description": "Switch label in Settings > Notifications: the pushes at the time set on a task. On by default. Also shown as the Notifications row's subtitle in Settings when only these pushes are on."
   },
-  "notificationsTasksBody": "À l’heure définie pour une tâche, quand sa cloche est activée.",
+  "notificationsTasksBody": "À l’heure définie pour une action, quand sa cloche est activée.",
   "@notificationsTasksBody": {
     "description": "Line under the Tasks switch, saying when a task push comes. The bell is the button beside a task's time that turns its push on or off."
   },
@@ -1186,7 +1186,7 @@
   "@taskEdit": {
     "description": "Tooltip and screen reader label of the pencil button on a task's page (#390): opens the task's form."
   },
-  "taskDelete": "Supprimer la tâche",
+  "taskDelete": "Supprimer l’action",
   "@taskDelete": {
     "description": "Tooltip and screen reader label of the bin button on a task's page (#390): asks, then deletes the task."
   },
@@ -1198,7 +1198,7 @@
   "@taskAlertIsOff": {
     "description": "Screen reader label of the crossed-out bell after a task's time on its page (#390): no push at that time."
   },
-  "taskNotFound": "Cette tâche n’est plus dans ta liste.",
+  "taskNotFound": "Cette action n’est plus dans ta liste.",
   "@taskNotFound": {
     "description": "Title shown when a task's page points to one that no longer exists (deleted, maybe on another device). Followed by eventNotFoundBody."
   },
@@ -1711,7 +1711,7 @@
       }
     }
   },
-  "calendarOpenTasks": "{count, plural, =1{1 tâche} other{{count} tâches}}",
+  "calendarOpenTasks": "{count, plural, =1{1 action} other{{count} actions}}",
   "@calendarOpenTasks": {
     "description": "The phone and tablet Calendar's 3 days and week grids, in the strip under a day's heading: how many open tasks are due that day. Tapping it opens the day. In a narrow column only the number shows.",
     "placeholders": {
@@ -1904,27 +1904,27 @@
   "@reminderToday": {
     "description": "First choice of the day a reminder is due (#486): today. Followed by reminderTomorrow."
   },
-  "reminderScopeChangeTitle": "Modifier un rappel récurrent",
+  "reminderScopeChangeTitle": "Modifier une action récurrente",
   "@reminderScopeChangeTitle": {
     "description": "Title of the dialog asked before saving a repeating reminder whose day changed: does the new day move only this reminder (postpone) or the schedule too."
   },
-  "reminderScopeDeleteTitle": "Supprimer un rappel récurrent",
+  "reminderScopeDeleteTitle": "Supprimer une action récurrente",
   "@reminderScopeDeleteTitle": {
     "description": "Title of the dialog asked before deleting a repeating reminder. Its Delete button confirms, with no second dialog."
   },
-  "reminderScopeThis": "Ce rappel",
+  "reminderScopeThis": "Cette action",
   "@reminderScopeThis": {
     "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: only this reminder changes (or, deleting, it is skipped); the next one still comes on its usual day. Selected by default."
   },
-  "reminderScopeFollowing": "Ce rappel et les suivants",
+  "reminderScopeFollowing": "Cette action et les suivantes",
   "@reminderScopeFollowing": {
     "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: the schedule moves to the new day, or (delete) the reminder goes and stops repeating."
   },
-  "reminderScopeRuleChanged": "Une nouvelle récurrence s’applique à ce rappel et aux suivants.",
+  "reminderScopeRuleChanged": "La nouvelle récurrence s’applique à cette action et aux suivantes.",
   "@reminderScopeRuleChanged": {
     "description": "Note under the choices of reminderScopeChangeTitle when the repeat changed too: reminderScopeThis is then disabled."
   },
-  "todayAllDoneBody": "Bravo, {firstName} — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
+  "todayAllDoneBody": "Bravo, {firstName} — tu as fait le tour de tout le monde et de chaque action. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
   "@todayAllDoneBody": {
     "description": "Shows under the all-done title on the Today hero card once everything on today's list was ticked. Warm, never counts or compares: no streak, score or rank.",
     "placeholders": {
@@ -1933,11 +1933,11 @@
       }
     }
   },
-  "todayAllDoneBodyUnnamed": "Bravo — tu as fait le tour de tout le monde et de chaque tâche. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
+  "todayAllDoneBodyUnnamed": "Bravo — tu as fait le tour de tout le monde et de chaque action. Dès qu’il y aura quelqu’un à relancer, tu le verras ici.",
   "@todayAllDoneBodyUnnamed": {
     "description": "todayAllDoneBody for an account without a first name: shows under the all-done title on the Today hero card. Warm, never counts or compares: no streak, score or rank."
   },
-  "createTask": "Nouvelle tâche",
+  "createTask": "Nouvelle action",
   "@createTask": {
     "description": "Label of the + button (floating bar on phones, sidebar on desktop) on the Today tab: adds a task for today."
   },
@@ -2014,7 +2014,7 @@
       }
     }
   },
-  "todayHeadlineRemindersTasks": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}} et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "todayHeadlineRemindersTasks": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}} et {tasks, plural, =1{une action} other{{tasks} actions}} aujourd’hui",
   "@todayHeadlineRemindersTasks": {
     "description": "The Today hero sentence when event checklist steps and tasks are due, no people. See todayHeadlineRemindersPeople.",
     "placeholders": {
@@ -2026,7 +2026,7 @@
       }
     }
   },
-  "todayHeadlineAll": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}}, {people, plural, =1{une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une tâche} other{{tasks} tâches}} aujourd’hui",
+  "todayHeadlineAll": "{reminders, plural, =1{Un rappel d’événement} other{{reminders} rappels d’événement}}, {people, plural, =1{une personne} other{{people} personnes}} à relancer et {tasks, plural, =1{une action} other{{tasks} actions}} aujourd’hui",
   "@todayHeadlineAll": {
     "description": "The Today hero sentence when event checklist steps, people and tasks are all due, e.g. '3 event reminders, 3 people to follow up and 2 tasks today'. See todayHeadlineRemindersPeople.",
     "placeholders": {
@@ -2114,7 +2114,7 @@
   "@sharingConnectedShort": {
     "description": "Subtitle of the Sharing row in Settings when connected with someone whose account has no first name."
   },
-  "sharingStopConnectionBody": "Cette personne ne verra plus ce que tu partages et ne pourra plus t’envoyer de tâches.",
+  "sharingStopConnectionBody": "Cette personne ne verra plus ce que tu partages et ne pourra plus t’envoyer d’actions.",
   "@sharingStopConnectionBody": {
     "description": "Body of the dialog confirming Stop sharing: the connection ends, goals stop showing and tasks can no longer be sent."
   },
@@ -2131,7 +2131,7 @@
   "@shareItemGoals": {
     "description": "Switch on accepting an invite and on the Sharing page: share the month's volume targets and level with the person who invited them. The activity targets and progress switches below need it."
   },
-  "shareItemTasks": "Recevoir les tâches de {name}",
+  "shareItemTasks": "Recevoir les actions de {name}",
   "@shareItemTasks": {
     "description": "Switch on accepting an invite and on the Sharing page: when on, {name} (who invited them, e.g. their mentor) can add tasks to their Loomia, e.g. after a mentoring call.",
     "placeholders": {
@@ -2140,7 +2140,7 @@
       }
     }
   },
-  "shareItemTasksNoName": "Recevoir les tâches que cette personne t’envoie",
+  "shareItemTasksNoName": "Recevoir les actions que cette personne t’envoie",
   "@shareItemTasksNoName": {
     "description": "shareItemTasks when the inviter's account has no first name."
   },
@@ -2157,7 +2157,7 @@
       }
     }
   },
-  "contactStopConnectionBody": "Tu ne verras plus ce qu’elle partage et tu ne pourras plus lui envoyer de tâches. Tes propres notes restent. Pour te remettre en lien avec elle, envoie une nouvelle invitation.",
+  "contactStopConnectionBody": "Tu ne verras plus ce qu’elle partage et tu ne pourras plus lui envoyer d’actions. Tes propres notes restent. Pour te remettre en lien avec elle, envoie une nouvelle invitation.",
   "@contactStopConnectionBody": {
     "description": "Body of that dialog: what ends (seeing what they share, sending them tasks), what stays."
   },
@@ -2187,7 +2187,7 @@
       }
     }
   },
-  "followUpForHint": "{name} le retrouvera dans ses tâches, ce jour-là.",
+  "followUpForHint": "{name} le retrouvera dans ses actions, ce jour-là.",
   "@followUpForHint": {
     "description": "Under the day on the follow-up sheet when it is for the teammate. name is their first name.",
     "placeholders": {
@@ -2205,7 +2205,7 @@
       }
     }
   },
-  "followUpSent": "Ajouté aux tâches de {name}",
+  "followUpSent": "Ajouté aux actions de {name}",
   "@followUpSent": {
     "description": "Snackbar once a follow-up was added to the connected teammate's tasks. Nothing more is known after that. name is their first name.",
     "placeholders": {
@@ -2214,7 +2214,7 @@
       }
     }
   },
-  "followUpSendFailed": "Impossible de l’ajouter aux tâches de {name}. Réessaie plus tard.",
+  "followUpSendFailed": "Impossible de l’ajouter aux actions de {name}. Réessaie plus tard.",
   "@followUpSendFailed": {
     "description": "Error on the follow-up sheet when sending to the teammate was refused. Deliberately neutral: it must not hint at why (e.g. that they turned tasks off). name is their first name.",
     "placeholders": {
@@ -2243,8 +2243,20 @@
   "@eventToDo": {
     "description": "Heading of the last block of an event's report (#599, was Follow-ups): tasks agreed during the meeting, to be done after it, each a task on its day, for the user or the connected attendee. Not the Checklist (steps from the event type). French: 'À faire' (the main tester's word), not 'Suivis' nor 'Tâches'."
   },
-  "eventAddToDo": "Ajouter une tâche",
+  "eventAddToDo": "Ajouter une action",
   "@eventAddToDo": {
     "description": "Button under an event's To do block: creates a task linked to this event (for the user, or sent to the connected attendee). French: 'Ajouter'."
+  },
+  "actionFromEvent": "{event} · {day}",
+  "@actionFromEvent": {
+    "description": "Quiet line under a task written from an event's report (#607), on Today, the Calendar and the task's page (where tapping it opens the event): the event it came from, by its title and day (e.g. 'Mentoring Cécile · November 10'); day as the history writes it.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
   }
 }
