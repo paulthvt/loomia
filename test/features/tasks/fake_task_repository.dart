@@ -39,10 +39,11 @@ class FakeTaskRepository implements TaskRepository {
   }
 
   @override
-  Future<Task> add(TaskDraft draft, {String? eventId}) async {
+  Future<Task> add(TaskDraft draft, {String? eventId, String? personId}) async {
     await _record(
       'add(${draft.title}, ${_day(draft.dueOn)}'
-      '${eventId == null ? '' : ', event: $eventId'})',
+      '${eventId == null ? '' : ', event: $eventId'}'
+      '${personId == null ? '' : ', person: $personId'})',
     );
     final task = Task(
       id: 'new-${_next++}',
@@ -55,12 +56,17 @@ class FakeTaskRepository implements TaskRepository {
       dueTime: draft.dueTime,
       alert: draft.alert,
       eventId: eventId,
+      personId: personId,
     );
     return store[task.id] = task;
   }
 
   @override
-  Future<Task> update(String id, TaskDraft draft) async {
+  Future<Task> update(
+    String id,
+    TaskDraft draft, {
+    required String? personId,
+  }) async {
     await _record('update($id, ${draft.title}, ${_day(draft.dueOn)})');
     final old = store[id]!;
     final updated = Task(
@@ -75,6 +81,7 @@ class FakeTaskRepository implements TaskRepository {
       alert: draft.alert,
       eventId: old.eventId,
       fromName: old.fromName,
+      personId: personId,
     );
     return store[id] = updated;
   }
@@ -96,6 +103,7 @@ class FakeTaskRepository implements TaskRepository {
       alert: task.alert,
       eventId: task.eventId,
       fromName: task.fromName,
+      personId: task.personId,
     );
     return store[id] = updated;
   }
@@ -179,6 +187,7 @@ class FakeTaskRepository implements TaskRepository {
     alert: task.alert,
     eventId: task.eventId,
     fromName: task.fromName,
+    personId: task.personId,
   );
 
   @override

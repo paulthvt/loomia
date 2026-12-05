@@ -16,6 +16,7 @@ class Task {
     this.alert = true,
     this.eventId,
     this.fromName,
+    this.personId,
   });
 
   final String id;
@@ -49,6 +50,10 @@ class Task {
   /// Who sent it (#574): the first name of the person they are connected
   /// with, as it was then; null for one's own task.
   final String? fromName;
+
+  /// The contact it is about (#607, was a reminder): its tick goes in their
+  /// history, and it shows under them. Null: about no one.
+  final String? personId;
 
   bool get done => doneOn != null;
 
@@ -126,6 +131,12 @@ bool alertNear(Task task, DateTime now) {
   );
   return now.isAfter(at.subtract(const Duration(minutes: 15)));
 }
+
+/// The open tasks about [personId], soonest first: by day, then time, then
+/// creation.
+List<Task> tasksAbout(List<Task> tasks, String personId) =>
+    tasks.where((t) => t.personId == personId && !t.done).toList()
+      ..sort(_byDayThenTime);
 
 /// The follow-ups of event [eventId]: open first, then by `dueOn`, then
 /// `createdAt`.

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
+import 'package:loomia/features/contacts/presentation/history_controller.dart';
+import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/undo_tick.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
@@ -25,6 +27,13 @@ Future<void> toggleTask(
     await ref
         .read(tasksProvider(owner).notifier)
         .setDone(task, task.done ? null : today());
+    // About someone (#607): the tick is in their history and moves their
+    // last contact.
+    if (task.personId case final person?) {
+      ref
+        ..invalidate(historyProvider(person))
+        ..invalidate(peopleProvider(owner));
+    }
     if (!context.mounted || task.done || !withUndo) return;
     offerUndo(
       context,

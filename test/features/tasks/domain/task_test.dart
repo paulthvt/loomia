@@ -465,4 +465,41 @@ void main() {
       expect(followUpsOf(tasks, 'e1').map((t) => t.id), ['open', 'done']);
     });
   });
+
+  group('about a contact (#607)', () {
+    test('row parsing reads who it is about', () {
+      final task = taskFromRow({
+        'id': '1',
+        'title': 'Call back',
+        'note': null,
+        'due_on': '2026-12-05',
+        'done_on': null,
+        'created_at': '2026-11-30T10:30:00Z',
+        'person_id': 'p1',
+      });
+      expect(task.personId, 'p1');
+    });
+
+    Task about(String id, String? personId, {int day = 5, DateTime? doneOn}) =>
+        Task(
+          id: id,
+          title: id,
+          note: null,
+          dueOn: DateTime(2026, 12, day),
+          doneOn: doneOn,
+          createdAt: DateTime(2026, 11, 30),
+          personId: personId,
+        );
+
+    test('tasksAbout: hers, open, soonest first', () {
+      final tasks = [
+        about('later', 'p1', day: 9),
+        about('other', 'p2'),
+        about('done', 'p1', doneOn: DateTime(2026, 12, 4)),
+        about('soon', 'p1', day: 2),
+        about('nobody', null),
+      ];
+      expect(tasksAbout(tasks, 'p1').map((t) => t.id), ['soon', 'later']);
+    });
+  });
 }

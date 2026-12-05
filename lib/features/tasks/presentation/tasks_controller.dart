@@ -26,17 +26,27 @@ class TasksController extends AsyncNotifier<List<Task>> {
 
   /// Saves a new task; the list shows it without a reload. Throws
   /// `PeopleFailure`, and then the list stays as it was.
-  Future<Task> add(TaskDraft draft, {String? eventId}) async {
+  Future<Task> add(TaskDraft draft, {String? eventId, String? personId}) async {
     final task = await ref
         .read(taskRepositoryProvider)
-        .add(draft, eventId: eventId);
+        .add(draft, eventId: eventId, personId: personId);
     _put(task);
     return task;
   }
 
   /// Saves [id] as [draft]. Throws `PeopleFailure`.
-  Future<Task> save(String id, TaskDraft draft) async {
-    final task = await ref.read(taskRepositoryProvider).update(id, draft);
+  ///
+  /// [about] changes who it is about (`(personId: null)`: no one); without
+  /// it, the task keeps its person.
+  Future<Task> save(
+    String id,
+    TaskDraft draft, {
+    ({String? personId})? about,
+  }) async {
+    final kept = state.value?.where((t) => t.id == id).firstOrNull?.personId;
+    final task = await ref
+        .read(taskRepositoryProvider)
+        .update(id, draft, personId: about == null ? kept : about.personId);
     _put(task);
     return task;
   }

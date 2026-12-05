@@ -147,7 +147,7 @@ void main() {
       await save(tester);
 
       expect(activities.calls, contains('add(p1)'));
-      expect(activities.remindersAdded, isEmpty);
+      expect(activities.tasksAdded, isEmpty);
     });
 
     testWidgets('on after a call: in a week, "Call Claire back"; one save', (
@@ -174,9 +174,9 @@ void main() {
       await tester.enterText(what, 'Called her');
       await save(tester);
 
-      expect(activities.calls, contains('addWithReminder(p1)'));
+      expect(activities.calls, contains('addWithTask(p1)'));
       expect(activities.calls, isNot(contains('add(p1)')));
-      expect(activities.remindersAdded.single, (
+      expect(activities.tasksAdded.single, (
         personId: 'p1',
         text: 'Call Claire back',
         dueOn: addDays(_today(), 7),
