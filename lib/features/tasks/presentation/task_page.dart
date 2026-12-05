@@ -18,7 +18,9 @@ import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/scope_dialog.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
+import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
+import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart'
     show timeLabel;
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -180,8 +182,15 @@ class _TaskPaneState extends ConsumerState<TaskPane> {
         ),
       );
     }
+    final event = ref
+        .watch(eventsProvider(ref.watch(accountProvider)?.email))
+        .value
+        ?.where((e) => e.id == task.eventId)
+        .firstOrNull;
     return TaskView(
       task: task,
+      event: event,
+      onOpenEvent: event == null ? null : () => openEvent(context, event.id),
       now: DateTime.now(),
       busy: _busy,
       failure: _failure,
@@ -207,6 +216,8 @@ class TaskView extends StatelessWidget {
     required this.onDelete,
     required this.onPostpone,
     this.failure,
+    this.event,
+    this.onOpenEvent,
     super.key,
   });
 
@@ -220,6 +231,10 @@ class TaskView extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final void Function(Duration by) onPostpone;
+
+  /// The event it was written from (#607), opened from its line.
+  final CalendarEvent? event;
+  final VoidCallback? onOpenEvent;
 
   @override
   Widget build(BuildContext context) {
@@ -245,6 +260,15 @@ class TaskView extends StatelessWidget {
           icon: const Icon(Icons.calendar_today_rounded),
           text: DateFormat.MMMMEEEEd(l10n.localeName).format(task.dueOn),
         ),
+        if (event case final from?)
+          HeroLine(
+            icon: const Icon(Icons.event_rounded),
+            text: l10n.actionFromEvent(
+              from.title,
+              dayLabel(l10n, from.day, now),
+            ),
+            onTap: onOpenEvent,
+          ),
         // Someone connected sent it (#574).
         if (task.fromName case final from?)
           HeroLine(

@@ -28,13 +28,13 @@ void main() {
 
   testWidgets('a reminder is worded as a reminder (#486)', (tester) async {
     await open(tester);
-    expect(find.text('Change a repeating reminder'), findsOneWidget);
-    expect(find.text('This reminder'), findsOneWidget);
-    expect(find.text('This and following reminders'), findsOneWidget);
+    expect(find.text('Change a repeating task'), findsOneWidget);
+    expect(find.text('This task'), findsOneWidget);
+    expect(find.text('This and following tasks'), findsOneWidget);
   });
 
   testWidgets('deleting a reminder says so', (tester) async {
     await open(tester, delete: true);
-    expect(find.text('Delete a repeating reminder'), findsOneWidget);
+    expect(find.text('Delete a repeating task'), findsOneWidget);
   });
 }

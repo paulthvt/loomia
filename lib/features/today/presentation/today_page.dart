@@ -56,6 +56,7 @@ import 'package:loomia/features/team/domain/check_in.dart';
 import 'package:loomia/features/team/presentation/check_in_items.dart';
 import 'package:loomia/features/today/domain/due.dart';
 import 'package:loomia/features/today/domain/today_events.dart';
+import 'package:loomia/features/today/presentation/action_origin.dart';
 import 'package:loomia/features/today/presentation/all_done_card.dart';
 import 'package:loomia/features/today/presentation/done_today.dart';
 import 'package:loomia/features/today/presentation/today_event_items.dart';
@@ -359,6 +360,10 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     };
 
     return TodayView(
+      eventsById: {
+        for (final event in calendarEvents.value ?? const <CalendarEvent>[])
+          event.id: event,
+      },
       // `.value` survives a failed refresh, so the rows stay on screen.
       due: switch ((people.value, workflows.value)) {
         (final everyone?, final all?) => AsyncData(
@@ -592,10 +597,14 @@ class TodayView extends StatefulWidget {
     this.onTickStep,
     this.onJoin,
     this.nudge,
+    this.eventsById = const {},
     super.key,
   });
 
   final AsyncValue<List<Due>> due;
+
+  /// The calendar's events by id: the one a task was written from (#607).
+  final Map<String, CalendarEvent> eventsById;
   final AsyncValue<List<Task>> tasks;
 
   /// Steps, reminders and tasks ticked today; null while unknown or
@@ -1056,6 +1065,7 @@ class _TodayViewState extends State<TodayView> {
                   key: ValueKey(task.key),
                   name: task.title,
                   reason: task.note,
+                  detail: taskOrigin(l10n, task, widget.eventsById, day),
                   icon: Icons.assignment_outlined,
                   tag: repeatIcon(context, task),
                   maxLines: 2,
@@ -1255,13 +1265,12 @@ class _TodayViewState extends State<TodayView> {
         step.step.id,
         l10n.nextStepProgress(step.workflow.name, step.index, step.total),
       ),
+      // What she wrote needs no label (#607): only how it repeats.
       DueReminder(:final reminder) => (
         reminder.id,
         switch (reminder.repeat) {
-          final repeat? => l10n.todayReminderRepeats(
-            repeatRuleLine(l10n, repeat),
-          ),
-          null => l10n.todayReminderDetail,
+          final repeat? => repeatRuleLine(l10n, repeat),
+          null => null,
         },
       ),
       DueFollowUp() => throw StateError('built by _followUp'),

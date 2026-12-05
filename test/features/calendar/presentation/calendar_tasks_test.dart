@@ -191,6 +191,27 @@ void main() {
     expect(find.text('Nothing planned'), findsNothing);
   });
 
+  testWidgets('a task written from an event says which (#607)', (tester) async {
+    final event = _event('e1', 10);
+    await _pump(
+      tester,
+      events: [event],
+      tasks: [
+        Task(
+          id: 'f1',
+          title: 'Send the guide',
+          note: null,
+          dueOn: _day,
+          doneOn: null,
+          createdAt: DateTime(2026, 10, 1),
+          eventId: 'e1',
+        ),
+      ],
+    );
+
+    expect(find.textContaining('${event.title} · '), findsOneWidget);
+  });
+
   testWidgets('a long title and note are cut at two lines', (tester) async {
     final long = Task(
       id: 'long',

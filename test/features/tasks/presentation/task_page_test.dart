@@ -6,6 +6,7 @@ import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/form_error.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -15,6 +16,7 @@ import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_harness.dart';
+import '../../calendar/fake_event_repository.dart';
 import '../fake_task_repository.dart';
 
 /// The button once the task is done, which unticks it.
@@ -136,8 +138,14 @@ void main() {
       WidgetTester tester,
       String id, {
       Size size = phone,
+      FakeEventRepository? events,
     }) async {
-      final container = await pumpLoomia(tester, size: size, tasks: tasks);
+      final container = await pumpLoomia(
+        tester,
+        size: size,
+        tasks: tasks,
+        events: events,
+      );
       container.read(routerProvider).go(Routes.taskLocation(id));
       await tester.pumpAndSettle();
       return container;
@@ -189,6 +197,35 @@ void main() {
       expect(find.byTooltip('Edit'), findsOneWidget);
       expect(find.byTooltip('Delete task'), findsOneWidget);
       expect(find.text('In 15 min'), findsNothing, reason: 'far from its time');
+    });
+
+    testWidgets('a task written from an event opens it (#607)', (tester) async {
+      tasks.store['f1'] = Task(
+        id: 'f1',
+        title: 'Send the guide',
+        note: null,
+        dueOn: DateTime(2026, 12, 5),
+        doneOn: null,
+        createdAt: DateTime(2026, 11, 30),
+        eventId: 'e1',
+      );
+      final container = await open(
+        tester,
+        'f1',
+        events: FakeEventRepository([
+          CalendarEvent(
+            id: 'e1',
+            title: 'Mentoring Cécile',
+            startsAt: DateTime(2026, 11, 10, 15),
+          ),
+        ]),
+      );
+
+      final line = find.textContaining('Mentoring Cécile · ');
+      expect(line, findsOneWidget);
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, contains('e1'));
     });
 
     testWidgets('a task sent by someone says who from', (tester) async {

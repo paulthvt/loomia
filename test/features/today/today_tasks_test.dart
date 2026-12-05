@@ -6,6 +6,7 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
@@ -60,6 +61,8 @@ Task _task({
   String? note,
   required DateTime dueOn,
   DateTime? doneOn,
+  String? eventId,
+  String? fromName,
 }) => Task(
   id: id,
   title: title,
@@ -67,6 +70,8 @@ Task _task({
   dueOn: dueOn,
   doneOn: doneOn,
   createdAt: DateTime.utc(2026, 10, 1),
+  eventId: eventId,
+  fromName: fromName,
 );
 
 void main() {
@@ -76,6 +81,7 @@ void main() {
     required AsyncValue<List<Task>> tasks,
     int? done,
     Size size = const Size(390, 844),
+    Map<String, CalendarEvent> eventsById = const {},
   }) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -89,6 +95,7 @@ void main() {
           due: AsyncData(due),
           tasks: tasks,
           done: done,
+          eventsById: eventsById,
           now: _now,
           firstName: 'Pauline',
           onTick: (_) {},
@@ -102,6 +109,38 @@ void main() {
     );
   }
 
+  group('where a task comes from (#607)', () {
+    testWidgets('the event it was written from, or who sent it', (
+      tester,
+    ) async {
+      final tasks = [
+        _task(id: 't1', title: 'Send the guide', dueOn: _today, eventId: 'e1'),
+        _task(
+          id: 't2',
+          title: 'Pick her kit',
+          dueOn: _today,
+          fromName: 'Pauline',
+        ),
+      ];
+      await pumpView(
+        tester,
+        due: const [],
+        tasks: AsyncData(tasks),
+        eventsById: {
+          'e1': CalendarEvent(
+            id: 'e1',
+            title: 'Mentoring Cécile',
+            startsAt: DateTime(2026, 10, 10, 15),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mentoring Cécile · October 10'), findsOneWidget);
+      expect(find.text('From Pauline'), findsOneWidget);
+    });
+  });
+
   group('TodayView sections', () {
     testWidgets('sections appear in order: People then Tasks', (tester) async {
       final tasks = [_task(id: 't1', title: 'Order flyers', dueOn: _today)];
@@ -109,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final peopleFinder = find.text('People to follow up');
-      final tasksFinder = find.text('Tasks');
+      final tasksFinder = find.text('For me');
       expect(peopleFinder, findsOneWidget);
       expect(tasksFinder, findsOneWidget);
 
@@ -125,7 +164,7 @@ void main() {
       await pumpView(tester, due: [_due('Anna')], tasks: const AsyncData([]));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
       // The floating bar's + adds one.
       expect(find.text('Add a task'), findsNothing);
     });
@@ -141,7 +180,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
       expect(find.text('Add a task'), findsNothing);
     });
 
@@ -273,7 +312,7 @@ void main() {
 
       expect(find.text('You are up to date'), findsOneWidget);
       // No empty Tasks header under it (#568).
-      expect(find.text('Tasks'), findsNothing);
+      expect(find.text('For me'), findsNothing);
       // The floating bar's + adds one.
       expect(find.text('Add a task'), findsNothing);
     });
@@ -288,7 +327,7 @@ void main() {
         done: 0,
       );
 
-      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
       expect(find.byType(LoadFailed), findsOneWidget);
     });
 
@@ -332,7 +371,7 @@ void main() {
 
       expect(find.text('1 of 1 done'), findsOneWidget);
       expect(find.text('Order flyers'), findsNothing);
-      expect(find.text('Tasks'), findsNothing);
+      expect(find.text('For me'), findsNothing);
       // The floating bar's + adds one.
       expect(find.text('Add a task'), findsNothing);
     });
@@ -377,12 +416,12 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.byType(AllDoneCard), findsOneWidget);
-      expect(find.text('Tasks'), findsNothing);
+      expect(find.text('For me'), findsNothing);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('Order flyers'), findsOneWidget);
-      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
     });
 
     testWidgets('last task ticked on desktop: the row finishes, the band takes '
@@ -403,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Order flyers'), findsNothing);
       expect(find.byType(AllDoneBand), findsOneWidget);
-      expect(find.text('Tasks'), findsNothing);
+      expect(find.text('For me'), findsNothing);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
@@ -610,7 +649,7 @@ void main() {
       expect(find.text('People to follow up'), findsOneWidget);
 
       // Tasks section shows LoadFailed
-      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
       expect(find.text("Couldn't load your tasks."), findsOneWidget);
       expect(find.text("Couldn't load today."), findsNothing);
       expect(

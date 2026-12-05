@@ -71,7 +71,6 @@
   "todayHeadline": "{count, plural, =1{Une personne à relancer aujourd’hui} other{{count} personnes à relancer aujourd’hui}}",
   "todayDone": "{done} sur {total} terminés",
   "todayAllDone": "Tu as tout terminé pour aujourd’hui",
-  "todayReminderDetail": "Rappel",
   "todayShowMore": "{count, plural, =1{Et une autre en attente} other{Et {count} autres en attente}}",
   "todayLoadFailed": "Impossible de charger ta journée.",
   "actionMarkAsDone": "Marquer comme fait",
@@ -1900,16 +1899,6 @@
   "eventCopyNotes": "Copier sur chaque occurrence",
   "@eventCopyNotes": {
     "description": "Checkbox under the notes of a new repeating event. Unticked, the notes go on the first occurrence only; ticked, every occurrence gets them."
-  },
-  "todayReminderRepeats": "Rappel · {repeat}",
-  "@todayReminderRepeats": {
-    "description": "Replaces todayReminderDetail under a repeating reminder on Today (#486): it is a reminder, and how it repeats.",
-    "placeholders": {
-      "repeat": {
-        "type": "String",
-        "example": "Every month on the 3rd"
-      }
-    }
   },
   "reminderToday": "Aujourd’hui",
   "@reminderToday": {

@@ -127,7 +127,7 @@ void main() {
       matching: find.byType(TextFormField),
     );
     final reminder = find.descendant(
-      of: find.widgetWithText(LabeledField, 'Reminder'),
+      of: find.widgetWithText(LabeledField, 'Task'),
       matching: find.byType(TextFormField),
     );
     String written(DateTime day) =>
@@ -141,8 +141,8 @@ void main() {
     ) async {
       await open(tester);
 
-      expect(find.text('Remind me'), findsOneWidget);
-      expect(find.text('Remind me on'), findsNothing);
+      expect(find.text('Add a task'), findsOneWidget);
+      expect(find.text('Task on'), findsNothing);
       await tester.enterText(what, 'Talked');
       await save(tester);
 
@@ -155,10 +155,10 @@ void main() {
     ) async {
       await open(tester);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Call'));
-      await tester.tap(find.text('Remind me'));
+      await tester.tap(find.text('Add a task'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Remind me on'), findsOneWidget);
+      expect(find.text('Task on'), findsOneWidget);
       expect(
         tester
             .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'In a week'))
@@ -187,10 +187,10 @@ void main() {
 
     testWidgets('Today first, and no repeat (#486)', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Remind me'));
+      await tester.tap(find.text('Add a task'));
       await tester.pumpAndSettle();
 
-      final remindOn = find.widgetWithText(LabeledField, 'Remind me on');
+      final remindOn = find.widgetWithText(LabeledField, 'Task on');
       final chips = tester
           .widgetList<ChoiceChip>(
             find.descendant(of: remindOn, matching: find.byType(ChoiceChip)),
@@ -206,7 +206,7 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.text('Remind me'));
+      await tester.tap(find.text('Add a task'));
       await tester.pumpAndSettle();
       String text() => tester.widget<TextFormField>(reminder).controller!.text;
 
@@ -223,7 +223,7 @@ void main() {
 
     testWidgets('a blank reminder is refused, nothing saved', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Remind me'));
+      await tester.tap(find.text('Add a task'));
       await tester.pumpAndSettle();
 
       await tester.enterText(what, 'Talked');
@@ -436,7 +436,7 @@ void main() {
 
       expect(find.text('Your own order'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNothing);
-      expect(find.text('Remind me'), findsNothing);
+      expect(find.text('Add a task'), findsNothing);
       await save(tester);
       expect(find.text('Enter the amount.'), findsOneWidget);
       expect(activities.store, isEmpty);
@@ -510,7 +510,7 @@ void main() {
 
       expect(find.text('Edit'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNothing);
-      expect(find.text('Remind me'), findsNothing);
+      expect(find.text('Add a task'), findsNothing);
       await tester.enterText(field('What happened'), 'Asked about the cream');
       await save(tester);
 

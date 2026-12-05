@@ -307,9 +307,9 @@
   "@todaySectionPeople": {
     "description": "Section heading on Today above the people worth a message today: their workflow steps, reminders and renewals. Same words as the hero sentence (todayHeadline), e.g. French 'Suivi des personnes'."
   },
-  "todaySectionTasks": "Tasks",
+  "todaySectionTasks": "For me",
   "@todaySectionTasks": {
-    "description": "Section heading above the tasks due today."
+    "description": "Section heading above the tasks due today. (#607: a task is anything to do; French: 'Pour moi', never 'tâche'.)"
   },
   "todaySectionThisMonth": "This month",
   "@todaySectionThisMonth": {
@@ -358,7 +358,7 @@
   },
   "todayHeadlineTasks": "{count, plural, =1{One task today} other{{count} tasks today}}",
   "@todayHeadlineTasks": {
-    "description": "The Today hero sentence when there are only tasks, no people due.",
+    "description": "The Today hero sentence when there are only tasks, no people due. (#607: a task is anything to do; French: 'action', never 'tâche'.)",
     "placeholders": {
       "count": { "type": "int" }
     }
@@ -419,20 +419,6 @@
   "@todayAllDoneBodyUnnamed": {
     "description": "todayAllDoneBody for an account without a first name: shows under the all-done title on the Today hero card. Warm, never counts or compares: no streak, score or rank."
   },
-  "todayReminderDetail": "Reminder",
-  "@todayReminderDetail": {
-    "description": "Quiet line under a reminder on Today, below what the user wrote for themselves: says the row is a reminder they set, not a workflow step."
-  },
-  "todayReminderRepeats": "Reminder · {repeat}",
-  "@todayReminderRepeats": {
-    "description": "Replaces todayReminderDetail under a repeating reminder on Today (#486): it is a reminder, and how it repeats.",
-    "placeholders": {
-      "repeat": {
-        "type": "String",
-        "example": "Every month on the 3rd"
-      }
-    }
-  },
   "todayShowMore": "{count, plural, =1{And one more waiting} other{And {count} more waiting}}",
   "@todayShowMore": {
     "description": "Button under the first rows on Today; shows the rest in place. count is how many are not shown yet.",
@@ -462,7 +448,7 @@
   },
   "createTask": "New task",
   "@createTask": {
-    "description": "Label of the + button (floating bar on phones, sidebar on desktop) on the Today tab: adds a task for today."
+    "description": "Label of the + button (floating bar on phones, sidebar on desktop) on the Today tab: adds a task for today. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "createEvent": "New event",
   "@createEvent": {
@@ -1142,25 +1128,25 @@
   "@activityKindStep": {
     "description": "Kind of history entry: a workflow step the user marked done. The entry's title is the step's name."
   },
-  "activityKindReminder": "Reminder",
+  "activityKindReminder": "Task",
   "@activityKindReminder": {
-    "description": "Kind of history entry: a reminder the user set for themselves and marked done. The entry's title is what the reminder said."
+    "description": "Kind of history entry: a reminder the user set for themselves and marked done. The entry's title is what the reminder said. (#607: a task is anything to do; French: 'Action', never 'tâche'.)"
   },
   "activityKindEvent": "Event",
   "@activityKindEvent": {
     "description": "Kind of history entry: the person was at one of the user's events (a workshop, a training). The entry's title is the event's title."
   },
-  "logRemindMe": "Remind me",
+  "logRemindMe": "Add a task",
   "@logRemindMe": {
-    "description": "Switch in Log something: also write a reminder about this person, outside any workflow, saved with the entry."
+    "description": "Switch in Log something: also write a reminder about this person, outside any workflow, saved with the entry. (#607: a task is anything to do; French: 'Ajouter une action', never 'tâche'.)"
   },
-  "logRemindOn": "Remind me on",
+  "logRemindOn": "Task on",
   "@logRemindOn": {
-    "description": "Label of the day chips under the Remind me switch in Log something (the sheet already has a When for the entry itself)."
+    "description": "Label of the day chips under the Remind me switch in Log something (the sheet already has a When for the entry itself). (#607: a task is anything to do; French: 'Action le', never 'tâche'.)"
   },
-  "logReminder": "Reminder",
+  "logReminder": "Task",
   "@logReminder": {
-    "description": "Label of the reminder's text field under the Remind me switch in Log something."
+    "description": "Label of the reminder's text field under the Remind me switch in Log something. (#607: a task is anything to do; French: 'Action', never 'tâche'.)"
   },
   "logRemindCallBack": "Call {name} back",
   "@logRemindCallBack": {
@@ -1332,13 +1318,13 @@
   "@historyDeleteConfirm": {
     "description": "Destructive button that deletes a history entry; also the screen-reader action on an entry."
   },
-  "reminderNewTitle": "Remind me",
+  "reminderNewTitle": "New task",
   "@reminderNewTitle": {
-    "description": "Title of the sheet where the user writes a reminder for themselves about one person, outside any workflow: something to do with them on a day."
+    "description": "Title of the sheet where the user writes a reminder for themselves about one person, outside any workflow: something to do with them on a day. (#607: a task is anything to do; French: 'Nouvelle action', never 'tâche'.)"
   },
-  "reminderEditTitle": "Edit reminder",
+  "reminderEditTitle": "Edit task",
   "@reminderEditTitle": {
-    "description": "Title of the same sheet when changing a reminder the user already wrote."
+    "description": "Title of the same sheet when changing a reminder the user already wrote. (#607: a task is anything to do; French: 'Modifier l’action', never 'tâche'.)"
   },
   "reminderWhat": "What",
   "@reminderWhat": {
@@ -1376,11 +1362,16 @@
   },
   "taskNewTitle": "New task",
   "@taskNewTitle": {
-    "description": "Title of the sheet where the user creates a task."
+    "description": "Title of the sheet where the user creates a task. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "taskEditTitle": "Edit task",
   "@taskEditTitle": {
-    "description": "Title of the sheet where the user edits an existing task."
+    "description": "Title of the sheet where the user edits an existing task. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
+  },
+  "actionFromEvent": "{event} · {day}",
+  "@actionFromEvent": {
+    "description": "Quiet line under a task written from an event's report (#607), on Today, the Calendar and the task's page (where tapping it opens the event): the event it came from, by its title and day (e.g. 'Mentoring Cécile · November 10'); day as the history writes it.",
+    "placeholders": {"event": {"type": "String"}, "day": {"type": "String"}}
   },
   "taskFrom": "From {name}",
   "@taskFrom": {
@@ -1401,7 +1392,7 @@
   },
   "taskDeleteConfirm": "Delete this task?",
   "@taskDeleteConfirm": {
-    "description": "Confirmation prompt when deleting a task."
+    "description": "Confirmation prompt when deleting a task. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "taskAddTime": "Add a time",
   "@taskAddTime": {
@@ -1441,7 +1432,7 @@
   },
   "taskDelete": "Delete task",
   "@taskDelete": {
-    "description": "Tooltip and screen reader label of the bin button on a task's page (#390): asks, then deletes the task."
+    "description": "Tooltip and screen reader label of the bin button on a task's page (#390): asks, then deletes the task. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "taskAlertIsOn": "Notifies at this time",
   "@taskAlertIsOn": {
@@ -1509,25 +1500,25 @@
   "@taskScopeRuleChanged": {
     "description": "Note under the choices of taskScopeChangeTitle when the repeat changed too: taskScopeThis is then disabled."
   },
-  "reminderScopeChangeTitle": "Change a repeating reminder",
+  "reminderScopeChangeTitle": "Change a repeating task",
   "@reminderScopeChangeTitle": {
-    "description": "Title of the dialog asked before saving a repeating reminder whose day changed: does the new day move only this reminder (postpone) or the schedule too."
+    "description": "Title of the dialog asked before saving a repeating reminder whose day changed: does the new day move only this reminder (postpone) or the schedule too. (#607: a task is anything to do; French: 'Modifier une action répétée', never 'tâche'.)"
   },
-  "reminderScopeDeleteTitle": "Delete a repeating reminder",
+  "reminderScopeDeleteTitle": "Delete a repeating task",
   "@reminderScopeDeleteTitle": {
-    "description": "Title of the dialog asked before deleting a repeating reminder. Its Delete button confirms, with no second dialog."
+    "description": "Title of the dialog asked before deleting a repeating reminder. Its Delete button confirms, with no second dialog. (#607: a task is anything to do; French: 'Supprimer une action répétée', never 'tâche'.)"
   },
-  "reminderScopeThis": "This reminder",
+  "reminderScopeThis": "This task",
   "@reminderScopeThis": {
-    "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: only this reminder changes (or, deleting, it is skipped); the next one still comes on its usual day. Selected by default."
+    "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: only this reminder changes (or, deleting, it is skipped); the next one still comes on its usual day. Selected by default. (#607: a task is anything to do; French: 'Cette action', never 'tâche'.)"
   },
-  "reminderScopeFollowing": "This and following reminders",
+  "reminderScopeFollowing": "This and following tasks",
   "@reminderScopeFollowing": {
-    "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: the schedule moves to the new day, or (delete) the reminder goes and stops repeating."
+    "description": "Choice in the reminderScopeChangeTitle / reminderScopeDeleteTitle dialogs: the schedule moves to the new day, or (delete) the reminder goes and stops repeating. (#607: a task is anything to do; French: 'Celle-ci et les suivantes', never 'tâche'.)"
   },
-  "reminderScopeRuleChanged": "A new repeat applies to this and the following reminders.",
+  "reminderScopeRuleChanged": "A new repeat applies to this and the following tasks.",
   "@reminderScopeRuleChanged": {
-    "description": "Note under the choices of reminderScopeChangeTitle when the repeat changed too: reminderScopeThis is then disabled."
+    "description": "Note under the choices of reminderScopeChangeTitle when the repeat changed too: reminderScopeThis is then disabled. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "taskRepeat": "Repeat",
   "@taskRepeat": {
@@ -1792,9 +1783,9 @@
   "@nextStepNoWorkflow": {
     "description": "Card on a contact who follows no workflow but has reminders listed above it (so 'Nothing planned' would be wrong); a Follow with button follows."
   },
-  "reminderAdd": "Add a reminder",
+  "reminderAdd": "Add a task",
   "@reminderAdd": {
-    "description": "Button under Next step on a contact: opens the sheet to write a reminder about them, outside any workflow."
+    "description": "Button under Next step on a contact: opens the sheet to write a reminder about them, outside any workflow. (#607: a task is anything to do; French: 'Ajouter une action', never 'tâche'.)"
   },
   "nextStepNothingPlanned": "Nothing planned",
   "@nextStepNothingPlanned": {
@@ -3127,7 +3118,7 @@
   },
   "calendarAddTask": "Task",
   "@calendarAddTask": {
-    "description": "Row of the sheet that the Calendar's add button and a day's Add open: adds a task (something to do, with a due day) on the selected day."
+    "description": "Row of the sheet that the Calendar's add button and a day's Add open: adds a task (something to do, with a due day) on the selected day. (#607: a task is anything to do; French: 'action', never 'tâche'.)"
   },
   "calendarAddTaskHint": "Something to do on that day",
   "@calendarAddTaskHint": {
