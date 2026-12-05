@@ -283,10 +283,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     }
   }
 
-  /// Later on an event step: due on the day picked.
-  Future<void> _later(DueStep due) async {
+  /// Later on an event step, a renewal, what comes next or a follow-up
+  /// (#607): back on the day picked.
+  Future<void> _later(Due due) async {
     final day = await pickLater(context);
     if (day == null || !mounted) return;
+    if (due is DueFollowUp) {
+      return _invite(
+        due,
+        (events) => events.followUpLater(due.event.id, due.person.id, day),
+      );
+    }
     final key = due.key;
     if (!_busy.add(key)) return;
     setState(() {});
@@ -294,7 +301,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       await writePeople(
         context,
         ref,
-        (people) => people.postponeStep(due.person, due.step, day),
+        (people) => switch (due) {
+          DueStep(:final person, :final step) => people.postponeStep(
+            person,
+            step,
+            day,
+          ),
+          DueLoyalty(:final person) => people.laterLoyalty(person, day),
+          DueNext(:final person) => people.laterNext(person, day),
+          DueTask() ||
+          DueFollowUp() => throw StateError('no Later on Today for this'),
+        },
       );
     } finally {
       if (mounted) setState(() => _busy.remove(key));
@@ -657,7 +674,7 @@ class TodayView extends StatefulWidget {
 
   /// An event step's buttons (#315).
   final void Function(DueStep due)? onPlan;
-  final void Function(DueStep due)? onLater;
+  final void Function(Due due)? onLater;
 
   /// "What's next for Sophie?": opens the sheet (#316).
   final void Function(DueNext due)? onNext;
@@ -1250,6 +1267,18 @@ class _TodayViewState extends State<TodayView> {
       detail: l10n.nextWhatDone(due.workflow.name),
       tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
       onOpen: open == null ? null : () => open(due),
+      actions: [_laterButton(l10n, due)],
+    );
+  }
+
+  /// Later: a day picked, then the row leaves until it.
+  Widget _laterButton(AppLocalizations l10n, Due due) {
+    final later = widget.onLater;
+    return TextButton(
+      onPressed: widget.busy.contains(due.key) || later == null
+          ? null
+          : () => later(due),
+      child: Text(l10n.nextStepLater),
     );
   }
 
@@ -1282,6 +1311,7 @@ class _TodayViewState extends State<TodayView> {
           onPressed: on(widget.onRemoveInvite),
           child: Text(l10n.todayRemoveInvite),
         ),
+        _laterButton(l10n, due),
       ],
     );
   }
@@ -1339,7 +1369,21 @@ class _TodayViewState extends State<TodayView> {
       onResolve: () => widget.onTick(due),
       resolved: widget.busy.contains(due.key),
       resolveLabel: l10n.nextStepMarkDone(reason),
-      actions: due is DueStep && due.step.isEvent ? _plan(due) : null,
+      actions: switch (due) {
+        DueStep(:final step) when step.isEvent => _plan(due),
+        // Buttons replace the ring, so the tick is one of them.
+        DueLoyalty() => [
+          FilledButton.tonal(
+            style: AppTheme.tonal(context),
+            onPressed: widget.busy.contains(due.key)
+                ? null
+                : () => widget.onTick(due),
+            child: Text(l10n.actionMarkAsDone),
+          ),
+          _laterButton(l10n, due),
+        ],
+        _ => null,
+      },
     );
   }
 
