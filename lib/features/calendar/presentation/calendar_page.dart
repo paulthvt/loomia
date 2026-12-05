@@ -215,9 +215,14 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       },
       model: ref.watch(accountProvider)?.businessModel ?? BusinessModel.other,
       onOpenPerson: (person) => openContact(context, person.id),
+      // Only those the people block shows (open, today on) move there: a
+      // done or late one stays a task row on its day.
       tasks: [
         for (final task in allTasks)
-          if (task.personId == null) task,
+          if (task.personId == null ||
+              task.done ||
+              task.dueOn.isBefore(today()))
+            task,
       ],
       busy: _busy,
       selection: selection,

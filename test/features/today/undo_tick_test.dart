@@ -92,6 +92,44 @@ void main() {
     expect(activities.store, isEmpty);
   });
 
+  testWidgets('Undo on a task about her reads the count and the book again', (
+    tester,
+  ) async {
+    final tasks = FakeTaskRepository([
+      Task(
+        id: 'r1',
+        title: 'Send her the price list',
+        note: null,
+        dueOn: today(),
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p1',
+      ),
+    ]);
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: people,
+      activities: activities,
+      tasks: tasks,
+    );
+    await tester.tap(find.byTooltip(_markPriceList));
+    await tester.pumpAndSettle();
+    final counts = activities.calls.where((c) => c.startsWith('doneOn')).length;
+    final books = people.calls.where((c) => c == 'list()').length;
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    // The server took the history entry back: Today's count and her last
+    // contact are read again.
+    expect(
+      activities.calls.where((c) => c.startsWith('doneOn')).length,
+      greaterThan(counts),
+    );
+    expect(people.calls.where((c) => c == 'list()').length, greaterThan(books));
+  });
+
   testWidgets('Undo on an LRP renewal unchecks it', (tester) async {
     // Within the 3 days ahead there is always a day from 1 to 28.
     final day = [

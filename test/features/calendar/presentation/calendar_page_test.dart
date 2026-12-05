@@ -1786,4 +1786,37 @@ void main() {
     expect(selection.from, picked);
     expect(selection.day, picked);
   });
+
+  testWidgets('a done task about someone stays on its day (#607)', (
+    tester,
+  ) async {
+    final day = today();
+    final container = await pumpLoomia(
+      tester,
+      size: const Size(390, 1400),
+      people: FakePeopleRepository([
+        Person(
+          id: 'p1',
+          name: 'Anna',
+          stage: Stage.customer,
+          stageSince: DateTime.utc(2026, 9),
+        ),
+      ]),
+      tasks: FakeTaskRepository([
+        Task(
+          id: 't1',
+          title: 'Send the guide',
+          note: null,
+          dueOn: day,
+          doneOn: day,
+          createdAt: DateTime.utc(2026, 11),
+          personId: 'p1',
+        ),
+      ]),
+    );
+    container.read(routerProvider).go(Routes.calendar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send the guide'), findsOneWidget);
+  });
 }
