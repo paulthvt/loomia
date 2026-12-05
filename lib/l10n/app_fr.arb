@@ -2258,5 +2258,76 @@
         "type": "String"
       }
     }
+  },
+  "taskAbout": "Pour qui",
+  "@taskAbout": {
+    "description": "Field of the task sheet (#607): the contact the task is about, or no one. Its tick then goes in their history. French: 'Pour qui'."
+  },
+  "taskAboutNobody": "Personne",
+  "@taskAboutNobody": {
+    "description": "In the About field of the task sheet when the task is about no one; tapping it picks a contact. French: 'Personne'."
+  },
+  "taskAboutClear": "Retirer la personne",
+  "@taskAboutClear": {
+    "description": "Tooltip of the button clearing the About field of the task sheet. French: 'Retirer la personne'."
+  },
+  "taskAboutPickTitle": "Pour qui ?",
+  "@taskAboutPickTitle": {
+    "description": "Title of the contact picker opened from the task sheet's About field: pick one contact. French: 'Pour qui ?'."
+  },
+  "stepActionSkip": "Passer cette étape",
+  "@stepActionSkip": {
+    "description": "Button of the sheet that changes a workflow or checklist step for one person or event (#607): passes it without writing the history. French: 'Passer cette étape'."
+  },
+  "stepActionSkipConfirmAction": "Passer",
+  "@stepActionSkipConfirmAction": {
+    "description": "Confirm button of the dialog asking to skip a step. French: 'Passer'."
+  },
+  "stepActionSkipFor": "Passer cette étape pour {name} ?",
+  "@stepActionSkipFor": {
+    "description": "Title of the dialog confirming a workflow step is skipped for this person; the workflow doesn't change. French: 'Passer cette étape pour {name} ?'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepActionSkipForEvent": "Passer cette étape pour cet événement ?",
+  "@stepActionSkipForEvent": {
+    "description": "Title of the dialog confirming a checklist step is skipped on this event only. French: 'Passer cette étape pour cet événement ?'."
+  },
+  "stepActionOnlyThem": "Pour {name} seulement : le parcours ne change pas.",
+  "@stepActionOnlyThem": {
+    "description": "Muted line in the sheet changing a workflow step: the change is for this person only. French: 'Pour {name} seulement : le parcours ne change pas.'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepActionOnlyThisEvent": "Pour cet événement seulement : son type ne change pas.",
+  "@stepActionOnlyThisEvent": {
+    "description": "Muted line in the sheet changing a checklist step: the change is for this event only. French: 'Pour cet événement seulement : son type ne change pas.'."
+  },
+  "stepActionSeeWorkflow": "Voir le parcours",
+  "@stepActionSeeWorkflow": {
+    "description": "Link in the sheet changing a workflow step on the person's page, to her whole workflow, step by step (the step's card used to open it). French: 'Voir le parcours'."
+  },
+  "stepActionMoved": "Cette étape a déjà avancé.",
+  "@stepActionMoved": {
+    "description": "Snackbar when changing a workflow step that was ticked, skipped or postponed on another device in the meantime; the page reloads. French: 'Cette étape a déjà avancé.'."
+  },
+  "stepActionOpenEvent": "Voir l’événement",
+  "@stepActionOpenEvent": {
+    "description": "Link in the sheet changing a checklist step from Today: opens its event (the row used to). French: 'Voir l’événement'."
+  },
+  "stepActionOpenPerson": "Voir la fiche de {name}",
+  "@stepActionOpenPerson": {
+    "description": "Link in the sheet changing a workflow step, to the person's page (the row used to open it). French: 'Voir la fiche de {name}'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
