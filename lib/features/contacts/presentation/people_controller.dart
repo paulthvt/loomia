@@ -148,6 +148,14 @@ class PeopleController extends AsyncNotifier<List<Person>> {
   Future<void> dismissCatchUp(List<Person> people, DateTime? day) async =>
       _replaceAll(await _repository.dismissCatchUp(_ids(people), day));
 
+  /// Later on their renewal from Today: asked again on [day].
+  Future<void> laterLoyalty(Person person, DateTime day) async =>
+      _replace(await _repository.setLater(person.id, loyalty: day));
+
+  /// Later on what comes next for them: asked again on [day].
+  Future<void> laterNext(Person person, DateTime day) async =>
+      _replace(await _repository.setLater(person.id, next: day));
+
   /// Their LRP renews on [day] of the month.
   Future<void> setLoyaltyDay(Person person, int day) async =>
       _replace(await _repository.setLoyaltyDay(person.id, day));

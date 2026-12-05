@@ -113,6 +113,7 @@ void main() {
           'going': false,
           'invited_on': '2026-10-10',
           'followed_up_on': '2026-10-14',
+          'follow_up_later': '2026-10-16',
           'follow_up_on': '2026-10-17',
         },
         {
@@ -132,6 +133,7 @@ void main() {
         going: false,
         invitedOn: DateTime(2026, 10, 10),
         followedUpOn: DateTime(2026, 10, 14),
+        followUpLater: DateTime(2026, 10, 16),
         followUpOn: DateTime(2026, 10, 17),
       ),
       Attendee(personId: 'p2', invitedOn: DateTime(2026, 10, 10)),

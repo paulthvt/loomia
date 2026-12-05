@@ -119,7 +119,9 @@ List<Due> dueToday(
       if (loyaltyRenewal(person, today) case final renewal?)
         DueLoyalty(person, renewal),
       if (progressOf(person, findWorkflow(workflows, person.place?.workflowId))
-          case Done(:final workflow) when person.needsNext)
+          case Done(:final workflow)
+          when person.needsNext &&
+              !(person.nextLaterUntil?.isAfter(today) ?? false))
         DueNext(person, workflow),
       if (progressOf(person, findWorkflow(workflows, person.place?.workflowId))
           case final OnStep step when !step.due.isAfter(today))

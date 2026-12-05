@@ -473,6 +473,26 @@ class FakePeopleRepository implements PeopleRepository {
   }
 
   @override
+  Future<Person> setLater(
+    String id, {
+    DateTime? loyalty,
+    DateTime? next,
+  }) async {
+    await _record(
+      'setLater($id:${loyalty != null ? 'loyalty' : 'next'}:'
+      '${dayColumn((loyalty ?? next)!)})',
+    );
+    final before = store[id]!;
+    return _with(
+      before,
+      place: before.place,
+      pausedAt: before.pausedAt,
+      loyaltyLaterUntil: loyalty == null ? null : () => loyalty,
+      nextLaterUntil: next == null ? null : () => next,
+    );
+  }
+
+  @override
   Future<Person> setLoyaltyDay(String id, int day) async {
     await _record('setLoyaltyDay($id, $day)');
     final before = store[id]!;
@@ -512,6 +532,7 @@ class FakePeopleRepository implements PeopleRepository {
       place: before.place,
       pausedAt: before.pausedAt,
       loyaltyCheckedFor: () => renewal,
+      loyaltyLaterUntil: () => null,
     );
     _snapshot(checked, before, entries);
     return checked;
@@ -542,6 +563,8 @@ class FakePeopleRepository implements PeopleRepository {
     int? Function()? loyaltyDay,
     DateTime? Function()? loyaltyCheckedFor,
     DateTime? Function()? catchUpDismissedOn,
+    DateTime? Function()? loyaltyLaterUntil,
+    DateTime? Function()? nextLaterUntil,
     String? Function()? stepLabel,
   }) {
     final newStage = stage ?? before.stage;
@@ -590,6 +613,12 @@ class FakePeopleRepository implements PeopleRepository {
       catchUpDismissedOn: catchUpDismissedOn == null
           ? before.catchUpDismissedOn
           : catchUpDismissedOn(),
+      loyaltyLaterUntil: loyaltyLaterUntil == null
+          ? before.loyaltyLaterUntil
+          : loyaltyLaterUntil(),
+      nextLaterUntil: nextLaterUntil == null
+          ? before.nextLaterUntil
+          : nextLaterUntil(),
       tagIds: before.tagIds,
       // Every write moves updated_at, as the trigger does.
       updatedAt: 'v${_next++}',

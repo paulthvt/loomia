@@ -55,6 +55,8 @@ class Person {
     this.loyaltySince,
     this.loyaltyDay,
     this.loyaltyCheckedFor,
+    this.loyaltyLaterUntil,
+    this.nextLaterUntil,
     this.catchUpDismissedOn,
     this.tagIds = const {},
     this.updatedAt,
@@ -171,6 +173,13 @@ class Person {
   /// Read-only: `check_loyalty` writes it.
   final DateTime? loyaltyCheckedFor;
 
+  /// Later on the renewal from Today (#607): not asked before this day,
+  /// local midnight. `check_loyalty` clears it.
+  final DateTime? loyaltyLaterUntil;
+
+  /// Later on what comes next from Today (#607): not asked before this day.
+  final DateTime? nextLaterUntil;
+
   /// The day the user last said Not now to catching up with them, local
   /// midnight (#481). Catch up leaves them out for a month from it.
   final DateTime? catchUpDismissedOn;
@@ -232,6 +241,8 @@ class Person {
     loyaltySince: loyaltySince,
     loyaltyDay: loyaltyDay,
     loyaltyCheckedFor: loyaltyCheckedFor,
+    loyaltyLaterUntil: loyaltyLaterUntil,
+    nextLaterUntil: nextLaterUntil,
     catchUpDismissedOn: catchUpDismissedOn,
     tagIds: tagIds,
     updatedAt: updatedAt,

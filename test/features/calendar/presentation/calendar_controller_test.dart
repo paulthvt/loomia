@@ -573,12 +573,21 @@ void main() {
     expect(attendee('p1').followedUpOn, DateTime(2026, 10, 14));
     expect(attendee('p1').followUpOn, DateTime(2026, 10, 17));
 
+    await events.followUpLater('e1', 'p1', DateTime(2026, 10, 20));
+    expect(attendee('p1').followUpOn, DateTime(2026, 10, 20));
+    await events.followedUp('e1', 'p1', DateTime(2026, 10, 19));
+    expect(attendee('p1').followUpOn, DateTime(2026, 10, 22));
+
     await events.setGoing('e1', 'p2');
     expect(attendee('p2').going, isTrue);
     expect(attendee('p2').followUpOn, isNull);
     expect(
       fake.calls,
-      containsAllInOrder(['followedUp(e1:p1)', 'setGoing(e1:p2)']),
+      containsAllInOrder([
+        'followedUp(e1:p1)',
+        'followUpLater(e1:p1:2026-10-20)',
+        'setGoing(e1:p2)',
+      ]),
     );
   });
 

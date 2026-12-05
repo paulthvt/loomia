@@ -19,7 +19,7 @@ class EventRepository {
   /// Every column, who is invited, and the series an occurrence is in.
   static const String _columns =
       '*, event_attendee(person_id, came, going, invited_on, followed_up_on, '
-      'follow_up_on), event_step_done(step_id, done_on), '
+      'follow_up_later, follow_up_on), event_step_done(step_id, done_on), '
       'event_step_override(step_id, due_on, label, skipped), '
       'event_series(id, every_weeks, first_on, until_on), '
       'event_workflow(color)';
@@ -171,6 +171,16 @@ class EventRepository {
         () => _client
             .from('event_attendee')
             .update({'followed_up_on': dayColumn(on)})
+            .eq('event_id', eventId)
+            .eq('person_id', personId),
+      );
+
+  /// Later from Today (#607): not followed up before [day].
+  Future<void> followUpLater(String eventId, String personId, DateTime day) =>
+      guardPeople(
+        () => _client
+            .from('event_attendee')
+            .update({'follow_up_later': dayColumn(day)})
             .eq('event_id', eventId)
             .eq('person_id', personId),
       );
@@ -328,6 +338,7 @@ CalendarEvent eventFromRow(Map<String, dynamic> row) => CalendarEvent(
         going: attendee['going'] as bool? ?? true,
         invitedOn: _day(attendee['invited_on']),
         followedUpOn: _day(attendee['followed_up_on']),
+        followUpLater: _day(attendee['follow_up_later']),
         followUpOn: _day(attendee['follow_up_on']),
       ),
   ],

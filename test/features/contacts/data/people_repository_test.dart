@@ -91,6 +91,21 @@ void main() {
       expect(personToRow(person).containsKey('loyalty_day'), isFalse);
     });
 
+    test('reads the later days of a renewal and of what is next; an edit '
+        'never writes them', () {
+      final person = personFromRow(
+        _row({
+          'loyalty_later_until': '2026-12-14',
+          'next_later_until': '2026-12-20',
+        }),
+      );
+      expect(person.loyaltyLaterUntil, DateTime(2026, 12, 14));
+      expect(person.nextLaterUntil, DateTime(2026, 12, 20));
+      expect(personFromRow(_row()).loyaltyLaterUntil, isNull);
+      expect(personToRow(person).containsKey('loyalty_later_until'), isFalse);
+      expect(personToRow(person).containsKey('next_later_until'), isFalse);
+    });
+
     test('reads whether to ask what is next, absent as no', () {
       expect(personFromRow(_row({'needs_next': true})).needsNext, isTrue);
       expect(personFromRow(_row()).needsNext, isFalse);

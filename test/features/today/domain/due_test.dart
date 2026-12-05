@@ -247,6 +247,26 @@ void main() {
     expect((due.single as DueNext).workflow.id, 'samples');
   });
 
+  test('what comes next, later until a day: off Today until then', () {
+    Person sophie(DateTime later) => Person(
+      id: 's',
+      name: 'Sophie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026),
+      place: (
+        workflowId: 'samples',
+        atPosition: 1e9,
+        lastTick: DateTime(2026, 9, 25),
+      ),
+      needsNext: true,
+      nextLaterUntil: later,
+    );
+    final tomorrow = DateTime(_today.year, _today.month, _today.day + 1);
+
+    expect(dueToday([sophie(tomorrow)], _workflows, _today), isEmpty);
+    expect(_keys(dueToday([sophie(_today)], _workflows, _today)), ['next:s']);
+  });
+
   test('an LRP renewal: from 3 days before, ranked after tasks', () {
     final julie = Person(
       id: 'j',
