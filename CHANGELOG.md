@@ -1,5 +1,22 @@
 # Changelog
 
+## [v2026.12.2](https://github.com/paulthvt/loomia/compare/v2026.12.1...v2026.12.2) (2026-12-05)
+
+### ✨ Features
+
+- **tasks:** an action can be about a contact (#613) ([bbfdff7](https://github.com/paulthvt/loomia/commit/bbfdff7f9c5d61cf0bf01598984968463bf87c30))
+- **today:** For me, and every row says where it comes from (#609) ([64f08c6](https://github.com/paulthvt/loomia/commit/64f08c6260e95c6212f4c242744dac960a0783be))
+
+### 🐛 Bug Fixes
+
+- **notifications:** daily summary push says to follow up (#604) ([27dcddb](https://github.com/paulthvt/loomia/commit/27dcddb53347ffe61d0e5fd93e4eaeba662d1a5e))
+- **calendar:** call follow-ups To do, drop the old To do field (#600) ([31cebdd](https://github.com/paulthvt/loomia/commit/31cebddc9f2a9482ec12d33fa9c96e9d59ce7d1e))
+
+### 🔧 Miscellaneous
+
+- **l10n:** sync translations (#611) ([0c54f67](https://github.com/paulthvt/loomia/commit/0c54f67231d087f96ccf405db12bb4801f527ad3))
+- **l10n:** sync translations (#605) ([9523e47](https://github.com/paulthvt/loomia/commit/9523e47a54dd26cdb7f63f9360e9c68d2aff7112))
+
 ## [v2026.12.1](https://github.com/paulthvt/loomia/compare/v2026.11.13...v2026.12.1) (2026-12-01)
 
 ### ✨ Features
