@@ -37,7 +37,6 @@ void main() {
 
     for (final copy in [
       added.withStatus(ProspectStatus.thinking),
-      added.withReminders(const []),
       added.withTagIds(const {'t1'}),
     ]) {
       expect(copy.createdAt, DateTime.utc(2026, 1, 2));

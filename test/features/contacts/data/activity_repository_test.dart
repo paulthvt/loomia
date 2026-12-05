@@ -242,4 +242,42 @@ void main() {
     expect(queries.single['select'], '*,event(report)');
     expect(queries.single['person_id'], 'eq.p1');
   });
+
+  test('a log with a task goes through log_with_task (#607)', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    String? path;
+    Map<String, dynamic>? body;
+    server.listen((request) async {
+      path = request.uri.path;
+      body =
+          jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
+      request.response
+        ..headers.contentType = ContentType.json
+        ..write('null');
+      await request.response.close();
+    });
+    final client = SupabaseClient(
+      'http://${server.address.host}:${server.port}',
+      'publishable',
+    );
+    addTearDown(client.dispose);
+
+    await ActivityRepository(client).addWithTask(
+      'p1',
+      (
+        kind: ActivityKind.call,
+        happenedOn: DateTime(2026, 12, 5),
+        text: 'Talked about the kit',
+        amount: null,
+      ),
+      ' Call back ',
+      DateTime(2026, 12, 12),
+    );
+
+    expect(path, endsWith('/rpc/log_with_task'));
+    expect(body?['p_task_title'], 'Call back');
+    expect(body?['p_task_on'], '2026-12-12');
+    expect(body?['p_person'], 'p1');
+  });
 }

@@ -1438,45 +1438,47 @@ void main() {
         name: 'Alice Smith',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r1',
-            text: 'Follow up',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
       ),
       Person(
         id: 'p2',
         name: 'Bob Jones',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r2',
-            text: 'Call',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
       ),
       Person(
         id: 'p3',
         name: 'Charlie Brown',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: 'r3',
-            text: 'Meeting',
-            dueOn: oct21,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
+      ),
+    ];
+    final about = [
+      Task(
+        id: 'r1',
+        title: 'Follow up',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p1',
+      ),
+      Task(
+        id: 'r2',
+        title: 'Call',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p2',
+      ),
+      Task(
+        id: 'r3',
+        title: 'Meeting',
+        note: null,
+        dueOn: oct21,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p3',
       ),
     ];
     final events = [
@@ -1509,6 +1511,7 @@ void main() {
         people: people,
         workflows: const <Workflow>[],
         events: events,
+        tasks: about,
         today: oct21,
       ),
     );
@@ -1782,5 +1785,38 @@ void main() {
     expect(selection.mode, CalendarMode.threeDays);
     expect(selection.from, picked);
     expect(selection.day, picked);
+  });
+
+  testWidgets('a done task about someone stays on its day (#607)', (
+    tester,
+  ) async {
+    final day = today();
+    final container = await pumpLoomia(
+      tester,
+      size: const Size(390, 1400),
+      people: FakePeopleRepository([
+        Person(
+          id: 'p1',
+          name: 'Anna',
+          stage: Stage.customer,
+          stageSince: DateTime.utc(2026, 9),
+        ),
+      ]),
+      tasks: FakeTaskRepository([
+        Task(
+          id: 't1',
+          title: 'Send the guide',
+          note: null,
+          dueOn: day,
+          doneOn: day,
+          createdAt: DateTime.utc(2026, 11),
+          personId: 'p1',
+        ),
+      ]),
+    );
+    container.read(routerProvider).go(Routes.calendar);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send the guide'), findsOneWidget);
   });
 }

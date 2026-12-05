@@ -645,18 +645,21 @@ void main() {
           name: 'Person $i',
           stage: Stage.prospect,
           stageSince: DateTime(2026, 9),
-          reminders: [
-            (
-              id: 'r$i',
-              text: 'Call back',
-              dueOn: on,
-              createdAt: DateTime(2026, 10),
-              repeat: null,
-            ),
-          ],
         ),
     ],
     workflows: const [],
+    tasks: [
+      for (var i = 0; i < 5; i++)
+        Task(
+          id: 'r$i',
+          title: 'Call back',
+          note: null,
+          dueOn: on,
+          doneOn: null,
+          createdAt: DateTime(2026, 10),
+          personId: 'p$i',
+        ),
+    ],
     today: DateTime(2026, 10, 19),
   );
 

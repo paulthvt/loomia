@@ -79,30 +79,6 @@ Future<bool> tickStep(
   return ticked;
 }
 
-/// As [tickStep], for one of [person]'s reminders.
-Future<bool> tickReminder(
-  BuildContext context,
-  WidgetRef ref,
-  Person person,
-  Reminder reminder,
-) async {
-  final day = today();
-  final ticked = await writePeople(
-    context,
-    ref,
-    (people) => people.completeReminder(person, reminder, day),
-  );
-  if (ticked && context.mounted) {
-    _offerOnBook(
-      context,
-      ref,
-      AppLocalizations.of(context).tickDoneFor(person.name, reminder.text),
-      (people) => people.undoReminder(person, reminder, day),
-    );
-  }
-  return ticked;
-}
-
 void _offerOnBook(
   BuildContext context,
   WidgetRef ref,

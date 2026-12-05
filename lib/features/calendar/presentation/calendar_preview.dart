@@ -546,7 +546,7 @@ final _tasks = [
 
 /// People due (#378): with Sarah's follow-up, five on the 8th (Léa twice),
 /// Amélie's follow-up on the 9th, two on the 15th.
-final _due = [
+final _dueAbout = [
   _remind('d1', 'Camille Roux', [('Call back about the diffuser', _selected)]),
   _remind('d2', 'Hugo Martin', [('Follow up about the workshop', _selected)]),
   _remind('d3', 'Léa Fontaine', [
@@ -562,23 +562,34 @@ final _due = [
   ]),
 ];
 
-Person _remind(String id, String name, List<(String, DateTime)> reminders) =>
-    Person(
-      id: id,
-      name: name,
-      stage: Stage.prospect,
-      stageSince: DateTime(2026, 9),
-      reminders: [
-        for (final (index, (text, on)) in reminders.indexed)
-          (
-            id: '$id-$index',
-            text: text,
-            dueOn: on,
-            createdAt: DateTime(2026, 10, 1, index),
-            repeat: null,
-          ),
-      ],
-    );
+/// The people of [_dueAbout], each with their tasks about them.
+final _due = [for (final (person, _) in _dueAbout) person];
+final _dueTasks = [for (final (_, tasks) in _dueAbout) ...tasks];
+
+(Person, List<Task>) _remind(
+  String id,
+  String name,
+  List<(String, DateTime)> tasks,
+) => (
+  Person(
+    id: id,
+    name: name,
+    stage: Stage.prospect,
+    stageSince: DateTime(2026, 9),
+  ),
+  [
+    for (final (index, (title, on)) in tasks.indexed)
+      Task(
+        id: '$id-$index',
+        title: title,
+        note: null,
+        dueOn: on,
+        doneOn: null,
+        createdAt: DateTime(2026, 10, 1, index),
+        personId: id,
+      ),
+  ],
+);
 
 final _workshopSteps = [
   const EventWorkflowStep(
@@ -604,6 +615,7 @@ Widget _calendar({
     people: [..._people, ..._due],
     workflows: const [],
     events: _events,
+    tasks: _dueTasks,
     today: _today,
   ),
   selection: (

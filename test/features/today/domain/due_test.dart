@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/today/domain/due.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 
@@ -17,7 +18,6 @@ Person _person(
   String? step = 'samples-2',
   DateTime? pausedAt,
   bool follows = true,
-  List<Reminder> reminders = const [],
 }) => Person(
   id: id,
   name: name,
@@ -29,15 +29,17 @@ Person _person(
   currentStepId: follows ? step : null,
   dueOn: due,
   pausedAt: pausedAt,
-  reminders: reminders,
 );
 
-Reminder _reminder(String id, DateTime due) => (
+/// A task about [personId].
+Task _task(String id, String personId, DateTime due) => Task(
   id: id,
-  text: 'Text $id',
+  title: 'Text $id',
+  note: null,
   dueOn: due,
+  doneOn: null,
   createdAt: DateTime.utc(2026),
-  repeat: null,
+  personId: personId,
 );
 
 List<String> _keys(List<Due> due) => [for (final row in due) row.key];
@@ -79,47 +81,37 @@ void main() {
     );
   });
 
-  test('reminders due today or late stay, later ones fall out, whatever the '
-      'workflow', () {
+  test('tasks about someone due today or late stay, later ones fall out, '
+      'whatever the workflow', () {
     final due = dueToday(
       [
-        _person(
-          'paused',
-          'Paused',
-          pausedAt: DateTime.utc(2026, 9, 1),
-          reminders: [_reminder('r-paused', _today)],
-        ),
-        _person(
-          'none',
-          'None',
-          follows: false,
-          reminders: [
-            _reminder('r-late', DateTime(2026, 9, 27)),
-            _reminder('r-tomorrow', DateTime(2026, 9, 30)),
-          ],
-        ),
+        _person('paused', 'Paused', pausedAt: DateTime.utc(2026, 9, 1)),
+        _person('none', 'None', follows: false),
       ],
       _workflows,
       _today,
+      tasks: [
+        _task('r-paused', 'paused', _today),
+        _task('r-late', 'none', DateTime(2026, 9, 27)),
+        _task('r-tomorrow', 'none', DateTime(2026, 9, 30)),
+      ],
     );
 
-    expect(_keys(due), ['r-late', 'r-paused']);
-    expect((due.first as DueReminder).reminder.dueOn, DateTime(2026, 9, 27));
+    expect(_keys(due), ['task:r-late', 'task:r-paused']);
+    expect((due.first as DueTask).task.dueOn, DateTime(2026, 9, 27));
   });
 
-  test('one person with a reminder and a step due the same day has two rows, '
-      'the reminder first', () {
+  test('one person with a task about her and a step due the same day has two '
+      'rows, the task first', () {
     final late = DateTime(2026, 9, 27);
     final due = dueToday(
-      [
-        _person('b', 'Bruno', due: late),
-        _person('a', 'Anna', due: late, reminders: [_reminder('r-anna', late)]),
-      ],
+      [_person('b', 'Bruno', due: late), _person('a', 'Anna', due: late)],
       _workflows,
       _today,
+      tasks: [_task('r-anna', 'a', late)],
     );
 
-    expect(_keys(due), ['r-anna', 'a', 'b']);
+    expect(_keys(due), ['task:r-anna', 'a', 'b']);
     expect([for (final row in due) row.person.id], ['a', 'a', 'b']);
   });
 
@@ -165,24 +157,18 @@ void main() {
       expect(due.first.day, _today);
     });
 
-    test('the same day: reminders, then follow-ups, then the step', () {
+    test('the same day: tasks, then follow-ups, then the step', () {
       final due = dueToday(
-        [
-          _person(
-            'a',
-            'Anna',
-            due: _today,
-            reminders: [_reminder('r-anna', _today)],
-          ),
-        ],
+        [_person('a', 'Anna', due: _today)],
         _workflows,
         _today,
         events: [
           event('e1', DateTime(2026, 10, 2, 19), [invited('a', _today)]),
         ],
+        tasks: [_task('r-anna', 'a', _today)],
       );
 
-      expect(_keys(due), ['r-anna', 'e1:a', 'a']);
+      expect(_keys(due), ['task:r-anna', 'e1:a', 'a']);
     });
   });
 
@@ -261,7 +247,7 @@ void main() {
     expect((due.single as DueNext).workflow.id, 'samples');
   });
 
-  test('an LRP renewal: from 3 days before, ranked after reminders', () {
+  test('an LRP renewal: from 3 days before, ranked after tasks', () {
     final julie = Person(
       id: 'j',
       name: 'Julie',
@@ -269,12 +255,16 @@ void main() {
       stageSince: DateTime.utc(2026),
       loyaltySince: DateTime(2026, 8, 1),
       loyaltyDay: 1,
-      reminders: [_reminder('r-j', DateTime(2026, 9, 28))],
     );
 
-    final due = dueToday([julie], _workflows, _today);
+    final due = dueToday(
+      [julie],
+      _workflows,
+      _today,
+      tasks: [_task('r-j', 'j', DateTime(2026, 9, 28))],
+    );
 
-    expect(_keys(due), ['r-j', 'lrp:j']);
+    expect(_keys(due), ['task:r-j', 'lrp:j']);
     expect((due.last as DueLoyalty).renewal, DateTime(2026, 10));
     expect(due.last.day, DateTime(2026, 9, 28));
   });
@@ -286,7 +276,8 @@ void main() {
       List<Person> people,
       DateTime day, {
       List<CalendarEvent> events = const [],
-    }) => dueOn(people, _workflows, day, today, events: events);
+      List<Task> tasks = const [],
+    }) => dueOn(people, _workflows, day, today, events: events, tasks: tasks);
 
     test('a step shows on its day only', () {
       final anna = _person('a', 'Anna', due: thursday);
@@ -296,16 +287,17 @@ void main() {
       expect(on([anna], DateTime(2026, 10, 9)), isEmpty);
     });
 
-    test('a paused person: the step goes, the reminder stays', () {
+    test('a paused person: the step goes, the task about her stays', () {
       final anna = _person(
         'a',
         'Anna',
         due: thursday,
         pausedAt: DateTime.utc(2026, 10),
-        reminders: [_reminder('r', thursday)],
       );
 
-      expect(_keys(on([anna], thursday)), ['r']);
+      expect(_keys(on([anna], thursday, tasks: [_task('r', 'a', thursday)])), [
+        'task:r',
+      ]);
     });
 
     test('an LRP renewing on the 11th shows on the 8th only, not once '
@@ -383,22 +375,21 @@ void main() {
     });
 
     test('byPerson: one run per person, by name', () {
-      final due = on([
-        _person('c', 'Claire', due: thursday),
-        _person(
-          'a',
-          'Anna',
-          due: thursday,
-          reminders: [_reminder('r', thursday)],
-        ),
-      ], thursday);
+      final due = on(
+        [
+          _person('c', 'Claire', due: thursday),
+          _person('a', 'Anna', due: thursday),
+        ],
+        thursday,
+        tasks: [_task('r', 'a', thursday)],
+      );
 
       expect(
         [
           for (final run in byPerson(due)) [for (final item in run) item.key],
         ],
         [
-          ['r', 'a'],
+          ['task:r', 'a'],
           ['c'],
         ],
       );

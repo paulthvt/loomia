@@ -105,10 +105,10 @@ void main() {
 
       expect(world.activities.calls, [
         'list(p1)',
-        'addWithReminder(p1)',
+        'addWithTask(p1)',
         'list(p1)',
       ]);
-      expect(world.activities.remindersAdded.single, (
+      expect(world.activities.tasksAdded.single, (
         personId: 'p1',
         text: 'Call back',
         dueOn: DateTime(2026, 10, 5),

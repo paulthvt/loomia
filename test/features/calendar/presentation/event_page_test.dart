@@ -1072,7 +1072,10 @@ void main() {
         final written =
             '${after.year}-${after.month.toString().padLeft(2, '0')}-'
             '${after.day.toString().padLeft(2, '0')}';
-        expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+        expect(
+          tasks.calls,
+          contains('add(Send guide, $written, event: e1, person: p1)'),
+        );
         expect(find.text('Send guide'), findsOneWidget);
       });
 
@@ -1102,7 +1105,10 @@ void main() {
         final written =
             '${after.year}-${after.month.toString().padLeft(2, '0')}-'
             '${after.day.toString().padLeft(2, '0')}';
-        expect(tasks.calls, contains('add(Send guide, $written, event: e1)'));
+        expect(
+          tasks.calls,
+          contains('add(Send guide, $written, event: e1, person: p1)'),
+        );
       });
 
       FakeSharingRepository connected({bool tasks = true}) =>
@@ -1182,6 +1188,57 @@ void main() {
 
         expect(followUps.calls, contains('remove(s1)'));
         expect(find.text('Pick her kit'), findsNothing);
+      });
+
+      testWidgets('a to-do from a one-person event is about her (#607)', (
+        tester,
+      ) async {
+        final tasks = FakeTaskRepository();
+        await open(tester, [call()], tasks: tasks);
+        await scrollTo(tester, find.text('Add a to-do'));
+        await tester.tap(find.text('Add a to-do'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: find.widgetWithText(LabeledField, 'About'),
+            matching: find.text('Claire Moreau'),
+          ),
+          findsOneWidget,
+        );
+        await tester.enterText(
+          find.descendant(
+            of: find.widgetWithText(LabeledField, 'What'),
+            matching: find.byType(TextFormField),
+          ),
+          'Send guide',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(tasks.calls.any((c) => c.contains('person: p1')), isTrue);
+      });
+
+      testWidgets('a to-do from a group event is about no one', (tester) async {
+        final tasks = FakeTaskRepository();
+        await open(
+          tester,
+          [
+            call(
+              attendees: const [
+                Attendee(personId: 'p1'),
+                Attendee(personId: 'p2'),
+              ],
+            ),
+          ],
+          people: [_claire, _sarah],
+          tasks: tasks,
+        );
+        await scrollTo(tester, find.text('Add a to-do'));
+        await tester.tap(find.text('Add a to-do'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No one'), findsOneWidget);
       });
 
       testWidgets('ticking on the event ticks the task', (tester) async {

@@ -196,6 +196,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final events = ref.watch(provider);
     final people = ref.watch(peopleProvider(owner)).value;
     final workflows = ref.watch(workflowsProvider(owner)).value;
+    // A failed load leaves the tasks out, the events stay. Those about
+    // someone show under that person, not as tasks (#607).
+    final allTasks = ref.watch(tasksProvider(owner)).value ?? const <Task>[];
     return CalendarView(
       events: events,
       // While people or workflows load, or failed, nobody shows (#378);
@@ -205,14 +208,22 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           people: everyone,
           workflows: all,
           events: events.value ?? const [],
+          tasks: allTasks,
           today: today(),
         ),
         _ => const PeopleAhead.none(),
       },
       model: ref.watch(accountProvider)?.businessModel ?? BusinessModel.other,
       onOpenPerson: (person) => openContact(context, person.id),
-      // A failed load leaves the tasks out, the events stay.
-      tasks: ref.watch(tasksProvider(owner)).value ?? const [],
+      // Only those the people block shows (open, today on) move there: a
+      // done or late one stays a task row on its day.
+      tasks: [
+        for (final task in allTasks)
+          if (task.personId == null ||
+              task.done ||
+              task.dueOn.isBefore(today()))
+            task,
+      ],
       busy: _busy,
       selection: selection,
       today: today(),

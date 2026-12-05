@@ -231,4 +231,54 @@ void main() {
     expect(tasks.single.eventId, 'e1');
     expect(repo.calls, contains('add(Call, 2026-12-01, event: e1)'));
   });
+
+  group('about a contact (#607)', () {
+    TaskDraft draft(String title) => (
+      title: title,
+      note: null,
+      dueOn: DateTime(2026, 12, 5),
+      dueTime: null,
+      alert: true,
+      repeat: null,
+    );
+
+    test('add saves who it is about', () async {
+      final repo = FakeTaskRepository();
+      final container = ProviderContainer(
+        overrides: [taskRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      await container.read(tasksProvider('p@example.com').future);
+
+      await container
+          .read(tasksProvider('p@example.com').notifier)
+          .add(draft('Call back'), personId: 'p1');
+
+      expect(
+        container.read(tasksProvider('p@example.com')).value!.single.personId,
+        'p1',
+      );
+      expect(repo.calls, contains('add(Call back, 2026-12-05, person: p1)'));
+    });
+
+    test('save keeps the person unless told otherwise', () async {
+      final repo = FakeTaskRepository();
+      final container = ProviderContainer(
+        overrides: [taskRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      await container.read(tasksProvider('p@example.com').future);
+      final tasks = container.read(tasksProvider('p@example.com').notifier);
+      final added = await tasks.add(draft('Call back'), personId: 'p1');
+
+      final kept = await tasks.save(added.id, draft('Call her back'));
+      expect(kept.personId, 'p1');
+      final cleared = await tasks.save(
+        added.id,
+        draft('Call her back'),
+        about: (personId: null),
+      );
+      expect(cleared.personId, isNull);
+    });
+  });
 }

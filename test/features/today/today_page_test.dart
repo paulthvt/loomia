@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
-import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -14,6 +13,7 @@ import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/contact_page.dart';
 import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/goals/presentation/goal_line.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/today/presentation/today_hero.dart';
 import 'package:loomia/features/today/presentation/today_page.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -26,6 +26,7 @@ import '../calendar/fake_event_repository.dart';
 import '../contacts/fake_activity_repository.dart';
 import '../contacts/fake_people_repository.dart';
 import '../goals/fake_goals_repository.dart';
+import '../tasks/fake_task_repository.dart';
 import '../workflows/fake_workflow_repository.dart';
 
 const _phone = Size(390, 844);
@@ -44,7 +45,6 @@ Person _on(
   num at = 1,
   int ago = 0,
   DateTime? pausedAt,
-  List<Reminder> reminders = const [],
 }) => Person(
   id: id,
   name: name,
@@ -56,16 +56,18 @@ Person _on(
     lastTick: addDays(today(), -ago),
   ),
   pausedAt: pausedAt,
-  reminders: reminders,
 );
 
-/// Due [inDays] from today: negative is late.
-Reminder _reminder(String text, int inDays) => (
+/// A task about [personId], due [inDays] from today: negative is late.
+Task _about(String personId, String text, int inDays, {Repeat? repeat}) => Task(
   id: 'r-$text',
-  text: text,
+  title: text,
+  note: null,
   dueOn: addDays(today(), inDays),
+  doneOn: null,
   createdAt: DateTime.utc(2026),
-  repeat: null,
+  repeat: repeat,
+  personId: personId,
 );
 
 const _markPriceList = 'Mark "Send her the price list" done';
@@ -263,50 +265,41 @@ void main() {
     expect(find.text('0 of 1 done'), findsOneWidget);
   });
 
-  testWidgets('a repeating reminder says how it repeats (#486)', (
+  testWidgets('a repeating task about her says how it repeats (#486)', (
     tester,
   ) async {
-    final reminder = _reminder('Ask how the oils go', 0);
-    final people = FakePeopleRepository([
-      _on(
+    final people = FakePeopleRepository([_on('p1', 'Anna')]);
+    final tasks = FakeTaskRepository([
+      _about(
         'p1',
-        'Anna',
-        reminders: [
-          (
-            id: reminder.id,
-            text: reminder.text,
-            dueOn: reminder.dueOn,
-            createdAt: reminder.createdAt,
-            repeat: (
-              every: 1,
-              unit: RepeatUnit.month,
-              from: DateTime(2026, 10, 3),
-              until: null,
-              scheduledOn: reminder.dueOn,
-            ),
-          ),
-        ],
+        'Ask how the oils go',
+        0,
+        repeat: (
+          every: 1,
+          unit: RepeatUnit.month,
+          from: DateTime(2026, 10, 3),
+          until: null,
+          scheduledOn: addDays(today(), 0),
+        ),
       ),
     ]);
-    await pumpLoomia(tester, size: _tallPhone, people: people);
+    await pumpLoomia(tester, size: _tallPhone, people: people, tasks: tasks);
 
     expect(find.text('Every month on the 3rd'), findsOneWidget);
   });
 
-  testWidgets('a reminder joins Priority beside the step; the person counts '
-      'once', (tester) async {
+  testWidgets('a task about her joins Priority beside the step; the person '
+      'counts once', (tester) async {
     final people = FakePeopleRepository([
-      _on(
-        'p1',
-        'Anna',
-        reminders: [
-          _reminder('Send her the price list', -2),
-          _reminder('Next week', 7),
-        ],
-      ),
-      _on('p2', 'Bruno', at: 2, reminders: [_reminder('Call back', 0)]),
+      _on('p1', 'Anna'),
+      _on('p2', 'Bruno', at: 2),
     ]);
-    await pumpLoomia(tester, size: _tallPhone, people: people);
+    final tasks = FakeTaskRepository([
+      _about('p1', 'Send her the price list', -2),
+      _about('p1', 'Next week', 7),
+      _about('p2', 'Call back', 0),
+    ]);
+    await pumpLoomia(tester, size: _tallPhone, people: people, tasks: tasks);
 
     expect(find.text('2 people to follow up today'), findsOneWidget);
     expect(find.text('Send her the price list'), findsOneWidget);
@@ -322,14 +315,14 @@ void main() {
     expect(reminder.dy, lessThan(step.dy));
   });
 
-  testWidgets('ticking a reminder leaves the step tickable, and it goes', (
-    tester,
-  ) async {
-    final people = FakePeopleRepository([
-      _on('p1', 'Anna', reminders: [_reminder('Send her the price list', -2)]),
+  testWidgets('ticking a task about her leaves the step tickable, and it '
+      'goes', (tester) async {
+    final people = FakePeopleRepository([_on('p1', 'Anna')]);
+    final tasks = FakeTaskRepository([
+      _about('p1', 'Send her the price list', -2),
     ]);
-    await pumpLoomia(tester, size: _phone, people: people);
-    people.gate = Completer<void>();
+    await pumpLoomia(tester, size: _phone, people: people, tasks: tasks);
+    tasks.gate = Completer<void>();
 
     await tester.tap(find.byTooltip(_markPriceList));
     await tester.pump();
@@ -344,13 +337,15 @@ void main() {
           .onPressed,
       isNotNull,
     );
-    people.gate!.complete();
-    people.gate = null;
+    tasks.gate!.complete();
+    tasks.gate = null;
     await tester.pumpAndSettle();
 
     expect(
-      people.calls,
-      contains('completeReminder(r-Send her the price list)'),
+      tasks.calls,
+      contains(
+        'setDone(r-Send her the price list, ${today().toIso8601String().substring(0, 10)})',
+      ),
     );
     expect(find.text('Send her the price list'), findsNothing);
     expect(find.byTooltip(_markFirst), findsOneWidget);

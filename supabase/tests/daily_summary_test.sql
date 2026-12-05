@@ -44,7 +44,8 @@ insert into public.person
   ('00000000-0000-0000-0000-0000000000d1',
    '00000000-0000-0000-0000-00000000000d', 'Dan', 'customer',
    null, null, null, null);
-insert into public.reminder (owner_id, person_id, text, due_on) values
+-- Reminders are tasks about a person since #607.
+insert into public.task (owner_id, person_id, title, due_on) values
   ('00000000-0000-0000-0000-00000000000a',
    '00000000-0000-0000-0000-0000000000a1', 'Call', '2026-10-12'),
   ('00000000-0000-0000-0000-00000000000a',

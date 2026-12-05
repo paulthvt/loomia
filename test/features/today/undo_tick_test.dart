@@ -2,12 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/undo_tick.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_harness.dart';
 import '../contacts/fake_activity_repository.dart';
 import '../contacts/fake_people_repository.dart';
+import '../tasks/fake_task_repository.dart';
 
 // Undo a tick on Today (#372).
 
@@ -15,13 +17,12 @@ const _phone = Size(390, 1400);
 const _markFirst = 'Mark "Send a first message" done';
 const _markPriceList = 'Mark "Send her the price list" done';
 
-Person _anna({List<Reminder> reminders = const []}) => Person(
+Person _anna() => Person(
   id: 'p1',
   name: 'Anna',
   stage: Stage.prospect,
   stageSince: DateTime.utc(2026, 3, 4),
   place: (workflowId: 'samples', atPosition: 1, lastTick: today()),
-  reminders: reminders,
 );
 
 Person _bruno() => Person(
@@ -60,21 +61,25 @@ void main() {
     expect(activities.store, isEmpty);
   });
 
-  testWidgets('Undo on a reminder brings it back', (tester) async {
-    people = FakePeopleRepository([
-      _anna(
-        reminders: [
-          (
-            id: 'r1',
-            text: 'Send her the price list',
-            dueOn: today(),
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
+  testWidgets('Undo on a task about her brings it back', (tester) async {
+    final tasks = FakeTaskRepository([
+      Task(
+        id: 'r1',
+        title: 'Send her the price list',
+        note: null,
+        dueOn: today(),
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p1',
       ),
-    ])..activities = activities;
-    await pump(tester);
+    ]);
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: people,
+      activities: activities,
+      tasks: tasks,
+    );
     await tester.tap(find.byTooltip(_markPriceList));
     await tester.pumpAndSettle();
     expect(find.byTooltip(_markPriceList), findsNothing);
@@ -82,9 +87,47 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
 
-    expect(people.calls, contains('undoReminder(r1)'));
+    expect(tasks.calls, contains('setDone(r1, null)'));
     expect(find.byTooltip(_markPriceList), findsOneWidget);
     expect(activities.store, isEmpty);
+  });
+
+  testWidgets('Undo on a task about her reads the count and the book again', (
+    tester,
+  ) async {
+    final tasks = FakeTaskRepository([
+      Task(
+        id: 'r1',
+        title: 'Send her the price list',
+        note: null,
+        dueOn: today(),
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: 'p1',
+      ),
+    ]);
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: people,
+      activities: activities,
+      tasks: tasks,
+    );
+    await tester.tap(find.byTooltip(_markPriceList));
+    await tester.pumpAndSettle();
+    final counts = activities.calls.where((c) => c.startsWith('doneOn')).length;
+    final books = people.calls.where((c) => c == 'list()').length;
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    // The server took the history entry back: Today's count and her last
+    // contact are read again.
+    expect(
+      activities.calls.where((c) => c.startsWith('doneOn')).length,
+      greaterThan(counts),
+    );
+    expect(people.calls.where((c) => c == 'list()').length, greaterThan(books));
   });
 
   testWidgets('Undo on an LRP renewal unchecks it', (tester) async {

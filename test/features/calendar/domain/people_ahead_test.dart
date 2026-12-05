@@ -1,21 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 
-Person _person(String id, String name, List<Reminder> reminders) => Person(
+Person _person(String id, String name) => Person(
   id: id,
   name: name,
   stage: Stage.prospect,
   stageSince: DateTime.utc(2026),
-  reminders: reminders,
 );
 
-Reminder _reminder(String id, DateTime due) => (
+/// A task about [personId].
+Task _task(String id, String personId, DateTime due) => Task(
   id: id,
-  text: 'Text $id',
+  title: 'Text $id',
+  note: null,
   dueOn: due,
+  doneOn: null,
   createdAt: DateTime.utc(2026),
-  repeat: null,
+  personId: personId,
 );
 
 void main() {
@@ -24,17 +27,14 @@ void main() {
 
   test('people per day: one per person, from today on', () {
     final ahead = PeopleAhead(
-      people: [
-        _person('a', 'Anna', [
-          _reminder('r1', thursday),
-          _reminder('r2', thursday),
-        ]),
-        _person('b', 'Bruno', [
-          _reminder('r3', thursday),
-          _reminder('r4', DateTime(2026, 10, 5)),
-        ]),
-      ],
+      people: [_person('a', 'Anna'), _person('b', 'Bruno')],
       workflows: const [],
+      tasks: [
+        _task('r1', 'a', thursday),
+        _task('r2', 'a', thursday),
+        _task('r3', 'b', thursday),
+        _task('r4', 'b', DateTime(2026, 10, 5)),
+      ],
       today: today,
     );
 

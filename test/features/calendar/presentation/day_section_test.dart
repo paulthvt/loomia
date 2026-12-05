@@ -5,6 +5,7 @@ import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,15 +32,18 @@ void main() {
         name: 'Person $id',
         stage: Stage.prospect,
         stageSince: DateTime.utc(2026),
-        reminders: [
-          (
-            id: id,
-            text: 'Call',
-            dueOn: day,
-            createdAt: DateTime.utc(2026),
-            repeat: null,
-          ),
-        ],
+      ),
+  ];
+  final about = [
+    for (final id in ['a', 'b', 'c'])
+      Task(
+        id: id,
+        title: 'Call',
+        note: null,
+        dueOn: day,
+        doneOn: null,
+        createdAt: DateTime.utc(2026),
+        personId: id,
       ),
   ];
 
@@ -65,6 +69,7 @@ void main() {
                 people: people,
                 workflows: const [],
                 events: events,
+                tasks: about,
                 today: day,
               ),
               onOpen: (_) {},

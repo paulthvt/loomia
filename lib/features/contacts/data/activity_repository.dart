@@ -39,25 +39,25 @@ class ActivityRepository {
         return activityFromRow(row);
       });
 
-  /// The entry and a reminder about [personId] (#219), in one transaction on
-  /// the server: both are saved, or neither.
-  Future<void> addWithReminder(
+  /// The entry and a task about [personId] (#219, a task since #607), in
+  /// one transaction on the server: both are saved, or neither.
+  Future<void> addWithTask(
     String personId,
     ActivityDraft draft,
-    String remind,
-    DateTime remindOn,
+    String title,
+    DateTime dueOn,
   ) => guardPeople(() async {
     final row = activityDraftToRow(personId, draft);
     await _client.rpc<Object?>(
-      'log_with_reminder',
+      'log_with_task',
       params: {
         'p_person': personId,
         'p_kind': row['kind'],
         'p_text': row['text'],
         'p_on': row['happened_on'],
         'p_amount': row['amount'],
-        'p_remind': remind.trim(),
-        'p_remind_on': dayColumn(remindOn),
+        'p_task_title': title.trim(),
+        'p_task_on': dayColumn(dueOn),
       },
     );
   });

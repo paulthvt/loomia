@@ -19,16 +19,11 @@ class PeopleRepository {
 
   static const String _table = 'person';
 
-  /// Every column, the server's computed step, due day and last contact, the
-  /// open reminders and the tags' ids.
+  /// Every column, the server's computed step, due day and last contact, and
+  /// the tags' ids.
   static const String _columns =
       '*, current_step_id, due_on, planned_event_id, needs_next, '
-      'last_contact_on, '
-      'reminder($_reminderColumns), person_tag(tag_id)';
-
-  static const String _reminderColumns =
-      'id, text, due_on, created_at, repeat_every, repeat_unit, repeat_from, '
-      'repeat_until, scheduled_on';
+      'last_contact_on, person_tag(tag_id)';
 
   /// Unordered: the controller sorts by `searchKey`, which Postgres collation
   /// does not match.
@@ -231,72 +226,6 @@ class PeopleRepository {
         return personFromRow(row);
       });
 
-  /// A reminder for [personId], as saved.
-  Future<Reminder> addReminder(
-    String personId,
-    String text,
-    DateTime dueOn, {
-    Repeat? repeat,
-  }) => guardPeople(() async {
-    final row = await _client
-        .from('reminder')
-        .insert({
-          'person_id': personId,
-          'text': text.trim(),
-          'due_on': dayColumn(dueOn),
-          ...repeatColumns(repeat),
-        })
-        .select(_reminderColumns)
-        .single();
-    return reminderFromRow(row);
-  });
-
-  /// Writes the repeat too: null clears it.
-  Future<Reminder> updateReminder(
-    String id,
-    String text,
-    DateTime dueOn, {
-    Repeat? repeat,
-  }) => guardPeople(() async {
-    final row = await _client
-        .from('reminder')
-        .update({
-          'text': text.trim(),
-          'due_on': dayColumn(dueOn),
-          ...repeatColumns(repeat),
-        })
-        .eq('id', id)
-        .select(_reminderColumns)
-        .single();
-    return reminderFromRow(row);
-  });
-
-  Future<void> deleteReminder(String id) =>
-      guardPeople(() => _client.from('reminder').delete().eq('id', id));
-
-  /// Ticks a reminder: the history entry and the delete, in one transaction
-  /// on the server. One already gone (ticked on another device) is refused.
-  ///
-  /// Returns nothing: PostgREST would read an embedded `reminder(...)` and
-  /// `last_contact_on` in the call's own snapshot, before its delete and
-  /// insert, so the person it returns still has the reminder. The caller
-  /// reads the book again.
-  Future<void> completeReminder(String id, DateTime on) => guardPeople(
-    () => _client.rpc<Object?>(
-      'complete_reminder',
-      params: {'p_reminder': id, 'p_on': dayColumn(on)},
-    ),
-  );
-
-  /// Delete, This reminder (#486): a repeating reminder moves to its next
-  /// day with no history entry, or goes past the end of its schedule.
-  Future<void> skipReminder(String id, DateTime on) => guardPeople(
-    () => _client.rpc<Object?>(
-      'skip_reminder',
-      params: {'p_reminder': id, 'p_on': dayColumn(on)},
-    ),
-  );
-
   /// Takes back the tick of [stepId] on [on] (#372): the step, its due day
   /// ([lastTick], as before the tick), the entry, and an LRP the tick
   /// started. [updatedAt] is the person's as the tick returned it; any
@@ -323,31 +252,6 @@ class PeopleRepository {
         .single();
     return personFromRow(row);
   });
-
-  /// Brings back [reminder], ticked on [on] for [personId], with its entry
-  /// gone; a repeating one back on its day, rule included (#486). Returns nothing, as [completeReminder]: the caller reads again.
-  Future<void> undoReminder(
-    String personId,
-    Reminder reminder,
-    DateTime on,
-    String updatedAt,
-  ) => _undo(
-    () => _client.rpc<Object?>(
-      reminder.repeat == null ? 'undo_reminder' : 'undo_repeating_reminder',
-      params: {
-        'p_reminder': reminder.id,
-        'p_person': personId,
-        'p_text': reminder.text,
-        'p_due_on': dayColumn(reminder.dueOn),
-        'p_created_at': reminder.createdAt.toIso8601String(),
-        if (reminder.repeat case final repeat?)
-          ...repeatColumns(repeat)
-              .map((key, value) => MapEntry('p_$key', value)),
-        'p_on': dayColumn(on),
-        'p_updated_at': updatedAt,
-      },
-    ),
-  );
 
   /// The renewal on [renewal] unchecked again, back to [previous].
   Future<Person> undoLoyaltyCheck(
@@ -546,25 +450,12 @@ Person personFromRow(Map<String, dynamic> row) {
       final String day => DateTime.parse(day),
       _ => null,
     },
-    reminders: sortedReminders([
-      for (final reminder in (row['reminder'] as List?) ?? const [])
-        reminderFromRow(reminder as Map<String, dynamic>),
-    ]),
     tagIds: {
       for (final link in (row['person_tag'] as List?) ?? const [])
         (link as Map<String, dynamic>)['tag_id'] as String,
     },
   );
 }
-
-Reminder reminderFromRow(Map<String, dynamic> row) => (
-  id: row['id'] as String,
-  text: row['text'] as String,
-  // A bare date parses as local midnight.
-  dueOn: DateTime.parse(row['due_on'] as String),
-  createdAt: DateTime.parse(row['created_at'] as String),
-  repeat: repeatFromRow(row),
-);
 
 /// What an update writes: everything the user can edit, except the stage and
 /// the workflow fields. Only [PeopleRepository.setStage] writes it, so a stale

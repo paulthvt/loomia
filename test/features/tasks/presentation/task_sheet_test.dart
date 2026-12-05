@@ -8,7 +8,9 @@ import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/data/follow_up_repository.dart';
 import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
+import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
+import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/notifications/data/notifications_repository.dart';
 import 'package:loomia/features/notifications/data/push.dart';
 import 'package:loomia/features/notifications/domain/notification_settings.dart';
@@ -24,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/fake_auth_repository.dart';
 import '../../calendar/fake_follow_up_repository.dart';
+import '../../contacts/fake_people_repository.dart';
 import '../../notifications/fake_notifications_repository.dart';
 import '../../notifications/fake_push.dart';
 import '../fake_task_repository.dart';
@@ -43,6 +46,7 @@ Future<void> _pumpHarness(
   FakePush? push,
   FakeNotificationsRepository? notifications,
   FakeFollowUpRepository? followUps,
+  FakePeopleRepository? people,
 }) async {
   final auth = FakeAuthRepository()
     ..session = true
@@ -53,6 +57,9 @@ Future<void> _pumpHarness(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         taskRepositoryProvider.overrideWithValue(tasks),
+        peopleRepositoryProvider.overrideWithValue(
+          people ?? FakePeopleRepository(),
+        ),
         followUpRepositoryProvider.overrideWithValue(
           followUps ?? FakeFollowUpRepository(),
         ),
@@ -227,6 +234,76 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Pick her kit'), findsOneWidget);
+    });
+  });
+
+  group('who it is about (#607)', () {
+    final cecile = Person(
+      id: 'p1',
+      name: 'Cécile Marle',
+      stage: Stage.team,
+      stageSince: DateTime.utc(2026, 9),
+    );
+
+    testWidgets('from Today: no one, then a person picked', (tester) async {
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        people: FakePeopleRepository([cecile]),
+        open: (context) => showTask(context, day: DateTime(2026, 12, 5)),
+      );
+
+      expect(find.text('No one'), findsOneWidget);
+      await tester.tap(find.text('No one'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cécile Marle'));
+      await tester.pumpAndSettle();
+      await tester.enterText(whatField, 'Call back');
+      await save(tester);
+
+      expect(tasks.calls, contains('add(Call back, 2026-12-05, person: p1)'));
+    });
+
+    testWidgets('from her page: about her already, and clearable', (
+      tester,
+    ) async {
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        people: FakePeopleRepository([cecile]),
+        open: (context) =>
+            showTask(context, day: DateTime(2026, 12, 5), about: cecile),
+      );
+
+      expect(find.text('Cécile Marle'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove the person'));
+      await tester.pumpAndSettle();
+      await tester.enterText(whatField, 'Order flyers');
+      await save(tester);
+
+      expect(tasks.calls, contains('add(Order flyers, 2026-12-05)'));
+    });
+
+    testWidgets('editing keeps who it is about', (tester) async {
+      final task = await tasks.add((
+        title: 'Call back',
+        note: null,
+        dueOn: DateTime(2026, 12, 5),
+        dueTime: null,
+        alert: true,
+        repeat: null,
+      ), personId: 'p1');
+      await _pumpHarness(
+        tester,
+        tasks: tasks,
+        people: FakePeopleRepository([cecile]),
+        open: (context) =>
+            showTask(context, day: DateTime(2026, 12, 5), editing: task),
+      );
+
+      expect(find.text('Cécile Marle'), findsOneWidget);
+      await save(tester);
+      expect(tasks.store[task.id]!.personId, 'p1');
     });
   });
 

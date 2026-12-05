@@ -19,31 +19,44 @@ import 'package:material_ui/material_ui.dart';
 final _today = DateTime(2026, 10, 7);
 final _day = DateTime(2026, 10, 8);
 
-Reminder _reminder(String id, DateTime on) => (
+/// A task about [personId].
+Task _about(String id, String personId, DateTime on) => Task(
   id: id,
-  text: 'Call $id',
+  title: 'Call $id',
+  note: null,
   dueOn: on,
+  doneOn: null,
   createdAt: DateTime.utc(2026),
-  repeat: null,
+  personId: personId,
 );
 
-Person _person(String id, String name, List<Reminder> reminders) => Person(
+Person _person(String id, String name) => Person(
   id: id,
   name: name,
   stage: Stage.prospect,
   stageSince: DateTime.utc(2026),
-  reminders: reminders,
 );
 
 /// Five people on the 8th as in the Figma, Léa with two things; one on the
 /// 6th, before today.
 final _people = [
-  _person('b', 'Bruno Keller', [_reminder('b', _day)]),
-  _person('c', 'Camille Roux', [_reminder('c', _day)]),
-  _person('cl', 'Claire Moreau', [_reminder('cl', _day)]),
-  _person('h', 'Hugo Martin', [_reminder('h', _day)]),
-  _person('l', 'Léa Fontaine', [_reminder('l1', _day), _reminder('l2', _day)]),
-  _person('p', 'Past Person', [_reminder('p', DateTime(2026, 10, 6))]),
+  _person('b', 'Bruno Keller'),
+  _person('c', 'Camille Roux'),
+  _person('cl', 'Claire Moreau'),
+  _person('h', 'Hugo Martin'),
+  _person('l', 'Léa Fontaine'),
+  _person('p', 'Past Person'),
+];
+
+/// What [_people] are due for.
+final _aboutThem = [
+  _about('b', 'b', _day),
+  _about('c', 'c', _day),
+  _about('cl', 'cl', _day),
+  _about('h', 'h', _day),
+  _about('l1', 'l', _day),
+  _about('l2', 'l', _day),
+  _about('p', 'p', DateTime(2026, 10, 6)),
 ];
 
 Future<List<String>> _pump(
@@ -51,6 +64,7 @@ Future<List<String>> _pump(
   List<Person> people = const [],
   List<CalendarEvent> events = const [],
   List<Task> tasks = const [],
+  List<Task>? about,
   CalendarMode mode = CalendarMode.month,
   bool desktop = false,
   DateTime? selected,
@@ -76,6 +90,7 @@ Future<List<String>> _pump(
             people: people,
             workflows: const [],
             events: events,
+            tasks: about ?? _aboutThem,
             today: _today,
           ),
           onOpenPerson: (person) => opened.add(person.id),
@@ -247,14 +262,13 @@ void main() {
     testWidgets('another day fades in under the old one (#384)', (
       tester,
     ) async {
-      final people = [
-        ..._people,
-        _person('z', 'Zoé', [_reminder('z', DateTime(2026, 10, 9))]),
-      ];
-      await _pump(tester, people: people);
+      final people = [..._people, _person('z', 'Zoé')];
+      final about = [..._aboutThem, _about('z', 'z', DateTime(2026, 10, 9))];
+      await _pump(tester, people: people, about: about);
       await _pump(
         tester,
         people: people,
+        about: about,
         selected: DateTime(2026, 10, 9),
         settle: false,
       );
@@ -267,17 +281,20 @@ void main() {
     });
 
     testWidgets('another day starts folded again', (tester) async {
-      final people = [
-        ..._people,
-        _person('z', 'Zoé', [_reminder('z', DateTime(2026, 10, 9))]),
-      ];
-      await _pump(tester, people: people);
+      final people = [..._people, _person('z', 'Zoé')];
+      final about = [..._aboutThem, _about('z', 'z', DateTime(2026, 10, 9))];
+      await _pump(tester, people: people, about: about);
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
 
-      await _pump(tester, people: people, selected: DateTime(2026, 10, 9));
+      await _pump(
+        tester,
+        people: people,
+        about: about,
+        selected: DateTime(2026, 10, 9),
+      );
       expect(find.text('One person to follow up'), findsOneWidget);
-      await _pump(tester, people: people);
+      await _pump(tester, people: people, about: about);
       expect(find.text('5 people to follow up'), findsOneWidget);
     });
 

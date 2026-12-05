@@ -15,7 +15,7 @@ class TaskRepository {
   static const String _columns =
       'id, title, note, due_on, done_on, created_at, '
       'repeat_every, repeat_unit, repeat_from, repeat_until, scheduled_on, '
-      'due_time, alert, event_id, from_name';
+      'due_time, alert, event_id, from_name, person_id';
 
   Future<List<Task>> list() => guardPeople(() async {
     final rows = await _client.from(_table).select(_columns);
@@ -23,19 +23,29 @@ class TaskRepository {
   });
 
   /// [eventId]: the event it follows up (#574), set once, here.
-  Future<Task> add(TaskDraft draft, {String? eventId}) => guardPeople(() async {
-    final row = await _client
-        .from(_table)
-        .insert({..._draftColumns(draft), 'event_id': ?eventId})
-        .select(_columns)
-        .single();
-    return taskFromRow(row);
-  });
+  Future<Task> add(TaskDraft draft, {String? eventId, String? personId}) =>
+      guardPeople(() async {
+        final row = await _client
+            .from(_table)
+            .insert({
+              ..._draftColumns(draft),
+              'event_id': ?eventId,
+              'person_id': ?personId,
+            })
+            .select(_columns)
+            .single();
+        return taskFromRow(row);
+      });
 
-  Future<Task> update(String id, TaskDraft draft) => guardPeople(() async {
+  /// [personId] is written as given: null makes it about no one.
+  Future<Task> update(
+    String id,
+    TaskDraft draft, {
+    required String? personId,
+  }) => guardPeople(() async {
     final row = await _client
         .from(_table)
-        .update(_draftColumns(draft))
+        .update({..._draftColumns(draft), 'person_id': personId})
         .eq('id', id)
         .select(_columns)
         .single();
@@ -118,6 +128,7 @@ Task taskFromRow(Map<String, dynamic> row) => Task(
   alert: row['alert'] as bool? ?? true,
   eventId: row['event_id'] as String?,
   fromName: row['from_name'] as String?,
+  personId: row['person_id'] as String?,
 );
 
 /// Postgres `time` ("14:00:00") as a [TaskTime]; null stays null.

@@ -3,6 +3,7 @@ import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/data/activity_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
+import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
 
 /// One person's history, fetched when their page opens and dropped when it
 /// closes. Keyed by person id: ids are uuids, so no account ever reads another
@@ -42,13 +43,17 @@ class HistoryController extends AsyncNotifier<List<Activity>> {
         final activity = await _repository.add(personId, draft);
         _change((entries) => [...entries, activity]);
       } else {
-        await _repository.addWithReminder(
+        await _repository.addWithTask(
           personId,
           draft,
           remind.text,
           remind.dueOn,
         );
-        if (ref.mounted) ref.invalidateSelf();
+        if (ref.mounted) {
+          ref.invalidateSelf();
+          // The task is theirs now: the list shows it (#607).
+          ref.invalidate(tasksProvider(ref.read(accountProvider)?.email));
+        }
       }
       _reloadBook();
     } finally {

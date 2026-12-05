@@ -1,5 +1,3 @@
-import 'package:loomia/core/repeat/repeat.dart';
-
 /// Where someone is in the relationship. One stage at a time; people move
 /// forward and sometimes back.
 enum Stage { prospect, customer, team }
@@ -52,7 +50,6 @@ class Person {
     this.plannedEventId,
     this.needsNext = false,
     this.lastContactOn,
-    this.reminders = const [],
     this.photoPath,
     this.loyaltySince,
     this.loyaltyDay,
@@ -153,9 +150,6 @@ class Person {
   /// logged with them, stage changes aside. Local midnight. Read-only.
   final DateTime? lastContactOn;
 
-  /// Their open reminders, soonest first (#217). Read with the book.
-  final List<Reminder> reminders;
-
   /// The Storage path of their photo (#239); null shows initials. Written
   /// only by `PeopleRepository.setPhoto`.
   final String? photoPath;
@@ -188,23 +182,13 @@ class Person {
   final String? updatedAt;
 
   Person withStatus(ProspectStatus? status) =>
-      _copy(prospectStatus: status, reminders: reminders, tagIds: tagIds);
+      _copy(prospectStatus: status, tagIds: tagIds);
 
-  Person withReminders(Iterable<Reminder> reminders) => _copy(
-    prospectStatus: prospectStatus,
-    reminders: sortedReminders(reminders),
-    tagIds: tagIds,
-  );
-
-  Person withTagIds(Set<String> tagIds) => _copy(
-    prospectStatus: prospectStatus,
-    reminders: reminders,
-    tagIds: tagIds,
-  );
+  Person withTagIds(Set<String> tagIds) =>
+      _copy(prospectStatus: prospectStatus, tagIds: tagIds);
 
   Person _copy({
     required ProspectStatus? prospectStatus,
-    required List<Reminder> reminders,
     required Set<String> tagIds,
   }) => Person(
     id: id,
@@ -238,7 +222,6 @@ class Person {
     plannedEventId: plannedEventId,
     needsNext: needsNext,
     lastContactOn: lastContactOn,
-    reminders: reminders,
     photoPath: photoPath,
     loyaltySince: loyaltySince,
     loyaltyDay: loyaltyDay,
@@ -248,31 +231,6 @@ class Person {
     updatedAt: updatedAt,
   );
 }
-
-/// Something the user promised to do with one person, due on a day, outside
-/// any workflow (#217). Ticked: the history keeps it, and the row goes, or
-/// moves to its next day when it repeats (#486).
-typedef Reminder = ({
-  String id,
-  String text,
-
-  /// Local midnight.
-  DateTime dueOn,
-
-  /// Breaks a tie between reminders due the same day.
-  DateTime createdAt,
-
-  /// Null when it doesn't repeat (#486). Repeating: a tick writes the
-  /// history and moves it to its next day.
-  Repeat? repeat,
-});
-
-/// Soonest first; the same day, the oldest first.
-List<Reminder> sortedReminders(Iterable<Reminder> reminders) =>
-    [...reminders]..sort((a, b) {
-      final byDay = a.dueOn.compareTo(b.dueOn);
-      return byDay != 0 ? byDay : a.createdAt.compareTo(b.createdAt);
-    });
 
 /// What Add someone collects.
 typedef PersonDraft = ({

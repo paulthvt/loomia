@@ -2,13 +2,13 @@ import 'package:flutter/widget_previews.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
-import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/core/ui/preview_photo.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/contact_list.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -194,19 +194,25 @@ Widget _details({
       ? null
       : NextStepCard(
           // As in Figma "Reminders — #217": one late, one later that repeats.
-          person: _sample.first.withReminders([
-            (
+          person: _sample.first,
+          tasks: [
+            Task(
               id: 'r1',
-              text: 'Call back about the diffuser',
+              title: 'Call back about the diffuser',
+              note: null,
               dueOn: DateTime(2026, 9, 27),
+              doneOn: null,
               createdAt: DateTime.utc(2026, 9),
-              repeat: null,
+              personId: 'p1',
             ),
-            (
+            Task(
               id: 'r2',
-              text: 'Send her the price list',
+              title: 'Send her the price list',
+              note: null,
               dueOn: DateTime(2026, 10, 4),
+              doneOn: null,
               createdAt: DateTime.utc(2026, 9),
+              personId: 'p1',
               // Repeating (#486): the row shows the repeat icon.
               repeat: (
                 every: 1,
@@ -216,7 +222,7 @@ Widget _details({
                 scheduledOn: DateTime(2026, 10, 4),
               ),
             ),
-          ]),
+          ],
           progress: OnStep(
             workflow: _samples,
             step: _samples.steps[3],
@@ -230,9 +236,9 @@ Widget _details({
           onNotNow: () {},
           onFollowWith: () {},
           onBecameCustomer: () {},
-          onTickReminder: (_) {},
-          onEditReminder: (_) {},
-          onAddReminder: () {},
+          onTickTask: (_) {},
+          onEditTask: (_) {},
+          onAddTask: () {},
         ),
 );
 

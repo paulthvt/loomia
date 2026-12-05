@@ -63,6 +63,7 @@ Task _task({
   DateTime? doneOn,
   String? eventId,
   String? fromName,
+  String? personId,
 }) => Task(
   id: id,
   title: title,
@@ -72,6 +73,7 @@ Task _task({
   createdAt: DateTime.utc(2026, 10, 1),
   eventId: eventId,
   fromName: fromName,
+  personId: personId,
 );
 
 void main() {
@@ -108,6 +110,33 @@ void main() {
       ),
     );
   }
+
+  testWidgets('a task about someone is under her, not in For me (#607)', (
+    tester,
+  ) async {
+    final anna = Person(
+      id: 'anna',
+      name: 'Anna',
+      stage: Stage.customer,
+      stageSince: DateTime.utc(2026, 9),
+    );
+    final day = today();
+    await pumpLoomia(
+      tester,
+      size: const Size(390, 1400),
+      people: FakePeopleRepository([anna]),
+      tasks: FakeTaskRepository([
+        _task(id: 't1', title: 'Order flyers', dueOn: day),
+        _task(id: 't2', title: 'Call Anna back', dueOn: day, personId: 'anna'),
+      ]),
+    );
+
+    expect(find.text('Call Anna back'), findsOneWidget);
+    expect(find.text('Order flyers'), findsOneWidget);
+    final forMe = tester.getTopLeft(find.text('For me')).dy;
+    expect(tester.getTopLeft(find.text('Call Anna back')).dy, lessThan(forMe));
+    expect(tester.getTopLeft(find.text('Order flyers')).dy, greaterThan(forMe));
+  });
 
   group('where a task comes from (#607)', () {
     testWidgets('the event it was written from, or who sent it', (

@@ -15,7 +15,10 @@ import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/data/follow_up_repository.dart';
 import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
 import 'package:loomia/features/calendar/presentation/follow_ups_controller.dart';
+import 'package:loomia/features/calendar/presentation/people_picker.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
+import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/reminder_sheet.dart';
 import 'package:loomia/features/notifications/data/push.dart';
@@ -33,6 +36,7 @@ Future<Task?> showTask(
   Task? editing,
   String? eventId,
   Teammate? teammate,
+  Person? about,
 }) => LoomiaDialog.show<Task>(
   context,
   (_) => _TaskForm(
@@ -40,6 +44,7 @@ Future<Task?> showTask(
     editing: editing,
     eventId: eventId,
     teammate: teammate,
+    about: about,
   ),
 );
 
@@ -53,6 +58,7 @@ class _TaskForm extends ConsumerStatefulWidget {
     this.editing,
     this.eventId,
     this.teammate,
+    this.about,
   });
 
   /// The day this task is being created for; ignored when editing.
@@ -66,6 +72,10 @@ class _TaskForm extends ConsumerStatefulWidget {
 
   /// Set with [eventId] when adding: For me / For them.
   final Teammate? teammate;
+
+  /// Who a new task is about to start with (#607): the contact it is added
+  /// from, or the person of a one-person event.
+  final Person? about;
 
   @override
   ConsumerState<_TaskForm> createState() => _TaskFormState();
@@ -81,6 +91,9 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
 
   // For the teammate (#574): what and when only, sent to their account.
   bool _forTeammate = false;
+
+  /// Who it is about (#607); null: no one.
+  late String? _aboutId = widget.editing?.personId ?? widget.about?.id;
   String? _sendFailed;
   Teammate? get _teammate =>
       widget.editing == null && widget.eventId != null ? widget.teammate : null;
@@ -261,12 +274,55 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     await _write((tasks) async {
       if (arms) await _armPushes();
       final saved = await (editing == null
-          ? tasks.add(draft, eventId: widget.eventId)
-          : tasks.save(editing.id, draft));
+          ? tasks.add(draft, eventId: widget.eventId, personId: _aboutId)
+          : tasks.save(editing.id, draft, about: (personId: _aboutId)));
       // The OS prompt, once the task is safe; no answer is a failure.
       if (arms && _allowed != true) await ref.read(pushProvider).ask();
       return saved;
     });
+  }
+
+  /// Who it is about: a person from the book, or no one.
+  Widget _aboutField(AppLocalizations l10n) {
+    final book =
+        ref.watch(peopleProvider(ref.watch(accountProvider)?.email)).value ??
+        const <Person>[];
+    final name = _aboutId == null
+        ? null
+        : book.where((p) => p.id == _aboutId).firstOrNull?.name ??
+              (widget.about?.id == _aboutId ? widget.about?.name : null);
+    Future<void> pick() async {
+      final person = await pickPerson(context, people: book);
+      if (person != null && mounted) setState(() => _aboutId = person.id);
+    }
+
+    return LabeledField(
+      label: l10n.taskAbout,
+      child: InkWell(
+        onTap: _saving ? null : () => unawaited(pick()),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            suffixIcon: _aboutId == null
+                ? const Icon(Icons.person_add_alt_rounded)
+                : IconButton(
+                    tooltip: l10n.taskAboutClear,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _aboutId = null),
+                  ),
+          ),
+          child: Text(
+            name ?? l10n.taskAboutNobody,
+            style: name == null
+                ? Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: LoomiaColors.of(context).textMuted)
+                : null,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _repeatFields() => RepeatFields(
@@ -453,6 +509,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
                 }
               }),
             ),
+            if (!sending) _aboutField(l10n),
             if (sending)
               Text(
                 l10n.followUpForHint(teammate.name),

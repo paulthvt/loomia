@@ -235,6 +235,15 @@ class EventPane extends ConsumerWidget {
           day: followUpDay(event.day, today()),
           eventId: event.id,
           teammate: teammate,
+          // A one-person event: the to-do is about her (#607).
+          about: event.attendees.length == 1
+              ? people
+                    .where(
+                      (p) => p.person.id == event.attendees.single.personId,
+                    )
+                    .firstOrNull
+                    ?.person
+              : null,
         ),
       ),
       sent: sent,
