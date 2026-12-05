@@ -54,18 +54,31 @@ void main() {
 
   test('no plan this month', () async {
     final c = container(FakeGoalsRepository());
+    c.listen(goalsProvider('p@example.com'), (_, _) {});
+
+    expect((await c.read(goalsProvider('p@example.com').future)).plan, isNull);
+  });
+
+  test('signed out: an empty month, nothing read (#621)', () async {
+    final goals = FakeGoalsRepository();
+    final c = container(goals);
     c.listen(goalsProvider(null), (_, _) {});
 
-    expect((await c.read(goalsProvider(null).future)).plan, isNull);
+    final month = await c.read(goalsProvider(null).future);
+
+    expect(month.month, thisMonth);
+    expect(month.plan, isNull);
+    expect(month.plans, isEmpty);
+    expect(goals.calls, isEmpty);
   });
 
   test('a failure surfaces as the failure', () async {
     final goals = FakeGoalsRepository()..failWith = PeopleFailure.network;
     final c = container(goals);
-    c.listen(goalsProvider(null), (_, _) {});
+    c.listen(goalsProvider('p@example.com'), (_, _) {});
 
     await expectLater(
-      c.read(goalsProvider(null).future),
+      c.read(goalsProvider('p@example.com').future),
       throwsA(PeopleFailure.network),
     );
   });

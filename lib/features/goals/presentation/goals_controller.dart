@@ -17,18 +17,34 @@ typedef GoalsMonth = ({
   List<MonthPlan> plans,
 });
 
-/// Per account, like `peopleProvider`. Dropped when the tab is left, so
-/// coming back recounts the month. No automatic retry: a failed load shows
-/// its error with Try again.
+/// Per account, like `peopleProvider`: empty without one, so the frame
+/// Today still draws after sign-out reads nothing (#621). Dropped when the
+/// tab is left, so coming back recounts the month. No automatic retry: a
+/// failed load shows its error with Try again.
 final goalsProvider = FutureProvider.autoDispose.family<GoalsMonth, String?>(
-  (ref, _) => _load(ref),
+  (ref, owner) => _load(ref, owner),
   retry: (error, _) => null,
 );
 
-Future<GoalsMonth> _load(Ref ref) async {
+Future<GoalsMonth> _load(Ref ref, String? owner) async {
   final repository = ref.watch(goalsRepositoryProvider);
   final day = today();
   final month = DateTime(day.year, day.month);
+  if (owner == null) {
+    return (
+      month: month,
+      plan: null,
+      progress: const Progress(
+        ownVolume: 0,
+        prospects: 0,
+        customers: 0,
+        teamMembers: 0,
+        loyalty: 0,
+      ),
+      forecast: 0,
+      plans: const <MonthPlan>[],
+    );
+  }
   // ponytail: three round trips one after the other; run them together
   // if the tab feels slow to open.
   final plans = await repository.plans();

@@ -44,6 +44,28 @@ void main() {
     expect(push.registered, ['fr', 'en']);
   });
 
+  testWidgets('signing out registers nothing, though the language changes '
+      '(#621)', (tester) async {
+    final push = FakePush();
+    final auth = FakeAuthRepository()
+      ..session = true
+      ..account = const Account(
+        firstName: 'Pauline',
+        email: 'p@example.com',
+        locale: 'fr',
+      );
+    await pumpLoomia(tester, size: phone, auth: auth, push: push);
+    expect(push.registered, ['fr']);
+
+    auth
+      ..session = false
+      ..account = null
+      ..emit(AuthChange.signedOut);
+    await tester.pumpAndSettle();
+
+    expect(push.registered, ['fr']);
+  });
+
   testWidgets('a tapped push opens Today', (tester) async {
     final push = FakePush();
     final container = await pumpLoomia(tester, size: phone, push: push);

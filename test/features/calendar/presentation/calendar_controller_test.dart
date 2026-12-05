@@ -778,6 +778,23 @@ void main() {
     expect(container.read(eventsProvider(_owner)).isLoading, isTrue);
   });
 
+  test(
+    'closed on another device: no failure, the events reload (#621)',
+    () async {
+      final fake = FakeEventRepository([_workshop]);
+      final container = _container(fake);
+      await container.read(eventsProvider(_owner).future);
+      final events = container.read(eventsProvider(_owner).notifier);
+      fake
+        ..failWith = const EventDone()
+        ..failOnly = 'close(';
+
+      await events.close('e1', const [], const [], DateTime(2026, 10, 9));
+
+      expect(fake.calls.last, 'list()');
+    },
+  );
+
   test('ticking and unticking a step reload the event', () async {
     final fake = FakeEventRepository([_workshop]);
     final container = _container(fake);
