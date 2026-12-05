@@ -1,11 +1,11 @@
--- Undo a tick (#372): each reverse leaves the person, the reminder and the
+-- Undo a tick (#372): each reverse leaves the person and the
 -- history as before the tick, and refuses once the person changed since.
 -- One transaction, so every now() here is the same: the tests pass the
 -- person's updated_at as read after each tick, and a stale one by hand.
 -- Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -30,9 +30,6 @@ insert into public.person (id, name, stage, workflow_id, at_position, last_tick)
 insert into public.person (id, name, stage, loyalty_since, loyalty_day) values
   ('00000000-0000-0000-0000-0000000000a3', 'Sarah', 'customer', '2026-01-15', 15),
   ('00000000-0000-0000-0000-0000000000a4', 'Léa', 'prospect', null, null);
-insert into public.reminder (id, person_id, text, due_on, created_at) values
-  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000a4',
-   'Call back about the diffuser', '2026-10-20', '2026-10-10 09:00:00.123456+00');
 
 -- A plain step.
 select public.complete_step(
@@ -121,42 +118,6 @@ select throws_ok(
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 
--- A reminder.
-select public.complete_reminder('00000000-0000-0000-0000-0000000000d1', '2026-10-24');
-select lives_ok(
-  $$ select public.undo_reminder(
-       '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000a4',
-       'Call back about the diffuser', '2026-10-20',
-       '2026-10-10 09:00:00.123456+00', '2026-10-24',
-       (select updated_at from public.person
-         where id = '00000000-0000-0000-0000-0000000000a4')) $$,
-  'a reminder tick undoes'
-);
-select is(
-  (select (text, due_on, created_at = '2026-10-10 09:00:00.123456+00')::text
-    from public.reminder where id = '00000000-0000-0000-0000-0000000000d1'),
-  '("Call back about the diffuser",2026-10-20,t)',
-  'the reminder is back as it was'
-);
-select is(
-  (select count(*)::int from public.activity
-    where person_id = '00000000-0000-0000-0000-0000000000a4'),
-  0,
-  'the reminder entry is gone'
-);
-select throws_ok(
-  $$ select public.undo_reminder(
-       '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000a4',
-       'Call back about the diffuser', '2026-10-20',
-       '2026-10-10 09:00:00.123456+00', '2026-10-24',
-       (select updated_at from public.person
-         where id = '00000000-0000-0000-0000-0000000000a4')) $$,
-  'P0002', null,
-  'a reminder that is back already is refused'
-);
-
 -- An LRP renewal check.
 select public.check_loyalty(
   '00000000-0000-0000-0000-0000000000a3', '2026-10-15', '2026-10-24',
@@ -184,18 +145,6 @@ select is(
   'the check entry is gone'
 );
 
--- A deleted person: stale, not a foreign-key error.
-select public.complete_reminder('00000000-0000-0000-0000-0000000000d1', '2026-10-24');
-delete from public.person where id = '00000000-0000-0000-0000-0000000000a4';
-select throws_ok(
-  $$ select public.undo_reminder(
-       '00000000-0000-0000-0000-0000000000d1',
-       '00000000-0000-0000-0000-0000000000a4',
-       'Call back about the diffuser', '2026-10-20',
-       '2026-10-10 09:00:00.123456+00', '2026-10-24', now()) $$,
-  'P0002', null,
-  'undo for a deleted person is refused as stale'
-);
 
 select * from finish();
 rollback;

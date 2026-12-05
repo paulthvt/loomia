@@ -1,8 +1,8 @@
 -- A task about a contact (#607, PR 2): its tick goes in their history,
--- its repeats keep them, reminders became tasks. Run with `supabase test db`.
+-- its repeats keep them. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(9);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
 insert into public.person (id, owner_id, name, stage) values
@@ -14,26 +14,8 @@ insert into public.event (id, owner_id, title, starts_at) values
 insert into public.event_attendee (event_id, person_id, owner_id) values
   ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a'),
   ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a');
--- Written before PR 2: a reminder, and follow-ups with no person.
-insert into public.reminder (id, owner_id, person_id, text, due_on) values
-  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'Call back about the kit', '2026-12-10');
-insert into public.task (id, owner_id, title, due_on, event_id) values
-  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'Send the guide', '2026-12-06', '00000000-0000-0000-0000-0000000000e1'),
-  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-00000000000a', 'Book the room', '2026-12-06', '00000000-0000-0000-0000-0000000000e2');
-select public.copy_reminders_to_tasks();
-select public.copy_reminders_to_tasks();
-
--- 1: reminders became tasks, once.
-select results_eq(
-  $$ select person_id, due_on from public.task where title = 'Call back about the kit' $$,
-  $$ values ('00000000-0000-0000-0000-0000000000a2'::uuid, '2026-12-10'::date) $$,
-  'a reminder became one task about its person'
-);
--- 2-3: follow-ups of a one-person event are about that person.
-select is((select person_id from public.task where id = '00000000-0000-0000-0000-0000000000f1'), '00000000-0000-0000-0000-0000000000a1'::uuid,
-  'a follow-up of a one-person event is about its attendee');
-select is((select person_id from public.task where id = '00000000-0000-0000-0000-0000000000f2'), null::uuid,
-  'a group event''s follow-up stays about no one');
+insert into public.task (id, owner_id, title, due_on, event_id, person_id) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'Send the guide', '2026-12-06', '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000a1');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
@@ -90,10 +72,6 @@ select is(
 delete from public.person where id = '00000000-0000-0000-0000-0000000000a2';
 select is((select count(*)::int from public.task where person_id = '00000000-0000-0000-0000-0000000000a2'), 0,
   'her tasks go with her');
-
--- 13: migration-only.
-select ok(not has_function_privilege('authenticated', 'public.copy_reminders_to_tasks()', 'execute'),
-  'the copy is migration-only');
 
 select * from finish();
 rollback;
