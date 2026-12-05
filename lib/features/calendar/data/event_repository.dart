@@ -7,7 +7,8 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// The `event` table. Every method throws [PeopleFailure] and nothing else.
+/// The `event` table. Every method throws [PeopleFailure] and nothing else,
+/// except [close]'s [EventDone].
 /// RLS scopes everything to the user, and `owner_id` defaults to them.
 class EventRepository {
   EventRepository(this._client);
@@ -196,32 +197,41 @@ class EventRepository {
   /// Marks it done (#318), in one transaction: who was there, an Event entry
   /// in each of their histories on [today], past their event step of its
   /// type, a prospect who became a customer, the orders; [inviteNext], who
-  /// missed it, invited to the next one of its type. An event already done,
-  /// or someone not invited, is refused.
+  /// missed it, invited to the next one of its type. Someone not invited is
+  /// refused; an event already done throws [EventDone].
   Future<void> close(
     String eventId,
     List<There> there,
     Iterable<String> inviteNext,
     DateTime today,
-  ) => guardPeople(
-    () => _client.rpc<Object?>(
-      'close_event',
-      params: {
-        'p_event': eventId,
-        'p_there': [
-          for (final person in there)
-            {
-              'person': person.personId,
-              'customer': person.customer,
-              'amount': person.amount,
-              'text': person.text,
-            },
-        ],
-        'p_invite_next': inviteNext.toList(),
-        'p_today': dayColumn(today),
-      },
-    ),
-  );
+  ) => guardPeople(() async {
+    try {
+      await _client.rpc<Object?>(
+        'close_event',
+        params: {
+          'p_event': eventId,
+          'p_there': [
+            for (final person in there)
+              {
+                'person': person.personId,
+                'customer': person.customer,
+                'amount': person.amount,
+                'text': person.text,
+              },
+          ],
+          'p_invite_next': inviteNext.toList(),
+          'p_today': dayColumn(today),
+        },
+      );
+    } on PostgrestException catch (e) {
+      // close_event's other P0001 refusals are bugs; only this one is the
+      // event having been closed elsewhere.
+      if (e.code == 'P0001' && e.message.endsWith('is already done')) {
+        throw const EventDone();
+      }
+      rethrow;
+    }
+  });
 
   /// Ticking a step already ticked (a double tap) keeps the first day.
   Future<void> tick(String eventId, String stepId, DateTime on) => guardPeople(

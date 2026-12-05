@@ -73,6 +73,9 @@ class _PushScopeState extends ConsumerState<PushScope> {
     final locale = Localizations.localeOf(context).languageCode;
     if (locale == _locale) return;
     _locale = locale;
+    // Signing out drops the account's language before this scope goes:
+    // without a session the server refuses the token (#621).
+    if (ref.read(accountProvider) == null) return;
     unawaited(ref.read(pushProvider).register(locale));
   }
 

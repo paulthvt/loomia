@@ -14,3 +14,9 @@ class UndoStale implements Exception {
 class StepMoved implements Exception {
   const StepMoved();
 }
+
+/// Closing an event the server already has as done (closed on another
+/// device, #621): not a failure to report; the caller reads the events again.
+class EventDone implements Exception {
+  const EventDone();
+}

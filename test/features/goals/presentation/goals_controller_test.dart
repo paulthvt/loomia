@@ -54,18 +54,31 @@ void main() {
 
   test('no plan this month', () async {
     final c = container(FakeGoalsRepository());
+    c.listen(goalsProvider('p@example.com'), (_, _) {});
+
+    expect((await c.read(goalsProvider('p@example.com').future)).plan, isNull);
+  });
+
+  test('signed out: an empty month, nothing read (#621)', () async {
+    final goals = FakeGoalsRepository();
+    final c = container(goals);
     c.listen(goalsProvider(null), (_, _) {});
 
-    expect((await c.read(goalsProvider(null).future)).plan, isNull);
+    final month = await c.read(goalsProvider(null).future);
+
+    expect(month.month, thisMonth);
+    expect(month.plan, isNull);
+    expect(month.plans, isEmpty);
+    expect(goals.calls, isEmpty);
   });
 
   test('a failure surfaces as the failure', () async {
     final goals = FakeGoalsRepository()..failWith = PeopleFailure.network;
     final c = container(goals);
-    c.listen(goalsProvider(null), (_, _) {});
+    c.listen(goalsProvider('p@example.com'), (_, _) {});
 
     await expectLater(
-      c.read(goalsProvider(null).future),
+      c.read(goalsProvider('p@example.com').future),
       throwsA(PeopleFailure.network),
     );
   });
@@ -83,7 +96,7 @@ void main() {
       forecastValue: 3,
     );
     final c = container(goals);
-    final key = (email: null, day: DateTime(2026, 10, 1));
+    final key = (email: 'p@example.com', day: DateTime(2026, 10, 1));
     c.listen(closingProvider(key), (_, _) {});
 
     final closing = (await c.read(closingProvider(key).future))!;
@@ -100,9 +113,21 @@ void main() {
 
   test('closing outside the window is null', () async {
     final c = container(FakeGoalsRepository());
-    final key = (email: null, day: DateTime(2026, 9, 15));
+    final key = (email: 'p@example.com', day: DateTime(2026, 9, 15));
     c.listen(closingProvider(key), (_, _) {});
 
     expect(await c.read(closingProvider(key).future), isNull);
+  });
+
+  test('closing signed out is null, nothing read (#621)', () async {
+    final goals = FakeGoalsRepository(
+      plans: [MonthPlan(month: DateTime(2026, 9), ownVolumeTarget: 2800)],
+    );
+    final c = container(goals);
+    final key = (email: null, day: DateTime(2026, 10, 1));
+    c.listen(closingProvider(key), (_, _) {});
+
+    expect(await c.read(closingProvider(key).future), isNull);
+    expect(goals.calls, isEmpty);
   });
 }

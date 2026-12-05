@@ -1,7 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
+import 'package:loomia/features/contacts/domain/people_failure.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   test('reads a row: instants in UTC, blank text as null', () {
@@ -282,5 +287,47 @@ void main() {
     expect(row.containsKey('report'), false);
     expect(row['title'], 'Workshop');
     expect(row['event_workflow_id'], 'wf1');
+  });
+
+  group('close (#621)', () {
+    Future<void> closeAgainst(String message) async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((request) async {
+        request.response
+          ..statusCode = 400
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'code': 'P0001',
+              'message': message,
+              'details': null,
+              'hint': null,
+            }),
+          );
+        await request.response.close();
+      });
+      final client = SupabaseClient(
+        'http://${server.address.host}:${server.port}',
+        'publishable',
+      );
+      addTearDown(client.dispose);
+      await EventRepository(client)
+          .close('e1', const [], const [], DateTime(2026, 12, 4));
+    }
+
+    test('already done elsewhere is EventDone, not a failure', () async {
+      await expectLater(
+        closeAgainst('event e1 is already done'),
+        throwsA(isA<EventDone>()),
+      );
+    });
+
+    test('its other refusals stay failures', () async {
+      await expectLater(
+        closeAgainst('someone listed is not invited to event e1'),
+        throwsA(PeopleFailure.unknown),
+      );
+    });
   });
 }

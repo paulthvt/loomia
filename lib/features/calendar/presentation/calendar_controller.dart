@@ -183,7 +183,8 @@ class EventsController extends AsyncNotifier<List<CalendarEvent>> {
 
   /// Marks it done with who was there and what changed for them. Their
   /// stages, workflows and histories move with it, so the book and any open
-  /// history reload too. Throws `PeopleFailure`.
+  /// history reload too. Throws `PeopleFailure`. Already done on another
+  /// device is not a failure: the events reload and show it done.
   Future<void> close(
     String eventId,
     List<There> there,
@@ -197,6 +198,8 @@ class EventsController extends AsyncNotifier<List<CalendarEvent>> {
     } on PeopleFailure {
       ref.invalidateSelf();
       rethrow;
+    } on EventDone {
+      // Who came and what changed is in the book already, from that close.
     }
     if (!ref.mounted) return;
     ref

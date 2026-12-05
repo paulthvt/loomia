@@ -369,6 +369,8 @@ Future<T> guardPeople<T>(Future<T> Function() call) async {
     rethrow;
   } on StepMoved {
     rethrow;
+  } on EventDone {
+    rethrow;
   } catch (error, stack) {
     final failure = peopleFailureFrom(error);
     switch (error) {
