@@ -2,7 +2,7 @@
 -- postpone, skip. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com'), ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
 insert into public.workflow (id, owner_id, stage, name, repeats) values
@@ -81,6 +81,33 @@ select is_empty($$ select 1 from public.event_step_override $$, 'owner-only');
 select throws_ok(
   $$ insert into public.event_step_override (event_id, step_id, skipped) values ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000d1', true) $$,
   '23503', null, 'no correction on someone else''s event');
+
+-- 14: Undo of a tick after a rename brings her name back.
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+reset role;
+insert into public.person (id, owner_id, name, stage, workflow_id, at_position, last_tick) values
+  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000000a', 'Léa', 'prospect', '00000000-0000-0000-0000-0000000000f1', 1, '2026-12-01');
+set local role authenticated;
+update public.person set step_label = 'Send the lavender ones' where id = '00000000-0000-0000-0000-0000000000a3';
+select public.complete_step('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b1', '2026-12-02');
+select public.undo_step('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b1', '2026-12-02', '2026-12-01',
+  (select updated_at from public.person where id = '00000000-0000-0000-0000-0000000000a3'));
+select is((select step_label from public.person where id = '00000000-0000-0000-0000-0000000000a3'),
+  'Send the lavender ones', 'Undo brings her name for the step back');
+
+-- 15: a one-step repeating workflow: the tick clears the rename.
+reset role;
+insert into public.workflow (id, owner_id, stage, name, repeats) values
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-00000000000a', 'team', 'Check-in', true);
+insert into public.workflow_step (id, owner_id, workflow_id, position, label, days) values
+  ('00000000-0000-0000-0000-0000000000b3', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000f2', 1, 'Check in', 7);
+insert into public.person (id, owner_id, name, stage, workflow_id, at_position, last_tick) values
+  ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-00000000000a', 'Tom', 'team', '00000000-0000-0000-0000-0000000000f2', 1, '2026-12-01');
+set local role authenticated;
+update public.person set step_label = 'Call Tom' where id = '00000000-0000-0000-0000-0000000000a4';
+select public.complete_step('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000b3', '2026-12-08');
+select is((select step_label from public.person where id = '00000000-0000-0000-0000-0000000000a4'), null,
+  'the next round of a one-step workflow has no rename');
 
 select * from finish();
 rollback;

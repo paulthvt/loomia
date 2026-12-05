@@ -1400,6 +1400,8 @@
   "@stepActionOnlyThisEvent": {"description": "Muted line in the sheet changing a checklist step: the change is for this event only. French: 'Pour cet événement seulement : son type ne change pas.'."},
   "stepActionSeeWorkflow": "See the workflow",
   "@stepActionSeeWorkflow": {"description": "Link in the sheet changing a workflow step on the person's page, to her whole workflow, step by step (the step's card used to open it). French: 'Voir le parcours'."},
+  "stepActionMoved": "This step already moved on.",
+  "@stepActionMoved": {"description": "Snackbar when changing a workflow step that was ticked, skipped or postponed on another device in the meantime; the page reloads. French: 'Cette étape a déjà avancé.'."},
   "stepActionOpenEvent": "Open the event",
   "@stepActionOpenEvent": {"description": "Link in the sheet changing a checklist step from Today: opens its event (the row used to). French: 'Voir l’événement'."},
   "stepActionOpenPerson": "Open {name}'s page",

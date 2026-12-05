@@ -512,9 +512,19 @@ Future<void> editStep(
 }) {
   final l10n = AppLocalizations.of(context);
   final name = firstName(person);
-  final people = ref.read(
-    peopleProvider(ref.read(accountProvider)?.email).notifier,
-  );
+  final owner = ref.read(accountProvider)?.email;
+  final people = ref.read(peopleProvider(owner).notifier);
+  final messenger = ScaffoldMessenger.of(context);
+  // Her step moved on elsewhere: nothing to change, the book reads again.
+  Future<void> onCurrent(Future<void> Function() write) async {
+    try {
+      await write();
+    } on StepMoved {
+      ref.invalidate(peopleProvider(owner));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.stepActionMoved)));
+    }
+  }
+
   return showStepAction(
     context,
     title: step.label,
@@ -524,7 +534,7 @@ Future<void> editStep(
     skipConfirm: l10n.stepActionSkipFor(name),
     onOpenPerson: onOpen,
     openLabel: openLabel,
-    onSave: (title, day) async {
+    onSave: (title, day) => onCurrent(() async {
       if (title != step.label) {
         // Back to the workflow's own words: no name of hers.
         await people.renameStep(
@@ -533,8 +543,8 @@ Future<void> editStep(
         );
       }
       if (day != step.due) await people.postponeStep(person, step, day);
-    },
-    onSkip: () => people.skipStep(person, step, today()),
+    }),
+    onSkip: () => onCurrent(() => people.skipStep(person, step, today())),
   );
 }
 

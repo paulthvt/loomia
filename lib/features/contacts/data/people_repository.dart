@@ -161,7 +161,7 @@ class PeopleRepository {
   /// Moves past [stepId], her current step, with no history entry; the next
   /// one counts from [today]. Any other step is refused.
   Future<Person> skipStep(String personId, String stepId, DateTime today) =>
-      guardPeople(() async {
+      _onCurrentStep(() async {
         final row = await _client
             .rpc<Object?>(
               'skip_step',
@@ -179,7 +179,7 @@ class PeopleRepository {
   /// Puts off [stepId], the person's current step, to [until] (#315, #607).
   /// The server refuses another step.
   Future<Person> postponeStep(String personId, String stepId, DateTime until) =>
-      guardPeople(() async {
+      _onCurrentStep(() async {
         final row = await _client
             .rpc<Object?>(
               'postpone_step',
@@ -359,6 +359,8 @@ Future<T> guardPeople<T>(Future<T> Function() call) async {
     return await call();
   } on UndoStale {
     rethrow;
+  } on StepMoved {
+    rethrow;
   } catch (error, stack) {
     final failure = peopleFailureFrom(error);
     switch (error) {
@@ -380,6 +382,16 @@ Future<T> guardPeople<T>(Future<T> Function() call) async {
     throw failure;
   }
 }
+
+/// [call], with P0002 (not her current step any more) as [StepMoved].
+Future<T> _onCurrentStep<T>(Future<T> Function() call) => guardPeople(() async {
+  try {
+    return await call();
+  } on PostgrestException catch (e) {
+    if (e.code == 'P0002') throw const StepMoved();
+    rethrow;
+  }
+});
 
 final _log = Logger('people');
 

@@ -7,3 +7,10 @@ enum PeopleFailure implements Exception { network, unknown }
 class UndoStale implements Exception {
   const UndoStale();
 }
+
+/// A change to her current step the server refused because her step moved
+/// on since (ticked, skipped or postponed on another device, #607): not a
+/// failure to report; the caller reads the book again.
+class StepMoved implements Exception {
+  const StepMoved();
+}
