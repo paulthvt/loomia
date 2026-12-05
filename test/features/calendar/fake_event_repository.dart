@@ -48,6 +48,7 @@ class FakeEventRepository implements EventRepository {
     List<Attendee> attendees = const [],
     DateTime? doneAt,
     Map<String, DateTime> stepsDone = const {},
+    Map<String, StepOverride> stepOverrides = const {},
     EventSeries? series,
     List<ReportEntry>? report,
   }) => CalendarEvent(
@@ -62,6 +63,7 @@ class FakeEventRepository implements EventRepository {
     doneAt: doneAt,
     eventWorkflowId: draft.eventWorkflowId,
     stepsDone: stepsDone,
+    stepOverrides: stepOverrides,
     series: series,
     report: report,
   );
@@ -91,6 +93,7 @@ class FakeEventRepository implements EventRepository {
       attendees: saved.attendees,
       doneAt: saved.doneAt,
       stepsDone: saved.stepsDone,
+      stepOverrides: saved.stepOverrides,
       series: saved.series,
     );
     store[index] = event;
@@ -186,6 +189,7 @@ class FakeEventRepository implements EventRepository {
         attendees: event.attendees,
         doneAt: event.doneAt,
         stepsDone: event.stepsDone,
+        stepOverrides: event.stepOverrides,
         series: s,
       );
 
@@ -317,6 +321,7 @@ class FakeEventRepository implements EventRepository {
     List<Attendee> Function(List<Attendee>) change, {
     DateTime? doneAt,
     Map<String, DateTime>? stepsDone,
+    Map<String, StepOverride>? stepOverrides,
     List<ReportEntry>? report,
   }) {
     final index = store.indexWhere((event) => event.id == eventId);
@@ -346,6 +351,7 @@ class FakeEventRepository implements EventRepository {
       doneAt: doneAt ?? event.doneAt,
       eventWorkflowId: event.eventWorkflowId,
       stepsDone: stepsDone ?? event.stepsDone,
+      stepOverrides: stepOverrides ?? event.stepOverrides,
       series: event.series,
       report: report ?? event.report,
     );
@@ -483,6 +489,26 @@ class FakeEventRepository implements EventRepository {
       eventId,
       (attendees) => attendees,
       stepsDone: {...event.stepsDone, stepId: on},
+    );
+  }
+
+  @override
+  Future<void> setStepOverride(
+    String eventId,
+    String stepId, {
+    DateTime? dueOn,
+    String? label,
+    bool skipped = false,
+  }) async {
+    _record('setStepOverride($eventId:$stepId)');
+    final event = store.firstWhere((event) => event.id == eventId);
+    _with(
+      eventId,
+      (attendees) => attendees,
+      stepOverrides: {
+        ...event.stepOverrides,
+        stepId: (dueOn: dueOn, label: label, skipped: skipped),
+      },
     );
   }
 

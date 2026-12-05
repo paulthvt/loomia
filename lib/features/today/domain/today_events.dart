@@ -72,6 +72,7 @@ TodayEvents todayEvents(
               case final workflow?)
             for (final step in workflow.steps)
               if (!event.stepsDone.containsKey(step.id) &&
+                  !stepSkipped(event, step) &&
                   (step.days >= 0 || day.isBefore(event.day)))
                 if (stepDue(event, step) case final due
                     when !due.isAfter(day) && !due.isBefore(from))

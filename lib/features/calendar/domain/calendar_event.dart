@@ -56,6 +56,10 @@ typedef EventSeries = ({
   DateTime? untilOn,
 });
 
+/// A checklist step corrected on one event (#607): its own day, its own
+/// title, or skipped. Null keeps the step's.
+typedef StepOverride = ({DateTime? dueOn, String? label, bool skipped});
+
 /// How a new event repeats; null [untilOn] is forever.
 typedef RepeatRule = ({int everyWeeks, DateTime? untilOn});
 
@@ -78,6 +82,7 @@ class CalendarEvent {
     this.eventWorkflowId,
     this.color,
     this.stepsDone = const {},
+    this.stepOverrides = const {},
     this.series,
     this.report,
   });
@@ -110,6 +115,9 @@ class CalendarEvent {
 
   /// Step id → the day it was ticked.
   final Map<String, DateTime> stepsDone;
+
+  /// Step id → its correction on this event.
+  final Map<String, StepOverride> stepOverrides;
 
   /// The series it is an occurrence of; null for a single event.
   final EventSeries? series;
@@ -151,6 +159,7 @@ class CalendarEvent {
     eventWorkflowId: eventWorkflowId,
     color: color,
     stepsDone: stepsDone,
+    stepOverrides: stepOverrides,
     series: series,
     report: report,
   );
@@ -222,8 +231,18 @@ Uri mapsUri(String place, {required bool apple}) => apple
         'query': place,
       });
 
-/// When [step] is due for [event]: the event's local day plus its days.
+/// When [step] is due for [event]: its own day on this event, else the
+/// event's local day plus its days.
 DateTime stepDue(CalendarEvent event, EventWorkflowStep step) {
+  if (event.stepOverrides[step.id]?.dueOn case final due?) return due;
   final day = event.day;
   return DateTime(day.year, day.month, day.day + step.days);
 }
+
+/// [step]'s title on [event]: its own, else the step's.
+String stepLabel(CalendarEvent event, EventWorkflowStep step) =>
+    event.stepOverrides[step.id]?.label ?? step.label;
+
+/// [step] is skipped on [event] only.
+bool stepSkipped(CalendarEvent event, EventWorkflowStep step) =>
+    event.stepOverrides[step.id]?.skipped ?? false;

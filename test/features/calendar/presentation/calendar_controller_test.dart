@@ -788,6 +788,21 @@ void main() {
     expect(fake.calls, containsAll(['tick(e1:s1)', 'untick(e1:s1)']));
   });
 
+  test('a step correction is saved and the event shows it', () async {
+    final fake = FakeEventRepository([_workshop]);
+    final container = _container(fake);
+    await container.read(eventsProvider(_owner).future);
+
+    await container
+        .read(eventsProvider(_owner).notifier)
+        .setStepOverride('e1', 's1', label: 'Text them');
+
+    expect(container.read(eventsProvider(_owner)).value!.single.stepOverrides, {
+      's1': (dueOn: null, label: 'Text them', skipped: false),
+    });
+    expect(fake.calls, contains('setStepOverride(e1:s1)'));
+  });
+
   test(
     'saveReport with all-blank entries clears the report in state',
     () async {

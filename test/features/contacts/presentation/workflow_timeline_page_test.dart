@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/workflow_timeline_page.dart';
@@ -19,6 +20,7 @@ Person _marie({
   num? position,
   DateTime? pausedAt,
   String workflowId = 'samples',
+  String? stepLabel,
 }) => Person(
   id: 'p1',
   name: 'Marie Dupont',
@@ -28,6 +30,7 @@ Person _marie({
       ? null
       : (workflowId: workflowId, atPosition: position, lastTick: today()),
   pausedAt: pausedAt,
+  stepLabel: stepLabel,
 );
 
 bool _dimmed(WidgetTester tester, String label) => tester
@@ -113,9 +116,33 @@ void main() {
     expect(find.byType(ContactDetails), findsOneWidget);
   });
 
-  testWidgets('the card opens it, and back returns to the person', (
+  testWidgets('the step opens Edit task; saving renames it for her (#607)', (
     tester,
   ) async {
+    people = FakePeopleRepository([_marie(position: 1)]);
+    final container = await pumpLoomia(tester, size: _phone, people: people);
+    container.read(routerProvider).go(Routes.contactLocation('p1'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit task'), findsOneWidget);
+    // Already on her page: no link to it.
+    expect(find.text("Open Marie's page"), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Send a first message'),
+      'Say hi to Marie',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(people.calls, contains('renameStep(p1:Say hi to Marie)'));
+    expect(find.text('Say hi to Marie'), findsOneWidget);
+    expect(find.byType(WorkflowTimelinePage), findsNothing);
+  });
+
+  testWidgets('the step\'s See the workflow opens it, and back returns to the '
+      'person', (tester) async {
     people = FakePeopleRepository([_marie(position: 1)]);
     final container = await pumpLoomia(tester, size: _phone, people: people);
     container.read(routerProvider).go(Routes.contacts);
@@ -124,6 +151,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See the workflow'));
     await tester.pumpAndSettle();
     expect(find.byType(WorkflowTimelinePage), findsOneWidget);
 
@@ -146,6 +175,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Send a first message'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See the workflow'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(WorkflowTimelinePage), findsOneWidget);
@@ -173,4 +204,48 @@ void main() {
     expect(find.text('Marie Dupont'), findsWidgets);
     expect(find.text('MARIE DUPONT · STEP 1 OF 5'), findsOneWidget);
   });
+
+  testWidgets('the timeline shows her name for the current step (#607)', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _marie(position: 3, stepLabel: 'Call her about the box'),
+    );
+
+    expect(find.text('Call her about the box'), findsOneWidget);
+    expect(find.text('Samples arrived'), findsNothing);
+    expect(
+      find.byTooltip('Mark "Call her about the box" done'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'a step moved on elsewhere: the sheet closes and the page reloads',
+    (tester) async {
+      people = FakePeopleRepository([_marie(position: 1)]);
+      final container = await pumpLoomia(tester, size: _phone, people: people);
+      container.read(routerProvider).go(Routes.contactLocation('p1'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Send a first message'));
+      await tester.pumpAndSettle();
+      final loads = people.calls.where((c) => c == 'list()').length;
+      people.failWith = const StepMoved();
+      await tester.tap(find.text('Skip this step'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Skip'));
+      await tester.pumpAndSettle();
+      people.failWith = null;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit task'), findsNothing);
+      expect(find.text('This step already moved on.'), findsOneWidget);
+      expect(
+        people.calls.where((c) => c == 'list()').length,
+        greaterThan(loads),
+      );
+    },
+  );
 }

@@ -161,6 +161,7 @@ class FakePeopleRepository implements PeopleRepository {
       loyaltySince: stored.loyaltySince,
       loyaltyDay: stored.loyaltyDay,
       loyaltyCheckedFor: stored.loyaltyCheckedFor,
+      stepLabel: stored.stepLabel,
     );
     store[person.id] = saved;
     // As the trigger: the latest stage entry follows a corrected since.
@@ -336,7 +337,46 @@ class FakePeopleRepository implements PeopleRepository {
     return withLastContact(moved, before.lastContactOn);
   }
 
-  /// As postpone_step: the current event step only, due on [until].
+  @override
+  Future<Person> renameStep(String personId, String? label) async {
+    final text = label?.trim();
+    final stored = text == null || text.isEmpty ? null : text;
+    await _record('renameStep($personId:$stored)');
+    final before = _served(store[personId]!);
+    return _with(
+      before,
+      place: before.place,
+      pausedAt: before.pausedAt,
+      stepLabel: () => stored,
+    );
+  }
+
+  /// As skip_step: past the current step, counted from [today], no entry.
+  @override
+  Future<Person> skipStep(
+    String personId,
+    String stepId,
+    DateTime today,
+  ) async {
+    await _record('skipStep($personId:$stepId)');
+    final before = _served(store[personId]!);
+    if (before.currentStepId != stepId) throw PeopleFailure.unknown;
+    final place = before.place!;
+    return _with(
+      before,
+      place: (
+        workflowId: place.workflowId,
+        atPosition: positionAfter(
+          findWorkflow(workflows, place.workflowId)!,
+          stepId,
+        ),
+        lastTick: today,
+      ),
+      pausedAt: before.pausedAt,
+    );
+  }
+
+  /// As postpone_step: the current step only, due on [until].
   @override
   Future<Person> postponeStep(
     String personId,
@@ -352,7 +392,7 @@ class FakePeopleRepository implements PeopleRepository {
             workflows,
             place.workflowId,
           )?.steps.where((step) => step.id == stepId).firstOrNull;
-    if (before.currentStepId != stepId || step == null || !step.isEvent) {
+    if (before.currentStepId != stepId || step == null) {
       throw PeopleFailure.unknown;
     }
     return _with(
@@ -502,6 +542,7 @@ class FakePeopleRepository implements PeopleRepository {
     int? Function()? loyaltyDay,
     DateTime? Function()? loyaltyCheckedFor,
     DateTime? Function()? catchUpDismissedOn,
+    String? Function()? stepLabel,
   }) {
     final newStage = stage ?? before.stage;
     final person = Person(
@@ -533,6 +574,13 @@ class FakePeopleRepository implements PeopleRepository {
       monthlyVolumeTarget: before.monthlyVolumeTarget,
       place: place,
       pausedAt: pausedAt,
+      // As person_step_label_reset: gone once her step changes.
+      stepLabel: stepLabel != null
+          ? stepLabel()
+          : place?.atPosition == before.place?.atPosition &&
+                place?.workflowId == before.place?.workflowId
+          ? before.stepLabel
+          : null,
       photoPath: photoPath == null ? before.photoPath : photoPath(),
       loyaltySince: loyaltySince == null ? before.loyaltySince : loyaltySince(),
       loyaltyDay: loyaltyDay == null ? before.loyaltyDay : loyaltyDay(),

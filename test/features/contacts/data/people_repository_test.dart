@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,14 @@ void main() {
       expect(tagged.tagIds, {'t1', 't2'});
       expect(personFromRow(_row({'person_tag': <Object>[]})).tagIds, isEmpty);
       expect(personFromRow(_row()).tagIds, isEmpty);
+    });
+
+    test('reads her name for the step, none when absent', () {
+      expect(
+        personFromRow(_row({'step_label': 'Call her'})).stepLabel,
+        'Call her',
+      );
+      expect(personFromRow(_row()).stepLabel, isNull);
     });
 
     test('reads the photo path, blank as none', () {
@@ -491,4 +500,36 @@ void main() {
       expect(records, isEmpty);
     });
   });
+
+  test(
+    'a step moved on elsewhere is StepMoved, not a failure (#607)',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((request) async {
+        request.response
+          ..statusCode = 400
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'code': 'P0002',
+              'message': 'step is not the current step',
+              'details': null,
+              'hint': null,
+            }),
+          );
+        await request.response.close();
+      });
+      final client = SupabaseClient(
+        'http://${server.address.host}:${server.port}',
+        'publishable',
+      );
+      addTearDown(client.dispose);
+
+      await expectLater(
+        PeopleRepository(client).skipStep('p1', 's1', DateTime(2026, 12, 5)),
+        throwsA(isA<StepMoved>()),
+      );
+    },
+  );
 }

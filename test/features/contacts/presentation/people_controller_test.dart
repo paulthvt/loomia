@@ -821,6 +821,54 @@ void main() {
     expect(world.people.calls, contains('postponeStep(p1:book:2026-10-20)'));
   });
 
+  test('renameStep gives her step her own name, blank takes it back', () async {
+    final world = _world([onSamples(2)]);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final notifier = world.container.read(book.notifier);
+    final marie = world.container.read(book).value!.single;
+
+    await notifier.renameStep(marie, 'Drop them at her door');
+    final renamed = world.container.read(book).value!.single;
+    expect(renamed.stepLabel, 'Drop them at her door');
+    expect((progressOf(renamed, samples)! as OnStep).label, renamed.stepLabel);
+
+    await notifier.renameStep(renamed, null);
+    expect(world.container.read(book).value!.single.stepLabel, isNull);
+    expect(
+      world.people.calls,
+      containsAll([
+        'renameStep(p1:Drop them at her door)',
+        'renameStep(p1:null)',
+      ]),
+    );
+  });
+
+  test('skipStep moves past her step with no history entry', () async {
+    final world = _world([onSamples(2)]);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final notifier = world.container.read(book.notifier);
+    await notifier.renameStep(
+      world.container.read(book).value!.single,
+      'Drop them',
+    );
+    final marie = world.container.read(book).value!.single;
+    final progress = progressOf(marie, samples)! as OnStep;
+
+    await notifier.skipStep(marie, progress, DateTime(2026, 9, 30));
+
+    final moved = world.container.read(book).value!.single;
+    expect(moved.place, (
+      workflowId: 'samples',
+      atPosition: 3,
+      lastTick: DateTime(2026, 9, 30),
+    ));
+    expect(moved.stepLabel, isNull);
+    expect(world.people.calls, contains('skipStep(p1:samples-2)'));
+    expect(world.activities.store, isEmpty);
+  });
+
   test('completeStep moves to the next step and reloads the history', () async {
     final world = _world([onSamples(2)]);
     final book = _book(world.container);

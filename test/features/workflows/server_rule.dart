@@ -53,6 +53,7 @@ Person withServerFields(
     place: place,
     pausedAt: person.pausedAt,
     currentStepId: step?.id,
+    stepLabel: person.stepLabel,
     dueOn:
         step == null ||
             place == null ||
@@ -109,6 +110,7 @@ Person withLastContact(Person person, DateTime? day) => Person(
   place: person.place,
   pausedAt: person.pausedAt,
   currentStepId: person.currentStepId,
+  stepLabel: person.stepLabel,
   dueOn: person.dueOn,
   plannedEventId: person.plannedEventId,
   needsNext: person.needsNext,

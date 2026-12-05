@@ -152,7 +152,11 @@ class _WorkflowTimelinePageState extends ConsumerState<WorkflowTimelinePage> {
             ),
             for (final (index, step) in steps.indexed)
               TimelineStep(
-                title: step.label,
+                // Her name for her current step (#607).
+                title: switch ((index == current, progress)) {
+                  (true, final OnStep on) => on.label,
+                  _ => step.label,
+                },
                 meta: switch ((index == current, paused, progress)) {
                   (true, final since?, _) => l10n.nextStepPausedSince(
                     since.toLocal(),
@@ -178,7 +182,7 @@ class _WorkflowTimelinePageState extends ConsumerState<WorkflowTimelinePage> {
                     onPressed: _busy
                         ? null
                         : () => unawaited(_tick(person, on)),
-                    tooltip: l10n.nextStepMarkDone(step.label),
+                    tooltip: l10n.nextStepMarkDone(on.label),
                     icon: const Icon(Icons.check_rounded),
                   ),
                   _ => null,

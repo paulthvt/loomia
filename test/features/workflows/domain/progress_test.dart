@@ -49,6 +49,27 @@ void main() {
     expect(progress.due, DateTime(2026, 9, 29));
   });
 
+  test("her own name for the step wins over the workflow's", () {
+    final person = Person(
+      id: 'p1',
+      name: 'Sarah',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 9, 1),
+      place: (workflowId: 'w1', atPosition: 2, lastTick: DateTime(2026, 9, 28)),
+      currentStepId: 's2',
+      dueOn: DateTime(2026, 9, 29),
+      stepLabel: 'Drop the samples at her door',
+    );
+
+    final renamed = progressOf(person, _samples()) as OnStep;
+    final plain =
+        progressOf(_at('s2', due: DateTime(2026, 9, 29)), _samples()) as OnStep;
+
+    expect(renamed.label, 'Drop the samples at her door');
+    expect(renamed.step.label, 'Send the samples');
+    expect(plain.label, 'Send the samples');
+  });
+
   test('steps come sorted by position whatever the order given', () {
     final workflow = _samples([
       _step(3, 'Samples arrived', 4),

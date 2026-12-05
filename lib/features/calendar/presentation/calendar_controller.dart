@@ -199,6 +199,26 @@ class EventsController extends AsyncNotifier<List<CalendarEvent>> {
     await _reload();
   }
 
+  /// [stepId]'s own day, title or skip on [eventId] only.
+  Future<void> setStepOverride(
+    String eventId,
+    String stepId, {
+    DateTime? dueOn,
+    String? label,
+    bool skipped = false,
+  }) async {
+    await ref
+        .read(eventRepositoryProvider)
+        .setStepOverride(
+          eventId,
+          stepId,
+          dueOn: dueOn,
+          label: label,
+          skipped: skipped,
+        );
+    await _reload();
+  }
+
   Future<void> untick(String eventId, String stepId) async {
     await ref.read(eventRepositoryProvider).untick(eventId, stepId);
     await _reload();

@@ -20,6 +20,7 @@ class EventRepository {
   static const String _columns =
       '*, event_attendee(person_id, came, going, invited_on, followed_up_on, '
       'follow_up_on), event_step_done(step_id, done_on), '
+      'event_step_override(step_id, due_on, label, skipped), '
       'event_series(id, every_weeks, first_on, until_on), '
       'event_workflow(color)';
 
@@ -223,6 +224,24 @@ class EventRepository {
         ),
   );
 
+  /// [stepId]'s own day, title or skip on [eventId] (#607); null keeps the
+  /// step's.
+  Future<void> setStepOverride(
+    String eventId,
+    String stepId, {
+    DateTime? dueOn,
+    String? label,
+    bool skipped = false,
+  }) => guardPeople(
+    () => _client.from('event_step_override').upsert({
+      'event_id': eventId,
+      'step_id': stepId,
+      'due_on': dueOn == null ? null : dayColumn(dueOn),
+      'label': _text(label),
+      'skipped': skipped,
+    }, onConflict: 'event_id,step_id'),
+  );
+
   Future<void> untick(String eventId, String stepId) => guardPeople(
     () => _client
         .from('event_step_done')
@@ -321,6 +340,16 @@ CalendarEvent eventFromRow(Map<String, dynamic> row) => CalendarEvent(
     for (final done in (row['event_step_done'] as List?) ?? const [])
       (done as Map<String, dynamic>)['step_id'] as String: DateTime.parse(
         done['done_on'] as String,
+      ),
+  },
+  stepOverrides: {
+    for (final o
+        in ((row['event_step_override'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>())
+      o['step_id'] as String: (
+        dueOn: _day(o['due_on']),
+        label: o['label'] as String?,
+        skipped: o['skipped'] as bool? ?? false,
       ),
   },
   series: switch (row['event_series']) {
