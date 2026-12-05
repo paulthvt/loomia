@@ -23,6 +23,7 @@ CalendarEvent _event(
   Map<String, DateTime> stepsDone = const {},
   List<Attendee> attendees = _invited,
   String? eventWorkflowId = 'workshop',
+  Map<String, StepOverride> stepOverrides = const {},
 }) => CalendarEvent(
   id: id,
   title: id,
@@ -33,6 +34,7 @@ CalendarEvent _event(
   stepsDone: stepsDone,
   attendees: attendees,
   eventWorkflowId: eventWorkflowId,
+  stepOverrides: stepOverrides,
 );
 
 final _morning = DateTime(2026, 10, 8, 9);
@@ -188,6 +190,22 @@ void main() {
       expect(due(DateTime(2026, 10, 10, 9)), ['setup']);
     },
   );
+
+  test('a step skipped on one event stays on another of its type', () {
+    final skipped = _event(
+      'skipped',
+      DateTime(2026, 10, 7, 19),
+      stepOverrides: {'thank': (dueOn: null, label: null, skipped: true)},
+    );
+    final other = _event('other', DateTime(2026, 10, 7, 12));
+
+    final steps = todayEvents([skipped, other], [_workshop], _morning).steps;
+
+    expect(
+      [for (final due in steps) (due.event.id, due.step.id)],
+      [('other', 'thank')],
+    );
+  });
 
   test('Join from 15 minutes before until the end', () {
     final online = _event(

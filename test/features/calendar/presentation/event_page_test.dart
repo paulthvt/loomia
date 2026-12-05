@@ -711,6 +711,68 @@ void main() {
     expect(ticks, [('remind', true), ('thank', false)]);
   });
 
+  group('a checklist step opens Edit task (#607)', () {
+    Future<FakeEventRepository> open(WidgetTester tester) async {
+      final day = today();
+      final events = FakeEventRepository([
+        CalendarEvent(
+          id: 'e1',
+          title: 'Workshop',
+          startsAt: DateTime(day.year, day.month, day.day + 3, 19),
+          eventWorkflowId: 'workshop',
+        ),
+      ]);
+      final container = await pumpLoomia(
+        tester,
+        size: const Size(390, 1400),
+        events: events,
+      );
+      container.read(routerProvider).go(Routes.eventLocation('e1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Remind everyone it's tomorrow"));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+      return events;
+    }
+
+    testWidgets('put off to tomorrow: saved, the row says so', (tester) async {
+      final events = await open(tester);
+
+      await tester.tap(find.text('Tomorrow'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final tomorrow = addDaysTo(today(), 1);
+      expect(events.calls, contains('setStepOverride(e1:remind)'));
+      expect(events.store.single.stepOverrides['remind'], (
+        dueOn: tomorrow,
+        label: null,
+        skipped: false,
+      ));
+      expect(
+        find.text(
+          '1 day before · ${DateFormat.MMMMEEEEd('en').format(tomorrow)}',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('skipped: off the checklist', (tester) async {
+      final events = await open(tester);
+
+      await tester.tap(find.text('Skip this step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Skip this step for this event?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Skip'));
+      await tester.pumpAndSettle();
+
+      expect(events.store.single.stepOverrides['remind']?.skipped, isTrue);
+      expect(find.text("Remind everyone it's tomorrow"), findsNothing);
+      expect(find.text('Send a thank-you and the notes'), findsOneWidget);
+    });
+  });
+
   group('who was there', () {
     CalendarEvent workshop({String id = 'e1', DateTime? startsAt}) =>
         CalendarEvent(

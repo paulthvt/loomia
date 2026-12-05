@@ -250,7 +250,16 @@ class PeopleController extends AsyncNotifier<List<Person>> {
       ..invalidateSelf();
   }
 
-  /// Later on an event step: due on [until].
+  /// Her own name for her current step; null or blank takes it back.
+  Future<void> renameStep(Person person, String? label) async =>
+      _replace(await _repository.renameStep(person.id, label));
+
+  /// Moves past [progress]'s step, no history entry; the next counts from
+  /// [today].
+  Future<void> skipStep(Person person, OnStep progress, DateTime today) async =>
+      _replace(await _repository.skipStep(person.id, progress.step.id, today));
+
+  /// Later on her current step: due on [until].
   Future<void> postponeStep(
     Person person,
     OnStep progress,

@@ -21,32 +21,40 @@ final class Done extends WorkflowProgress {
 /// On an event step whose event is planned (#315): it waits for
 /// [eventId], and moves on once that is done with them there.
 final class Planned extends WorkflowProgress {
-  const Planned({
+  Planned({
     required this.workflow,
     required this.step,
     required this.index,
     required this.total,
     required this.eventId,
-  });
+    String? label,
+  }) : label = label ?? step.label;
 
   final Workflow workflow;
   final WorkflowStep step;
+
+  /// Her name for the step, else the step's.
+  final String label;
   final int index;
   final int total;
   final String eventId;
 }
 
 final class OnStep extends WorkflowProgress {
-  const OnStep({
+  OnStep({
     required this.workflow,
     required this.step,
     required this.index,
     required this.total,
     required this.due,
-  });
+    String? label,
+  }) : label = label ?? step.label;
 
   final Workflow workflow;
   final WorkflowStep step;
+
+  /// Her name for the step (#607), else the step's: what screens show.
+  final String label;
 
   /// 1-based, for "3 of 5".
   final int index;
@@ -82,6 +90,7 @@ WorkflowProgress? progressOf(Person person, Workflow? workflow) {
       index: index + 1,
       total: steps.length,
       eventId: eventId,
+      label: person.stepLabel,
     );
   }
   final due = person.dueOn;
@@ -92,6 +101,7 @@ WorkflowProgress? progressOf(Person person, Workflow? workflow) {
     index: index + 1,
     total: steps.length,
     due: due,
+    label: person.stepLabel,
   );
 }
 

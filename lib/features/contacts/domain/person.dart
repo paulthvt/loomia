@@ -46,6 +46,7 @@ class Person {
     this.place,
     this.pausedAt,
     this.currentStepId,
+    this.stepLabel,
     this.dueOn,
     this.plannedEventId,
     this.needsNext = false,
@@ -131,6 +132,10 @@ class Person {
   /// The server's answer (`current_step_id`): the step they are on. Null with
   /// no workflow or once done. Read-only: never written back.
   final String? currentStepId;
+
+  /// Her own name for her current step (#607); null is the step's label.
+  /// The server clears it once her step changes.
+  final String? stepLabel;
 
   /// The server's answer (`due_on`): the day that step is due, local midnight.
   /// Null while paused, with no workflow, done, or planned. Read-only.
@@ -218,6 +223,7 @@ class Person {
     place: place,
     pausedAt: pausedAt,
     currentStepId: currentStepId,
+    stepLabel: stepLabel,
     dueOn: dueOn,
     plannedEventId: plannedEventId,
     needsNext: needsNext,

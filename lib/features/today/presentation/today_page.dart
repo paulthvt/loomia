@@ -200,7 +200,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       done.add();
       final (message, undo) = switch (due) {
         DueStep(:final person, :final step) => (
-          l10n.tickDoneFor(person.name, step.step.label),
+          l10n.tickDoneFor(person.name, step.label),
           (PeopleController people) =>
               people.undoStep(person, after!, step, day),
         ),
@@ -327,7 +327,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     // No history entry, not in the done count: the untick is all there is.
     offerUndo(
       context,
-      l10n.tickDone(due.step.label),
+      l10n.tickDone(stepLabel(due.event, due.step)),
       (container) => container
           .read(eventsProvider(owner).notifier)
           .untick(due.event.id, due.step.id),
@@ -498,6 +498,19 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         }
       },
       onTickStep: (due) => unawaited(_tickStep(due)),
+      onEditEventStep: (due) =>
+          unawaited(editEventStep(context, ref, due.event, due.step)),
+      onEditStep: (due) => unawaited(
+        editStep(
+          context,
+          ref,
+          due.person,
+          due.step,
+          onOpen: () => openContact(context, due.person.id),
+          openLabel: AppLocalizations.of(context)
+              .stepActionOpenPerson(firstName(due.person)),
+        ),
+      ),
       onJoin: (link) => unawaited(openExternal(context, link)),
       nudge: _nudge(owner),
     );
@@ -608,6 +621,8 @@ class TodayView extends StatefulWidget {
     this.onOpenEvent,
     this.onMarkDone,
     this.onTickStep,
+    this.onEditEventStep,
+    this.onEditStep,
     this.onJoin,
     this.nudge,
     this.eventsById = const {},
@@ -694,6 +709,12 @@ class TodayView extends StatefulWidget {
   /// A step's ring: marks it done.
   final void Function(DueEventStep step)? onTickStep;
 
+  /// A checklist step's row, past its ring: its sheet (#607).
+  final void Function(DueEventStep step)? onEditEventStep;
+
+  /// A plain workflow step's row: its sheet (#607); null opens the person.
+  final void Function(DueStep due)? onEditStep;
+
   /// Join: opens the link.
   final void Function(Uri link)? onJoin;
 
@@ -770,6 +791,7 @@ class _TodayViewState extends State<TodayView> {
       onOpen: widget.onOpenEvent ?? (_) {},
       onMarkDone: widget.onMarkDone ?? (_) {},
       onTick: widget.onTickStep ?? (_) {},
+      onEditStep: widget.onEditEventStep,
       onJoin: widget.onJoin ?? (_) {},
       busySteps: widget.busy,
     );
@@ -1307,8 +1329,11 @@ class _TodayViewState extends State<TodayView> {
       chip: due is! DueLoyalty && due.day.isBefore(day)
           ? DateChip(dueLabel(l10n, due.day, day))
           : null,
-      onOpen: switch ((due, widget.onOpenTask)) {
-        (DueTask(:final task), final open?) => () => open(task),
+      onOpen: switch ((due, widget.onOpenTask, widget.onEditStep)) {
+        (DueTask(:final task), final open?, _) => () => open(task),
+        // An event step keeps Plan and Later, and opens the person.
+        (final DueStep step, _, final edit?) when !step.step.isEvent =>
+          () => edit(step),
         _ => () => widget.onOpen(due.person),
       },
       onResolve: () => widget.onTick(due),
@@ -1349,7 +1374,7 @@ class _UpToDate extends StatelessWidget {
 /// Calendar (#378).
 String dueReason(AppLocalizations l10n, BusinessModel model, Due due) =>
     switch (due) {
-      DueStep(:final step) => step.step.label,
+      DueStep(:final step) => step.label,
       DueTask(:final task) => task.title,
       DueLoyalty(:final person, :final renewal) => loyaltyRenewsText(
         l10n,

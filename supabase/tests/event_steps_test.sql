@@ -137,10 +137,11 @@ select throws_ok(
        '00000000-0000-0000-0000-0000000000d3', '2026-10-20') $$,
   'P0002', null, 'only the current step'
 );
-select throws_ok(
+-- Any step can be postponed since #607 (was event steps only).
+select lives_ok(
   $$ select public.postpone_step('00000000-0000-0000-0000-0000000000a3',
        '00000000-0000-0000-0000-0000000000d2', '2026-10-20') $$,
-  'P0001', null, 'only an event step'
+  'any step can be postponed'
 );
 select is(
   public.position_after('00000000-0000-0000-0000-0000000000d3'),

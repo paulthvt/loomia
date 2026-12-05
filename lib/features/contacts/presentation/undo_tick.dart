@@ -72,7 +72,7 @@ Future<bool> tickStep(
     _offerOnBook(
       context,
       ref,
-      AppLocalizations.of(context).tickDoneFor(person.name, step.step.label),
+      AppLocalizations.of(context).tickDoneFor(person.name, step.label),
       (people) => people.undoStep(person, after!, step, day),
     );
   }

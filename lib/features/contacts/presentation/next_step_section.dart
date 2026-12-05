@@ -38,6 +38,7 @@ import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/features/workflows/presentation/event_workflows_controller.dart';
+import 'package:loomia/features/workflows/presentation/step_action_sheet.dart';
 import 'package:loomia/features/workflows/presentation/workflows_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,6 +117,16 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
       ref.watch(tasksProvider(owner)).value ?? const [],
       person.id,
     );
+    final timeline = workflow == null
+        ? null
+        // Relative to wherever the person is open: under Contacts or above
+        // the import screen (see Routes.importedContactLocation).
+        : () => unawaited(
+            context.push(
+              '${GoRouterState.of(context).matchedLocation}/'
+              '${Routes.contactWorkflowSegment}',
+            ),
+          );
     return NextStepCard(
       person: person,
       tasks: tasks,
@@ -125,16 +136,18 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
           ? () => ref.invalidate(provider)
           : null,
       offline: workflows.error == PeopleFailure.network,
-      onOpen: workflow == null
-          ? null
-          // Relative to wherever the person is open: under Contacts or above
-          // the import screen (see Routes.importedContactLocation).
-          : () => unawaited(
-              context.push(
-                '${GoRouterState.of(context).matchedLocation}/'
-                '${Routes.contactWorkflowSegment}',
-              ),
-            ),
+      onOpen: timeline,
+      // Already on her page: the sheet's link is her whole workflow.
+      onEditStep: (step) => unawaited(
+        editStep(
+          context,
+          ref,
+          person,
+          step,
+          onOpen: timeline,
+          openLabel: AppLocalizations.of(context).stepActionSeeWorkflow,
+        ),
+      ),
       today: today(),
       busy: _busy,
       onTick: (step) => unawaited(_tickStep(step)),
@@ -181,6 +194,7 @@ class NextStepCard extends StatelessWidget {
     required this.onFollowWith,
     required this.onBecameCustomer,
     this.onOpen,
+    this.onEditStep,
     this.events = const [],
     this.onPlan,
     this.onLater,
@@ -213,6 +227,10 @@ class NextStepCard extends StatelessWidget {
 
   /// Opens the whole workflow; null with none to show.
   final VoidCallback? onOpen;
+
+  /// A plain step's card (#607): opens its sheet; null, [onOpen] instead.
+  /// An event step's card keeps [onOpen].
+  final ValueChanged<OnStep>? onEditStep;
 
   /// The calendar, for a planned step's event and a missed one (#315).
   final List<CalendarEvent> events;
@@ -432,7 +450,7 @@ class NextStepCard extends StatelessWidget {
         key: ValueKey(on.step.id),
         name: person.name,
         icon: Icons.route_rounded,
-        title: on.step.label,
+        title: on.label,
         // Missed says when itself; otherwise the note, and when as a chip.
         reason: switch (missed) {
           final event? => l10n.nextStepMissed(
@@ -443,10 +461,13 @@ class NextStepCard extends StatelessWidget {
         },
         detail: l10n.nextStepProgress(on.workflow.name, on.index, on.total),
         chip: missed == null ? _dueChip(l10n, on.due) : null,
-        onOpen: onOpen,
+        onOpen: switch (onEditStep) {
+          final edit? when !on.isEvent => () => edit(on),
+          _ => onOpen,
+        },
         onResolve: () => onTick(on),
         resolved: busy,
-        resolveLabel: l10n.nextStepMarkDone(on.step.label),
+        resolveLabel: l10n.nextStepMarkDone(on.label),
         actions: on.isEvent
             ? planButtons(
                 context,
@@ -467,7 +488,7 @@ class NextStepCard extends StatelessWidget {
         key: ValueKey('${on.step.id}:${on.eventId}'),
         name: person.name,
         icon: Icons.event_rounded,
-        title: event?.title ?? on.step.label,
+        title: event?.title ?? on.label,
         reason: event == null
             ? l10n.nextStepPlanned
             : l10n.nextStepPlannedWhen(whenLabel(context, event)),
@@ -476,6 +497,55 @@ class NextStepCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [step]'s sheet (#607): renamed, put off or skipped, for [person] only.
+/// [onOpen] and [openLabel]: the sheet's link (her page from Today, her
+/// workflow from her page).
+Future<void> editStep(
+  BuildContext context,
+  WidgetRef ref,
+  Person person,
+  OnStep step, {
+  VoidCallback? onOpen,
+  String? openLabel,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final name = firstName(person);
+  final owner = ref.read(accountProvider)?.email;
+  final people = ref.read(peopleProvider(owner).notifier);
+  final messenger = ScaffoldMessenger.of(context);
+  // Her step moved on elsewhere: nothing to change, the book reads again.
+  Future<void> onCurrent(Future<void> Function() write) async {
+    try {
+      await write();
+    } on StepMoved {
+      ref.invalidate(peopleProvider(owner));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.stepActionMoved)));
+    }
+  }
+
+  return showStepAction(
+    context,
+    title: step.label,
+    due: step.due,
+    origin: l10n.nextStepProgress(step.workflow.name, step.index, step.total),
+    onlyFor: l10n.stepActionOnlyThem(name),
+    skipConfirm: l10n.stepActionSkipFor(name),
+    onOpenPerson: onOpen,
+    openLabel: openLabel,
+    onSave: (title, day) => onCurrent(() async {
+      if (title != step.label) {
+        // Back to the workflow's own words: no name of hers.
+        await people.renameStep(
+          person,
+          title == step.step.label ? null : title,
+        );
+      }
+      if (day != step.due) await people.postponeStep(person, step, day);
+    }),
+    onSkip: () => onCurrent(() => people.skipStep(person, step, today())),
+  );
 }
 
 /// Plan (tonal) and Later on an event step, here and on Today (#315). Null

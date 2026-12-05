@@ -24,6 +24,36 @@ void main() {
     expect(event.notes, 'Bring the diffuser');
   });
 
+  test('reads the checklist corrections by step', () {
+    final event = eventFromRow({
+      'id': 'e1',
+      'title': 'Workshop',
+      'starts_at': '2026-10-08T17:00:00+00:00',
+      'event_step_override': [
+        {
+          'step_id': 's1',
+          'due_on': '2026-10-06',
+          'label': 'Text them',
+          'skipped': false,
+        },
+        {'step_id': 's2', 'due_on': null, 'label': null, 'skipped': true},
+      ],
+    });
+
+    expect(event.stepOverrides, {
+      's1': (dueOn: DateTime(2026, 10, 6), label: 'Text them', skipped: false),
+      's2': (dueOn: null, label: null, skipped: true),
+    });
+    expect(
+      eventFromRow({
+        'id': 'e1',
+        'title': 'Workshop',
+        'starts_at': '2026-10-08T17:00:00+00:00',
+      }).stepOverrides,
+      isEmpty,
+    );
+  });
+
   test('writes a draft: local times as UTC instants', () {
     final row = draftToEventRow((
       title: 'Workshop',
