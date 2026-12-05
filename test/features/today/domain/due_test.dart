@@ -247,6 +247,26 @@ void main() {
     expect((due.single as DueNext).workflow.id, 'samples');
   });
 
+  test('what comes next, later until a day: off Today until then', () {
+    Person sophie(DateTime later) => Person(
+      id: 's',
+      name: 'Sophie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026),
+      place: (
+        workflowId: 'samples',
+        atPosition: 1e9,
+        lastTick: DateTime(2026, 9, 25),
+      ),
+      needsNext: true,
+      nextLaterUntil: later,
+    );
+    final tomorrow = DateTime(_today.year, _today.month, _today.day + 1);
+
+    expect(dueToday([sophie(tomorrow)], _workflows, _today), isEmpty);
+    expect(_keys(dueToday([sophie(_today)], _workflows, _today)), ['next:s']);
+  });
+
   test('an LRP renewal: from 3 days before, ranked after tasks', () {
     final julie = Person(
       id: 'j',
@@ -319,6 +339,21 @@ void main() {
       expect(on([julie(checked: DateTime(2026, 10, 11))], thursday), isEmpty);
       // Next month's, on its first day.
       expect(_keys(on([julie()], DateTime(2026, 11, 8))), ['lrp:j']);
+    });
+
+    test('an LRP renewal put off to the 10th shows on the 10th instead', () {
+      final julie = Person(
+        id: 'j',
+        name: 'Julie',
+        stage: Stage.customer,
+        stageSince: DateTime.utc(2026),
+        loyaltySince: DateTime(2026, 8, 1),
+        loyaltyDay: 11,
+        loyaltyLaterUntil: DateTime(2026, 10, 10),
+      );
+
+      expect(on([julie], thursday), isEmpty);
+      expect(_keys(on([julie], DateTime(2026, 10, 10))), ['lrp:j']);
     });
 
     test('a follow-up on its day, unless its event is before it', () {

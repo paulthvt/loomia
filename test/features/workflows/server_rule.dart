@@ -74,6 +74,8 @@ Person withServerFields(
     loyaltySince: person.loyaltySince,
     loyaltyDay: person.loyaltyDay,
     loyaltyCheckedFor: person.loyaltyCheckedFor,
+    loyaltyLaterUntil: person.loyaltyLaterUntil,
+    nextLaterUntil: person.nextLaterUntil,
     catchUpDismissedOn: person.catchUpDismissedOn,
     tagIds: person.tagIds,
     updatedAt: person.updatedAt,
@@ -119,6 +121,8 @@ Person withLastContact(Person person, DateTime? day) => Person(
   loyaltySince: person.loyaltySince,
   loyaltyDay: person.loyaltyDay,
   loyaltyCheckedFor: person.loyaltyCheckedFor,
+  loyaltyLaterUntil: person.loyaltyLaterUntil,
+  nextLaterUntil: person.nextLaterUntil,
   catchUpDismissedOn: person.catchUpDismissedOn,
   updatedAt: person.updatedAt,
 );
@@ -138,5 +142,8 @@ num positionAfter(Workflow workflow, String stepId) {
 DateTime? followUpOn(Attendee attendee, {required bool done}) {
   final from = attendee.followedUpOn ?? attendee.invitedOn;
   if (attendee.going || done || from == null) return null;
-  return addDays(from, 3);
+  final on = addDays(from, 3);
+  // As follow_up_on: whichever is later.
+  final later = attendee.followUpLater;
+  return later != null && later.isAfter(on) ? later : on;
 }

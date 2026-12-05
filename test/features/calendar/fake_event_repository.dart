@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:loomia/features/calendar/data/event_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
+import 'package:loomia/features/contacts/data/people_repository.dart';
 
 import '../workflows/server_rule.dart';
 
@@ -342,6 +343,7 @@ class FakeEventRepository implements EventRepository {
             going: attendee.going,
             invitedOn: attendee.invitedOn,
             followedUpOn: attendee.followedUpOn,
+            followUpLater: attendee.followUpLater,
             followUpOn: followUpOn(
               attendee,
               done: (doneAt ?? event.doneAt) != null,
@@ -393,6 +395,16 @@ class FakeEventRepository implements EventRepository {
     _change(eventId, personId, (a) => _copy(a, followedUpOn: on));
   }
 
+  @override
+  Future<void> followUpLater(
+    String eventId,
+    String personId,
+    DateTime day,
+  ) async {
+    _record('followUpLater($eventId:$personId:${dayColumn(day)})');
+    _change(eventId, personId, (a) => _copy(a, followUpLater: day));
+  }
+
   void _change(
     String eventId,
     String personId,
@@ -410,12 +422,14 @@ class FakeEventRepository implements EventRepository {
     bool? came,
     bool? going,
     DateTime? followedUpOn,
+    DateTime? followUpLater,
   }) => Attendee(
     personId: attendee.personId,
     came: came ?? attendee.came,
     going: going ?? attendee.going,
     invitedOn: attendee.invitedOn,
     followedUpOn: followedUpOn ?? attendee.followedUpOn,
+    followUpLater: followUpLater ?? attendee.followUpLater,
   );
 
   @override

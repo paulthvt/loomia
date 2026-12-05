@@ -739,6 +739,38 @@ void main() {
     expect(world.people.calls.last, 'setPlace(p1, none)');
   });
 
+  test('laterLoyalty and laterNext store their day', () async {
+    final world = _world([
+      Person(
+        id: 'p1',
+        name: 'Julie',
+        stage: Stage.customer,
+        stageSince: DateTime.utc(2026, 9),
+        loyaltySince: DateTime(2026, 9, 15),
+        loyaltyDay: 15,
+        place: (workflowId: 'w', atPosition: 1e9, lastTick: DateTime(2026, 12)),
+      ),
+    ]);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final notifier = world.container.read(book.notifier);
+    Person julie() => world.container.read(book).value!.single;
+
+    await notifier.laterLoyalty(julie(), DateTime(2026, 12, 10));
+    expect(julie().loyaltyLaterUntil, DateTime(2026, 12, 10));
+    await notifier.laterNext(julie(), DateTime(2026, 12, 12));
+    expect(julie().nextLaterUntil, DateTime(2026, 12, 12));
+    expect(julie().loyaltyLaterUntil, DateTime(2026, 12, 10));
+
+    // As person_step_label_reset: a new place clears what's next's later.
+    await notifier.setWorkflow([julie()], null);
+    expect(julie().nextLaterUntil, isNull);
+    expect(world.people.calls.where((c) => c.startsWith('setLater')), [
+      'setLater(p1:loyalty:2026-12-10)',
+      'setLater(p1:next:2026-12-12)',
+    ]);
+  });
+
   test(
     'checkLoyalty records the renewal; setLoyaltyDay moves the day',
     () async {

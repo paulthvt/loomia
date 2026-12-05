@@ -157,6 +157,17 @@ class EventsController extends AsyncNotifier<List<CalendarEvent>> {
     await _reload();
   }
 
+  Future<void> followUpLater(
+    String eventId,
+    String personId,
+    DateTime day,
+  ) async {
+    await ref
+        .read(eventRepositoryProvider)
+        .followUpLater(eventId, personId, day);
+    await _reload();
+  }
+
   /// [following] as for [invite].
   Future<void> uninvite(
     String eventId,

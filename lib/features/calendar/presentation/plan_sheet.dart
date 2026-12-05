@@ -19,14 +19,24 @@ import 'package:material_ui/material_ui.dart';
 // another.
 const int planInDays = 7;
 
-/// Later on an event step: a day from tomorrow to a year out, three days out
-/// to start. Null when dismissed.
-Future<DateTime?> pickLater(BuildContext context) => pickDay(
-  context,
-  initial: addDays(today(), 3),
-  first: addDays(today(), 1),
-  last: addDays(today(), 365),
-);
+/// Later on an event step: a day from tomorrow to a year out (or to [last],
+/// never before tomorrow), three days out to start. Null when dismissed.
+Future<DateTime?> pickLater(BuildContext context, {DateTime? last}) {
+  final first = addDays(today(), 1);
+  // A renewal due today still gets tomorrow: gone for this month.
+  final until = switch (last) {
+    final day? when day.isAfter(first) => day,
+    null => addDays(today(), 365),
+    _ => first,
+  };
+  final initial = addDays(today(), 3);
+  return pickDay(
+    context,
+    initial: initial.isAfter(until) ? until : initial,
+    first: first,
+    last: until,
+  );
+}
 
 /// Plan on an event step (#315): an event of [type] with [person] in it.
 /// One person per event: the event form, prefilled, a week out. Several: an

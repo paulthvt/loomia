@@ -147,7 +147,7 @@ void main() {
     ])..activities = activities;
     await pump(tester);
     final row = find.textContaining("Julie's Loyalty orders renews");
-    await tester.tap(find.byTooltip(RegExp('^Mark "Julie')));
+    await tester.tap(find.text('Mark as done'));
     await tester.pumpAndSettle();
     expect(row, findsNothing);
     expect(find.text('LRP checked for Julie Martin'), findsOneWidget);

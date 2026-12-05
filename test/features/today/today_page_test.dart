@@ -731,6 +731,86 @@ void main() {
     expect(find.text('Samples is done'), findsNothing);
   });
 
+  testWidgets("What's next: Later puts it off and the row leaves", (
+    tester,
+  ) async {
+    final samples = FakeWorkflowRepository.samples();
+    final workflows = FakeWorkflowRepository([
+      Workflow(
+        id: 'samples',
+        stage: Stage.prospect,
+        name: 'Samples',
+        isDefault: true,
+        steps: samples.first.steps,
+        next: const ['health'],
+      ),
+      ...samples.skip(1),
+    ]);
+    final people = FakePeopleRepository([
+      Person(
+        id: 'p1',
+        name: 'Sophie Bernard',
+        stage: Stage.prospect,
+        stageSince: DateTime.utc(2026, 9),
+        place: (workflowId: 'samples', atPosition: 1e9, lastTick: today()),
+      ),
+    ])..workflows = workflows.store;
+    await pumpLoomia(
+      tester,
+      size: _tallPhone,
+      people: people,
+      workflows: workflows,
+    );
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(
+      people.calls.where((c) => c.startsWith('setLater(p1:next:')),
+      hasLength(1),
+    );
+    expect(find.text('Samples is done'), findsNothing);
+  });
+
+  testWidgets('an LRP renewal: Later puts it off and the row leaves', (
+    tester,
+  ) async {
+    final day = [
+      for (var ahead = 0; ahead <= 3; ahead++) addDays(today(), ahead).day,
+    ].firstWhere((day) => day <= 28);
+    final people = FakePeopleRepository([
+      Person(
+        id: 'p1',
+        name: 'Julie Martin',
+        stage: Stage.customer,
+        stageSince: DateTime.utc(2026, 9),
+        loyaltySince: DateTime(2026, 1, day),
+        loyaltyDay: day,
+      ),
+    ]);
+    await pumpLoomia(tester, size: _tallPhone, people: people);
+    final row = find.textContaining("Julie's Loyalty orders renews");
+    expect(row, findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    // No later than the renewal: further would skip next month's too.
+    final last = tester
+        .widget<DatePickerDialog>(find.byType(DatePickerDialog))
+        .lastDate;
+    expect(last.difference(today()).inDays, lessThanOrEqualTo(3));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(
+      people.calls.where((c) => c.startsWith('setLater(p1:loyalty:')),
+      hasLength(1),
+    );
+    expect(row, findsNothing);
+  });
+
   testWidgets('an LRP renewal: ticking checks it in, and the row leaves', (
     tester,
   ) async {
@@ -758,7 +838,7 @@ void main() {
     final row = find.textContaining("Julie's Loyalty orders renews");
     expect(row, findsOneWidget);
 
-    await tester.tap(find.byTooltip(RegExp('^Mark "Julie')));
+    await tester.tap(find.text('Mark as done'));
     await tester.pumpAndSettle();
 
     expect(
@@ -902,6 +982,27 @@ void main() {
         expect(row(), findsNothing);
       });
     }
+
+    testWidgets('Later puts it off and the row leaves', (tester) async {
+      final events = FakeEventRepository([workshop()]);
+      await pumpLoomia(
+        tester,
+        size: _tallPhone,
+        people: FakePeopleRepository([marc]),
+        events: events,
+      );
+
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(
+        events.calls.where((c) => c.startsWith('followUpLater(e1:p1:')),
+        hasLength(1),
+      );
+      expect(row(), findsNothing);
+    });
 
     testWidgets('a failure says so and keeps the row', (tester) async {
       final events = FakeEventRepository([workshop()]);

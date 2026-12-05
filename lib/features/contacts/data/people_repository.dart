@@ -201,6 +201,14 @@ class PeopleRepository {
         'catch_up_dismissed_on': day == null ? null : dayColumn(day),
       });
 
+  /// Later from Today (#607): the renewal ([loyalty]) or what comes next
+  /// ([next]) asked again on that day. Writes only what is passed.
+  Future<Person> setLater(String id, {DateTime? loyalty, DateTime? next}) =>
+      _write(id, {
+        if (loyalty != null) 'loyalty_later_until': dayColumn(loyalty),
+        if (next != null) 'next_later_until': dayColumn(next),
+      });
+
   /// Their LRP renews on [day] of the month, 1 to 28 (#317).
   Future<Person> setLoyaltyDay(String id, int day) =>
       _write(id, {'loyalty_day': day});
@@ -478,6 +486,14 @@ Person personFromRow(Map<String, dynamic> row) {
     },
     loyaltyDay: row['loyalty_day'] as int?,
     loyaltyCheckedFor: switch (row['loyalty_checked_for']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    loyaltyLaterUntil: switch (row['loyalty_later_until']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    nextLaterUntil: switch (row['next_later_until']) {
       final String day => DateTime.parse(day),
       _ => null,
     },

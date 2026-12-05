@@ -11,6 +11,7 @@ class Attendee {
     this.going = true,
     this.invitedOn,
     this.followedUpOn,
+    this.followUpLater,
     this.followUpOn,
   });
 
@@ -21,6 +22,9 @@ class Attendee {
   final bool going;
   final DateTime? invitedOn;
   final DateTime? followedUpOn;
+
+  /// Later from Today (#607): not followed up before this day.
+  final DateTime? followUpLater;
 
   /// The server's `follow_up_on`: when to follow up someone not yet going;
   /// null once going or once the event is done.
@@ -34,16 +38,25 @@ class Attendee {
       other.going == going &&
       other.invitedOn == invitedOn &&
       other.followedUpOn == followedUpOn &&
+      other.followUpLater == followUpLater &&
       other.followUpOn == followUpOn;
 
   @override
-  int get hashCode =>
-      Object.hash(personId, came, going, invitedOn, followedUpOn, followUpOn);
+  int get hashCode => Object.hash(
+    personId,
+    came,
+    going,
+    invitedOn,
+    followedUpOn,
+    followUpLater,
+    followUpOn,
+  );
 
   @override
   String toString() =>
       'Attendee($personId, came: $came, going: $going, invited: $invitedOn, '
-      'followed up: $followedUpOn, follow up: $followUpOn)';
+      'followed up: $followedUpOn, later: $followUpLater, '
+      'follow up: $followUpOn)';
 }
 
 /// The series an occurrence was generated from (#298): every [everyWeeks]
