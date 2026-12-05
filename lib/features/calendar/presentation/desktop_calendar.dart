@@ -618,8 +618,13 @@ class WeekGrid extends StatelessWidget {
     this.onSelect,
     this.scrolls = true,
     this.bottomInset = 0,
+    this.square = false,
     super.key,
   }) : assert(scrolls || hourHeight != null, 'no own scroll needs an hour');
+
+  /// Edge to edge on a phone (#624): the card's corners go, its width to
+  /// the columns.
+  final bool square;
 
   /// A [focus] week's other columns.
   static const double _narrow = 40;
@@ -753,6 +758,7 @@ class WeekGrid extends StatelessWidget {
         ? DateFormat.H(locale)
         : DateFormat.j(locale);
     return LoomiaCard(
+      square: square,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -772,7 +778,7 @@ class WeekGrid extends StatelessWidget {
                       open: weekTasks[index].where((t) => !t.done).length,
                       people: due[index],
                       onDay: onDay,
-                      oneLine: compact,
+                      compact: compact,
                     ),
                   ),
               ],
@@ -1118,7 +1124,7 @@ class _StripCounts extends StatelessWidget {
 }
 
 /// A week column's heading: weekday, then the date in a circle, ringed
-/// today; on a phone ([oneLine]) both on one line. Opens the day.
+/// today; on a phone ([compact]) in a smaller circle. Opens the day.
 class _ColumnHeader extends StatelessWidget {
   const _ColumnHeader({
     required this.day,
@@ -1128,14 +1134,14 @@ class _ColumnHeader extends StatelessWidget {
     required this.open,
     required this.onDay,
     this.people = 0,
-    this.oneLine = false,
+    this.compact = false,
   });
 
   static const double _circle = 36;
+  static const double _compactCircle = 28;
   static const double _ring = 1.5;
-  static const double _oneLine = 28;
 
-  final bool oneLine;
+  final bool compact;
 
   final DateTime day;
   final bool selected;
@@ -1162,61 +1168,33 @@ class _ColumnHeader extends StatelessWidget {
     final weekdayStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.textMuted,
     );
-    // A phone (#562): "Tue 10" on one line, today ringed whole, scaled
-    // down to a 40 dp column rather than cut.
-    final Widget heading = oneLine
-        ? SizedBox(
-            height: _oneLine,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _ring),
-              child: Center(
-                child: DecoratedBox(
-                  decoration: today
-                      ? ShapeDecoration(shape: StadiumBorder(side: ring))
-                      : const BoxDecoration(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: AppSpacing.xs / 2,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '${weekday.format(day)} ',
-                              style: weekdayStyle,
-                            ),
-                            TextSpan(text: '${day.day}', style: number),
-                          ],
-                        ),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : Column(
-            spacing: AppSpacing.xs,
-            children: [
-              Text(weekday.format(day), style: weekdayStyle),
-              Container(
-                width: _circle,
-                height: _circle,
-                alignment: Alignment.center,
-                decoration: today
-                    ? BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.fromBorderSide(ring),
-                      )
-                    : null,
-                child: Text('${day.day}', style: number),
-              ),
-            ],
-          );
+    // A phone (#624): the same two lines in a smaller circle, so every
+    // column's heading is one size; scaled down only past a 40 dp column.
+    final circle = compact ? _compactCircle : _circle;
+    final Widget heading = Column(
+      spacing: compact ? AppSpacing.xs / 2 : AppSpacing.xs,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(weekday.format(day), style: weekdayStyle, maxLines: 1),
+        ),
+        Container(
+          width: circle,
+          height: circle,
+          alignment: Alignment.center,
+          decoration: today
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(ring),
+                )
+              : null,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('${day.day}', style: number, maxLines: 1),
+          ),
+        ),
+      ],
+    );
     return Semantics(
       button: true,
       selected: selected,

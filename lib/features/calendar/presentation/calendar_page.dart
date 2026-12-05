@@ -512,6 +512,10 @@ class CalendarView extends StatelessWidget {
                   box.maxHeight - MediaQuery.paddingOf(context).top >=
                   _pinnedMinHeight;
               const sides = EdgeInsets.symmetric(horizontal: AppSpacing.md);
+              // A phone's hour grid runs edge to edge (#624); what sits
+              // above it keeps the screen's sides.
+              final bleed = context.screenSize.isMobile;
+              final gridSides = bleed ? EdgeInsets.zero : sides;
               final bottom = _bottomRoom(context);
               Widget scrolling(
                 EdgeInsets padding,
@@ -559,12 +563,15 @@ class CalendarView extends StatelessWidget {
                     scrolls: pinned,
                   ),
                 );
-                final waiting = eventsNotLoaded(context, events, onRetry);
+                final loading = eventsNotLoaded(context, events, onRetry);
+                final waiting = loading == null || !bleed
+                    ? loading
+                    : Padding(padding: sides, child: loading);
                 if (!pinned) {
                   return scrolling(EdgeInsets.only(bottom: bottom), [
                     hero(null),
                     Padding(
-                      padding: sides.copyWith(top: AppSpacing.md),
+                      padding: gridSides.copyWith(top: AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [?waiting, grids],
@@ -580,7 +587,7 @@ class CalendarView extends StatelessWidget {
                     hero(null),
                     Expanded(
                       child: Padding(
-                        padding: sides.copyWith(top: AppSpacing.md),
+                        padding: gridSides.copyWith(top: AppSpacing.md),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -808,6 +815,7 @@ class CalendarView extends StatelessWidget {
       scrollToMinute: scrolls ? _opensAt(days, list) : null,
       // The 3 days' hours scroll past the add button.
       bottomInset: scrolls && three ? _bottomRoom(context) : 0,
+      square: context.screenSize.isMobile,
     );
     // The week's card ends with its hours, above the button: no blank
     // card under the last one (#562).

@@ -103,6 +103,25 @@ void main() {
 
   Finder header(String day) => find.bySemanticsLabel(RegExp('^$day'));
 
+  testWidgets('headings in French at 1.3x: weekday over the date, one size '
+      'in every column (#624)', (tester) async {
+    await pumpGrid(tester, locale: const Locale('fr'), textScale: 1.3);
+
+    const weekdays = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+    final heights = {
+      for (final name in weekdays) tester.getRect(find.text(name)).height,
+    };
+    // The wide selected column and the narrow ones alike.
+    expect(heights, hasLength(1));
+    for (final (index, name) in weekdays.indexed) {
+      final weekday = tester.getRect(find.text(name));
+      final date = tester.getRect(find.text('${19 + index}'));
+      expect(date.top, greaterThanOrEqualTo(weekday.bottom));
+      expect(date.center.dx, closeTo(weekday.center.dx, 0.5));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   Task task(
     String id,
     DateTime on, {

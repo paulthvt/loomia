@@ -511,12 +511,29 @@ void main() {
     await _pump(tester, selection: week, locale: const Locale('fr'));
 
     expect(find.text('5–11 oct.'), findsOneWidget);
-    // One-line headings (#562): "lun. 5".
+    // Two-line headings (#624): "lun." over "5".
     expect(
-      tester.getCenter(find.text('lun. 5', findRichText: true)).dx,
-      lessThan(tester.getCenter(find.text('dim. 11', findRichText: true)).dx),
+      tester.getCenter(find.text('lun.')).dx,
+      lessThan(tester.getCenter(find.text('dim.')).dx),
+    );
+    expect(
+      tester.getCenter(find.text('5')).dy,
+      greaterThan(tester.getCenter(find.text('lun.')).dy),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week view on a phone: the grid runs edge to edge (#624)', (
+    tester,
+  ) async {
+    await _pump(tester, selection: week);
+
+    final grid = tester.getRect(find.byType(WeekGrid));
+    expect(grid.left, 0);
+    expect(
+      grid.right,
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
   });
 
   testWidgets('week view on desktop: an hour grid filling the window', (

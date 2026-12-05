@@ -12,10 +12,14 @@ class LoomiaCard extends StatefulWidget {
     this.onTap,
     this.outlined = false,
     this.semanticContainer = true,
+    this.square = false,
     super.key,
   });
 
   final Widget child;
+
+  /// Edge to edge, as a phone's calendar grid (#624): no rounded corners.
+  final bool square;
 
   /// The whole card as one tap target.
   final VoidCallback? onTap;
@@ -41,8 +45,11 @@ class _LoomiaCardState extends State<LoomiaCard> {
     final colors = LoomiaColors.of(context);
     final card = AppTheme.card(context);
     final outlined = widget.outlined;
+    final radius = widget.square
+        ? BorderRadius.zero
+        : BorderRadius.circular(AppRadii.card);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.card),
+      borderRadius: radius,
       side: _hovered
           ? BorderSide(color: colors.borderStrong)
           : outlined
@@ -73,7 +80,7 @@ class _LoomiaCardState extends State<LoomiaCard> {
           ? material
           : DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: card.borderRadius,
+                borderRadius: radius,
                 boxShadow: card.boxShadow,
               ),
               child: material,
