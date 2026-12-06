@@ -302,22 +302,22 @@ wordmark paints it in `lib/core/ui/loomia_wordmark.dart`. Change all three
 together — the source is Figma `07 — Loomia logo`, E5b.
 
 The same script writes the Play Store listing images to `store/play/` (512 px
-icon, 1024×500 feature graphic). Play has no API for them in this pipeline:
-upload them by hand in Play Console → Store listing.
+icon, 1024×500 feature graphic), uploaded with the Play listing by the Store
+listing workflow (Releases → Store listing).
 
 Store screenshots show the whole app — navigation, account button — on a
 sample book, in every app language: `phone` (1080×1920), `tablet-7`
 (1200×1920) and `tablet-10` (2560×1600) for Play, `desktop` (2880×1800) for
 the web, `iphone-6.9` (1320×2868) and `ipad-13` (2064×2752) for the App Store,
-uploaded by the Store listing workflow (Releases → iOS):
+uploaded by the Store listing workflow (Releases → Store listing):
 
 ```bash
 flutter test test/store_screenshots_test.dart --dart-define=STORE_SCREENSHOTS=true
 ```
 
 They land in `build/store/<device>/<language>/`, numbered in listing order, and
-every release attaches them as `store-screenshots.zip`. Upload them by hand too.
-The devices and screens are in the test.
+every release attaches them as `store-screenshots.zip`. The devices and
+screens are in the test.
 
 ## Translations
 
@@ -490,7 +490,8 @@ A Gemini failure, or a release with nothing user-facing, ships without notes.
 3. **Service account.** In a Google Cloud project, enable the *Google Play
    Android Developer API*, create a service account and download a JSON key. In
    Play Console → *Users and permissions*, invite its email with release
-   permissions (testing tracks and production) on the app.
+   permissions (testing tracks and production) on the app, plus *Manage store
+   presence* for the Store listing workflow.
 
 4. **Secrets.**
 
@@ -574,17 +575,29 @@ minutes.
 The App Store listing lives in the repo: text in
 `ios/fastlane/metadata/<en-US|fr-FR>/`, review contact and notes in
 `metadata/review_information/`, categories and copyright beside them, the age
-rating in `ios/fastlane/rating_config.json`. `test/store_listing_test.dart`
-checks Apple's length limits, *tu* in French and the no-MLM wording on every
-PR. Edit the files, merge, then send them with a release's screenshots:
+rating in `ios/fastlane/rating_config.json`. The Play listing too: title and
+short description in `android/fastlane/metadata/android/<en-US|fr-FR>/`, the
+full description is the App Store's, icon and feature graphic from
+`store/play/`. `test/store_listing_test.dart` checks both stores' length
+limits, *tu* in French and the no-MLM wording on every PR. Edit the files,
+merge, then send them with a release's screenshots:
 
 ```bash
-gh workflow run "Store listing" -f tag=<tag>
+gh workflow run "Store listing" -f tag=<tag>                               # both stores
+gh workflow run "Store listing" -f tag=<tag> -f store=play -f dry_run=true # check only
 ```
 
-It edits the version App Store Connect has open ("Prepare for Submission"),
-and never uploads a build or submits for review. Run it after changing the
-listing, or after a release whose screenshots should replace the current ones.
+On the App Store it edits the version App Store Connect has open ("Prepare
+for Submission"). On Play the listing is shared by every track, production
+included, so users see it at once; `dry_run` has Play validate the edit
+without publishing. Neither uploads a build or submits for review. A
+screenshot set missing a device or language is refused rather than replacing
+the live one. Run it after changing the listing, or after a release whose
+screenshots should replace the current ones, or tick `update_store_listing`
+on Promote: it dry-runs both listings before any build moves (nothing moves
+if that fails), uploads Play's after the Play promotion, and on production
+submits the App Store screenshots with the build. TestFlight tracks leave the
+App Store listing alone.
 Secrets, once: `gh secret set` for `ASC_DEMO_USER` and `ASC_DEMO_PASSWORD`
 (the demo account the reviewer signs in with) and `ASC_REVIEW_PHONE` (the
 contact Apple calls). The repo is public, so none of them is a file.
