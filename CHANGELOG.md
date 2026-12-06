@@ -1,5 +1,23 @@
 # Changelog
 
+## [v2026.12.3](https://github.com/paulthvt/loomia/compare/v2026.12.2...v2026.12.3) (2026-12-06)
+
+### ✨ Features
+
+- **calendar:** phone week and 3 days, flush and scrolling (#625) ([0c90aa4](https://github.com/paulthvt/loomia/commit/0c90aa4094bccefd863583d2c9370f2aa2792676))
+
+### 🐛 Bug Fixes
+
+- no false error reports on sign-out or a done event (#622) ([4d61b51](https://github.com/paulthvt/loomia/commit/4d61b518b2f9e9aef2be0706c9d5b33fcb3d25f0))
+
+### 🔄 CI/CD
+
+- **store:** Play listing upload and a listing gate on Promote (#627) ([f8e53c2](https://github.com/paulthvt/loomia/commit/f8e53c25aee70221816b9d40309ca7a22fcbd328))
+
+### 🔧 Miscellaneous
+
+- **db:** drop the old reminder table (#620) ([08243c5](https://github.com/paulthvt/loomia/commit/08243c5a575e80f66555c9faffb0db64ba8c2d91))
+
 ## [v2026.12.2](https://github.com/paulthvt/loomia/compare/v2026.12.1...v2026.12.2) (2026-12-05)
 
 ### ✨ Features
