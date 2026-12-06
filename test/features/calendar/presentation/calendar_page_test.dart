@@ -336,13 +336,10 @@ void main() {
     expect(find.text('Nothing planned'), findsNothing);
     // Today's column, the selected one, is the wide one.
     Finder header(String day) => find.bySemanticsLabel(RegExp('^$day'));
+    // A quarter of the width, the six others sharing the rest (#624).
     expect(
       tester.getSize(header('Thursday, October 8')).width,
-      greaterThan(tester.getSize(header('Monday, October 5')).width),
-    );
-    expect(
-      tester.getSize(header('Monday, October 5')).width,
-      moreOrLessEquals(40),
+      moreOrLessEquals(2 * tester.getSize(header('Monday, October 5')).width),
     );
     await tester.tap(
       find.bySemanticsLabel(RegExp('^Essential oils for sleep, ')),
@@ -420,56 +417,31 @@ void main() {
     expect(container.read(calendarSelectionProvider).mode, CalendarMode.week);
   });
 
-  testWidgets('3 days: the last hour scrolls clear of the floating bar', (
-    tester,
-  ) async {
+  testWidgets('3 days and the week: the last hour scrolls clear of the '
+      'floating bar, the grid down to the screen edge (#624)', (tester) async {
     // The room the shell leaves under a tab for its floating bar.
     tester.view.padding = const FakeViewPadding(bottom: _barRoom);
-    await _pumpLive(tester, threeDays);
-    final hours = tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(WeekGrid),
-                matching: find.byType(Scrollable),
-              )
-              .last,
-        )
-        .position;
+    for (final shown in [threeDays, week]) {
+      await _pumpLive(tester, shown);
+      final grid = find.byType(WeekGrid);
+      final hours = tester
+          .state<ScrollableState>(
+            find.descendant(of: grid, matching: find.byType(Scrollable)).last,
+          )
+          .position;
 
-    // 8:00 to 22:00 at 52 an hour, and the bar's room.
-    expect(
-      hours.maxScrollExtent,
-      moreOrLessEquals(14 * 52 + _barRoom - hours.viewportDimension),
-    );
-  });
-
-  testWidgets('week on a phone: the hours fit, the card ends with them above '
-      'the bar (#562)', (tester) async {
-    tester.view.padding = const FakeViewPadding(bottom: _barRoom);
-    await _pumpLive(tester, week);
-    final scrollable = find
-        .descendant(
-          of: find.byType(WeekGrid),
-          matching: find.byType(Scrollable),
-        )
-        .last;
-    expect(
-      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
-      0,
-    );
-    final column = find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_DayColumn',
-    );
-    // No blank card under the last hour.
-    expect(
-      tester.getBottomLeft(column.last).dy,
-      moreOrLessEquals(tester.getBottomLeft(scrollable).dy),
-    );
-    expect(
-      tester.getBottomLeft(find.byType(WeekGrid)).dy,
-      moreOrLessEquals(tester.view.physicalSize.height - _barRoom),
-    );
+      // 8:00 to 22:00 at 52 an hour, and the bar's room.
+      expect(
+        hours.maxScrollExtent,
+        moreOrLessEquals(14 * 52 + _barRoom - hours.viewportDimension),
+        reason: '${shown.mode}',
+      );
+      expect(
+        tester.getBottomLeft(grid).dy,
+        moreOrLessEquals(tester.view.physicalSize.height),
+        reason: '${shown.mode}',
+      );
+    }
   });
 
   testWidgets('desktop in 3 days shows the week', (tester) async {
@@ -1746,8 +1718,11 @@ void main() {
     await tester.pumpAndSettle();
     final loads = events.calls.where((call) => call == 'list()').length;
 
-    await tester.fling(find.byType(WeekGrid), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
+    // Opened at now (#624): the first pull brings the hours to the top.
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(WeekGrid), const Offset(0, 800), 1000);
+      await tester.pumpAndSettle();
+    }
 
     expect(events.calls.where((call) => call == 'list()').length, loads + 1);
   });

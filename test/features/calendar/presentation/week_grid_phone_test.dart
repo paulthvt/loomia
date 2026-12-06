@@ -149,17 +149,16 @@ void main() {
   double gridTop(WidgetTester tester) =>
       tester.getTopLeft(find.byType(SingleChildScrollView).last).dy;
 
-  testWidgets('mobile week: the selected column is wide, the others 40', (
-    tester,
-  ) async {
+  testWidgets('mobile week: the selected column takes a quarter, the others '
+      'share the rest (#624)', (tester) async {
     await pumpGrid(tester);
     expect(
       tester.getSize(header('Wednesday, October 21')).width,
-      moreOrLessEquals(358 - 32 - 6 * 40),
+      moreOrLessEquals((358 - 32) / 4),
     );
     expect(
       tester.getSize(header('Monday, October 19')).width,
-      moreOrLessEquals(40),
+      moreOrLessEquals((358 - 32) * 3 / 4 / 6),
     );
   });
 
@@ -190,10 +189,8 @@ void main() {
     }
   });
 
-  testWidgets('mobile week: a narrow title that fits whole shows; one that '
-      'does not, its colour only, and a tap opens the day (#562)', (
-    tester,
-  ) async {
+  testWidgets('mobile week: a narrow title wraps by letter, never "…"; cut, '
+      'a tap opens the day (#624)', (tester) async {
     DateTime? opened;
     await pumpGrid(
       tester,
@@ -208,8 +205,8 @@ void main() {
       ],
     );
     expect(find.text('Yoga'), findsOneWidget);
-    // Never cut with "…".
-    expect(find.textContaining('Prod'), findsNothing);
+    // Shown cut, as Google does, rather than an empty card.
+    expect(find.text('Product evening'), findsOneWidget);
     expect(find.textContaining('…'), findsNothing);
     // The wide column wraps it whole.
     expect(find.text('Essential oils for sleep'), findsOneWidget);
@@ -470,9 +467,8 @@ void main() {
     expect(position.pixels, greaterThan(0));
   });
 
-  testWidgets('mobile week under 32 + 7 × 40: equal columns, no overflow', (
-    tester,
-  ) async {
+  testWidgets('mobile week too narrow for 32 dp columns: equal columns, no '
+      'overflow', (tester) async {
     await pumpGrid(tester, size: const Size(250, 600));
     expect(tester.takeException(), isNull);
     final monday = tester.getSize(header('Monday, October 19')).width;
@@ -550,7 +546,7 @@ void main() {
     expect(gridTop(tester), moreOrLessEquals(oneTask));
   });
 
-  testWidgets('mobile week: a narrow timed task is its title in whole words, '
+  testWidgets('mobile week: a narrow timed task wraps its title by letter, '
       'no ring; the wide one keeps its ring', (tester) async {
     await pumpGrid(
       tester,
@@ -564,11 +560,8 @@ void main() {
       ],
     );
     expect(find.byType(MonthTaskChip), findsNothing);
-    expect(find.text('Call the supplier'), findsNothing);
-    final cut = tester
-        .widget<Text>(find.textContaining(RegExp(r'^Cal.*…$')))
-        .data!;
-    expect('Call the supplier'.startsWith(cut.replaceAll('…', '')), isTrue);
+    expect(find.text('Call the supplier'), findsOneWidget);
+    expect(find.textContaining('…'), findsNothing);
 
     await pumpGrid(
       tester,
@@ -601,7 +594,7 @@ void main() {
     expect(gridTop(tester), moreOrLessEquals(oneTask));
   });
 
-  testWidgets('mobile week at 328: the focused column under 60 counts only', (
+  testWidgets('mobile week at 328: the focused column still has the words', (
     tester,
   ) async {
     await pumpGrid(
@@ -610,8 +603,7 @@ void main() {
       tasks: eight(DateTime(2026, 10, 21)),
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('2 tasks'), findsNothing);
+    expect(find.text('2 tasks'), findsOneWidget);
   });
 
   testWidgets('a screen reader can tap the strip chip, a narrow task and a '

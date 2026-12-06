@@ -138,6 +138,14 @@ Common to both views:
 - **Tablet and wide phones**: when 7 equal columns would each be at least
   90 dp, all columns are equal and the focus rule is off (same widget).
 
+**Revised by #624 (2026-12-06), after a device review:** the selected
+column takes a quarter of the width and the six others share the rest
+(~47 dp each on a 411 wide phone; equal columns once they'd be under
+32 dp). Narrow titles wrap by letter and are clipped, as Google does: an
+empty card told less than "Essen". The week scrolls like 3 days (52 dp an
+hour, opened at now, the hours clear of the floating bar). On a phone both
+grids run edge to edge, flush under the hero, headings on two lines.
+
 ### B4 — device feedback (2026-11-07)
 
 Figma "B4 — Week, one-line task strip — mobile". Applies to the phone and

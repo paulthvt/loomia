@@ -626,8 +626,11 @@ class WeekGrid extends StatelessWidget {
   /// the columns.
   final bool square;
 
-  /// A [focus] week's other columns.
-  static const double _narrow = 40;
+  /// A [focus] week's selected column, as a share of the columns' width.
+  static const double _focusShare = 0.25;
+
+  /// Under this, the six others would be too thin: equal columns.
+  static const double _leastNarrow = 32;
 
   /// Below this, equal columns give way to [focus]'s wide one.
   static const double _focusUnder = 90;
@@ -663,8 +666,8 @@ class WeekGrid extends StatelessWidget {
   /// is one line: each day's open tasks counted, opening the day (#448).
   final bool compact;
 
-  /// When equal columns would be under 90 dp, the selected day's takes what
-  /// the others leave at 40 dp each.
+  /// When equal columns would be under 90 dp, the selected day's takes a
+  /// quarter of the width, the others share the rest.
   final bool focus;
 
   /// The hour labels' width: wider than the Figma's 56 by default, for
@@ -696,19 +699,21 @@ class WeekGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final available = box.maxWidth - gutter;
-      final wide = available - (days.length - 1) * _narrow;
-      // Too narrow for even that: equal columns.
+      // A share, not a fixed narrow width (#624): the six others keep
+      // ~47 dp on a 411 wide phone, ~41 on a 360 one.
+      final wide = available * _focusShare;
+      final narrowWidth = (available - wide) / (days.length - 1);
       final focusing =
           focus &&
           days.contains(selected) &&
           available / days.length < _focusUnder &&
-          wide >= _narrow;
+          narrowWidth >= _leastNarrow;
       final duration = context.motion(AppMotion.medium);
       Widget cell(DateTime day, Widget child) => focusing
           ? AnimatedContainer(
               duration: duration,
               curve: AppMotion.standard,
-              width: day == selected ? wide : _narrow,
+              width: day == selected ? wide : narrowWidth,
               child: child,
             )
           : Expanded(child: child);
@@ -1540,7 +1545,7 @@ class _CrowdedCount extends StatelessWidget {
 /// outlined and muted. Too short for both lines: "14:00 · Team check-in".
 ///
 /// [compact] (a phone, #448): the title only, read with its times; in a
-/// [narrow] column, at 10 px, whole words.
+/// [narrow] column, at 10 px, wrapped by letter.
 class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.event,
@@ -1559,8 +1564,8 @@ class _WeekCard extends StatelessWidget {
   final bool compact;
   final bool narrow;
 
-  /// [narrow] and its title doesn't fit whole: the card shows its colour
-  /// only, and a tap calls this instead (the phone's day sheet, #562).
+  /// [narrow] and its title doesn't fit whole: the card shows it cut, and a
+  /// tap calls this instead (the phone's day sheet, #562).
   final VoidCallback? onTooNarrow;
 
   /// Once the event is over by it, or done, the card steps back.
@@ -1593,7 +1598,8 @@ class _WeekCard extends StatelessWidget {
       1,
       (box.maxHeight / _lineHeight(context, style)).floor(),
     );
-    // Whole words on every phone card: never a word split over two lines.
+    // Whole words on a wide card; a narrow one (#624) wraps its title by
+    // letter, as Google does, rather than showing nothing.
     final fitted = fitWords(
       title,
       style: style,
@@ -1602,25 +1608,25 @@ class _WeekCard extends StatelessWidget {
       scaler: MediaQuery.textScalerOf(context),
       direction: Directionality.of(context),
     );
-    // Too narrow for its whole title (#562): its colour only, and a tap
-    // opens the day, where it reads in full. Read aloud, it is still the
-    // card, which opens the event.
-    if (onTooNarrow case final open? when narrow && fitted != title) {
-      return InkWell(
-        onTap: open,
-        excludeFromSemantics: true,
-        canRequestFocus: false,
-        child: const SizedBox.expand(),
-      );
-    }
-    return ExcludeSemantics(
+    final text = ExcludeSemantics(
       child: Text(
-        fitted,
+        narrow ? title : fitted,
         maxLines: lines,
         overflow: narrow ? TextOverflow.clip : TextOverflow.ellipsis,
         style: style,
       ),
     );
+    // Cut (#562): a tap opens the day, where it reads in full. Read aloud,
+    // it is still the card, which opens the event.
+    if (onTooNarrow case final open? when narrow && fitted != title) {
+      return InkWell(
+        onTap: open,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: SizedBox.expand(child: text),
+      );
+    }
+    return text;
   }
 
   /// The one-line card's height.
