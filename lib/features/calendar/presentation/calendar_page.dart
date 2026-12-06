@@ -575,9 +575,17 @@ class CalendarView extends StatelessWidget {
                         ),
                         child: loading,
                       );
+                // Flush under the hero, the grid's own colour fills its
+                // rounded corners (#624).
+                final top = bleed && loading == null
+                    ? ColoredBox(
+                        color: LoomiaColors.of(context).surfaceDefault,
+                        child: hero(null),
+                      )
+                    : hero(null);
                 if (!pinned) {
                   return scrolling(EdgeInsets.only(bottom: bottom), [
-                    hero(null),
+                    top,
                     Padding(
                       padding: gridPadding,
                       child: Column(
@@ -592,7 +600,7 @@ class CalendarView extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    hero(null),
+                    top,
                     Expanded(
                       child: Padding(
                         padding: gridPadding,

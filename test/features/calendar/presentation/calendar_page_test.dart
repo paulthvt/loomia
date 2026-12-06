@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
+import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
+import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
@@ -505,6 +507,20 @@ void main() {
     expect(
       grid.right,
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
+    // Flush under the hero, its rounded corners show the grid's colour,
+    // not the canvas.
+    final behind = tester.widget<ColoredBox>(
+      find
+          .ancestor(
+            of: find.byType(HeroPanel),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(
+      behind.color,
+      LoomiaColors.of(tester.element(find.byType(WeekGrid))).surfaceDefault,
     );
   });
 
