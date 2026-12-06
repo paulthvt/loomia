@@ -618,11 +618,19 @@ class WeekGrid extends StatelessWidget {
     this.onSelect,
     this.scrolls = true,
     this.bottomInset = 0,
+    this.square = false,
     super.key,
   }) : assert(scrolls || hourHeight != null, 'no own scroll needs an hour');
 
-  /// A [focus] week's other columns.
-  static const double _narrow = 40;
+  /// Edge to edge on a phone (#624): the card's corners go, its width to
+  /// the columns.
+  final bool square;
+
+  /// A [focus] week's selected column, as a share of the columns' width.
+  static const double _focusShare = 0.25;
+
+  /// Under this, the six others would be too thin: equal columns.
+  static const double _leastNarrow = 32;
 
   /// Below this, equal columns give way to [focus]'s wide one.
   static const double _focusUnder = 90;
@@ -658,8 +666,8 @@ class WeekGrid extends StatelessWidget {
   /// is one line: each day's open tasks counted, opening the day (#448).
   final bool compact;
 
-  /// When equal columns would be under 90 dp, the selected day's takes what
-  /// the others leave at 40 dp each.
+  /// When equal columns would be under 90 dp, the selected day's takes a
+  /// quarter of the width, the others share the rest.
   final bool focus;
 
   /// The hour labels' width: wider than the Figma's 56 by default, for
@@ -691,19 +699,21 @@ class WeekGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final available = box.maxWidth - gutter;
-      final wide = available - (days.length - 1) * _narrow;
-      // Too narrow for even that: equal columns.
+      // A share, not a fixed narrow width (#624): the six others keep
+      // ~47 dp on a 411 wide phone, ~41 on a 360 one.
+      final wide = available * _focusShare;
+      final narrowWidth = (available - wide) / (days.length - 1);
       final focusing =
           focus &&
           days.contains(selected) &&
           available / days.length < _focusUnder &&
-          wide >= _narrow;
+          narrowWidth >= _leastNarrow;
       final duration = context.motion(AppMotion.medium);
       Widget cell(DateTime day, Widget child) => focusing
           ? AnimatedContainer(
               duration: duration,
               curve: AppMotion.standard,
-              width: day == selected ? wide : _narrow,
+              width: day == selected ? wide : narrowWidth,
               child: child,
             )
           : Expanded(child: child);
@@ -753,6 +763,7 @@ class WeekGrid extends StatelessWidget {
         ? DateFormat.H(locale)
         : DateFormat.j(locale);
     return LoomiaCard(
+      square: square,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -772,7 +783,7 @@ class WeekGrid extends StatelessWidget {
                       open: weekTasks[index].where((t) => !t.done).length,
                       people: due[index],
                       onDay: onDay,
-                      oneLine: compact,
+                      compact: compact,
                     ),
                   ),
               ],
@@ -1118,7 +1129,7 @@ class _StripCounts extends StatelessWidget {
 }
 
 /// A week column's heading: weekday, then the date in a circle, ringed
-/// today; on a phone ([oneLine]) both on one line. Opens the day.
+/// today; on a phone ([compact]) in a smaller circle. Opens the day.
 class _ColumnHeader extends StatelessWidget {
   const _ColumnHeader({
     required this.day,
@@ -1128,14 +1139,14 @@ class _ColumnHeader extends StatelessWidget {
     required this.open,
     required this.onDay,
     this.people = 0,
-    this.oneLine = false,
+    this.compact = false,
   });
 
   static const double _circle = 36;
+  static const double _compactCircle = 28;
   static const double _ring = 1.5;
-  static const double _oneLine = 28;
 
-  final bool oneLine;
+  final bool compact;
 
   final DateTime day;
   final bool selected;
@@ -1162,61 +1173,33 @@ class _ColumnHeader extends StatelessWidget {
     final weekdayStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.textMuted,
     );
-    // A phone (#562): "Tue 10" on one line, today ringed whole, scaled
-    // down to a 40 dp column rather than cut.
-    final Widget heading = oneLine
-        ? SizedBox(
-            height: _oneLine,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _ring),
-              child: Center(
-                child: DecoratedBox(
-                  decoration: today
-                      ? ShapeDecoration(shape: StadiumBorder(side: ring))
-                      : const BoxDecoration(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: AppSpacing.xs / 2,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '${weekday.format(day)} ',
-                              style: weekdayStyle,
-                            ),
-                            TextSpan(text: '${day.day}', style: number),
-                          ],
-                        ),
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : Column(
-            spacing: AppSpacing.xs,
-            children: [
-              Text(weekday.format(day), style: weekdayStyle),
-              Container(
-                width: _circle,
-                height: _circle,
-                alignment: Alignment.center,
-                decoration: today
-                    ? BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.fromBorderSide(ring),
-                      )
-                    : null,
-                child: Text('${day.day}', style: number),
-              ),
-            ],
-          );
+    // A phone (#624): the same two lines in a smaller circle, so every
+    // column's heading is one size; scaled down only past a 40 dp column.
+    final circle = compact ? _compactCircle : _circle;
+    final Widget heading = Column(
+      spacing: compact ? AppSpacing.xs / 2 : AppSpacing.xs,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(weekday.format(day), style: weekdayStyle, maxLines: 1),
+        ),
+        Container(
+          width: circle,
+          height: circle,
+          alignment: Alignment.center,
+          decoration: today
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(ring),
+                )
+              : null,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('${day.day}', style: number, maxLines: 1),
+          ),
+        ),
+      ],
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -1562,7 +1545,7 @@ class _CrowdedCount extends StatelessWidget {
 /// outlined and muted. Too short for both lines: "14:00 · Team check-in".
 ///
 /// [compact] (a phone, #448): the title only, read with its times; in a
-/// [narrow] column, at 10 px, whole words.
+/// [narrow] column, at 10 px, wrapped by letter.
 class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.event,
@@ -1581,8 +1564,8 @@ class _WeekCard extends StatelessWidget {
   final bool compact;
   final bool narrow;
 
-  /// [narrow] and its title doesn't fit whole: the card shows its colour
-  /// only, and a tap calls this instead (the phone's day sheet, #562).
+  /// [narrow] and its title doesn't fit whole: the card shows it cut, and a
+  /// tap calls this instead (the phone's day sheet, #562).
   final VoidCallback? onTooNarrow;
 
   /// Once the event is over by it, or done, the card steps back.
@@ -1615,7 +1598,8 @@ class _WeekCard extends StatelessWidget {
       1,
       (box.maxHeight / _lineHeight(context, style)).floor(),
     );
-    // Whole words on every phone card: never a word split over two lines.
+    // Whole words on a wide card; a narrow one (#624) wraps its title by
+    // letter, as Google does, rather than showing nothing.
     final fitted = fitWords(
       title,
       style: style,
@@ -1624,25 +1608,25 @@ class _WeekCard extends StatelessWidget {
       scaler: MediaQuery.textScalerOf(context),
       direction: Directionality.of(context),
     );
-    // Too narrow for its whole title (#562): its colour only, and a tap
-    // opens the day, where it reads in full. Read aloud, it is still the
-    // card, which opens the event.
-    if (onTooNarrow case final open? when narrow && fitted != title) {
-      return InkWell(
-        onTap: open,
-        excludeFromSemantics: true,
-        canRequestFocus: false,
-        child: const SizedBox.expand(),
-      );
-    }
-    return ExcludeSemantics(
+    final text = ExcludeSemantics(
       child: Text(
-        fitted,
+        narrow ? title : fitted,
         maxLines: lines,
         overflow: narrow ? TextOverflow.clip : TextOverflow.ellipsis,
         style: style,
       ),
     );
+    // Cut (#562): a tap opens the day, where it reads in full. Read aloud,
+    // it is still the card, which opens the event.
+    if (onTooNarrow case final open? when narrow && fitted != title) {
+      return InkWell(
+        onTap: open,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: SizedBox.expand(child: text),
+      );
+    }
+    return text;
   }
 
   /// The one-line card's height.

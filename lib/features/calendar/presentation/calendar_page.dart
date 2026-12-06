@@ -512,6 +512,12 @@ class CalendarView extends StatelessWidget {
                   box.maxHeight - MediaQuery.paddingOf(context).top >=
                   _pinnedMinHeight;
               const sides = EdgeInsets.symmetric(horizontal: AppSpacing.md);
+              // A phone's hour grid runs edge to edge, flush under the hero
+              // (#624); what sits above it keeps the screen's sides.
+              final bleed = context.screenSize.isMobile;
+              final gridPadding = bleed
+                  ? EdgeInsets.zero
+                  : sides.copyWith(top: AppSpacing.md);
               final bottom = _bottomRoom(context);
               Widget scrolling(
                 EdgeInsets padding,
@@ -559,12 +565,29 @@ class CalendarView extends StatelessWidget {
                     scrolls: pinned,
                   ),
                 );
-                final waiting = eventsNotLoaded(context, events, onRetry);
+                final loading = eventsNotLoaded(context, events, onRetry);
+                final waiting = loading == null || !bleed
+                    ? loading
+                    : Padding(
+                        padding: sides.copyWith(
+                          top: AppSpacing.md,
+                          bottom: AppSpacing.sm,
+                        ),
+                        child: loading,
+                      );
+                // Flush under the hero, the grid's own colour fills its
+                // rounded corners (#624).
+                final top = bleed && loading == null
+                    ? ColoredBox(
+                        color: LoomiaColors.of(context).surfaceDefault,
+                        child: hero(null),
+                      )
+                    : hero(null);
                 if (!pinned) {
                   return scrolling(EdgeInsets.only(bottom: bottom), [
-                    hero(null),
+                    top,
                     Padding(
-                      padding: sides.copyWith(top: AppSpacing.md),
+                      padding: gridPadding,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [?waiting, grids],
@@ -577,10 +600,10 @@ class CalendarView extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    hero(null),
+                    top,
                     Expanded(
                       child: Padding(
-                        padding: sides.copyWith(top: AppSpacing.md),
+                        padding: gridPadding,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -778,7 +801,7 @@ class CalendarView extends StatelessWidget {
       unawaited(showDaySheet(context, latest: latest, day: day));
     }
 
-    final grid = WeekGrid(
+    return WeekGrid(
       // Opened at its own minute: a new page reads it again.
       key: ValueKey((mode, days.first)),
       days: days,
@@ -799,24 +822,13 @@ class CalendarView extends StatelessWidget {
       focus: !three,
       gutter: _phoneGutter,
       minHour: _phoneMinHour,
-      hourHeight: !scrolls
-          ? _sideHour
-          : three
-          ? _threeDaysHour
-          : null,
+      hourHeight: scrolls ? _hour : _sideHour,
       scrolls: scrolls,
       scrollToMinute: scrolls ? _opensAt(days, list) : null,
-      // The 3 days' hours scroll past the add button.
-      bottomInset: scrolls && three ? _bottomRoom(context) : 0,
+      // The hours scroll past the floating bar and add button.
+      bottomInset: scrolls ? _bottomRoom(context) : 0,
+      square: context.screenSize.isMobile,
     );
-    // The week's card ends with its hours, above the button: no blank
-    // card under the last one (#562).
-    return scrolls && !three
-        ? Padding(
-            padding: EdgeInsets.only(bottom: _bottomRoom(context)),
-            child: grid,
-          )
-        : grid;
   }
 
   /// Where a page of the grid opens, as a minute of the day it shows an
@@ -841,8 +853,9 @@ class CalendarView extends StatelessWidget {
   static const double _phoneGutter = 32;
   static const double _phoneMinHour = 28;
 
-  /// 3 days: a fixed hour, the hours scroll (Figma A).
-  static const double _threeDaysHour = 52;
+  /// 3 days and the week alike (#624): a fixed hour, the hours scroll
+  /// (Figma A).
+  static const double _hour = 52;
 
   /// A phone on its side: the whole grid scrolls with the page.
   static const double _sideHour = 40;
