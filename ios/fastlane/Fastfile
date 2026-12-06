@@ -6,7 +6,7 @@
 #   bundle exec fastlane upload ipa:<path> changelog:<text>
 #   bundle exec fastlane apple_auth_secret key:<path.p8> key_id:<id>   # by hand, every 6 months
 #   bundle exec fastlane upload_listing screenshots:<dir> [dry_run:true]  # Store listing workflow
-#   bundle exec fastlane promote tag:<vYYYY.MM.N> track:<alpha|beta|production> notes:<release-notes.json> [dry_run:true]
+#   bundle exec fastlane promote tag:<vYYYY.MM.N> track:<alpha|beta|production> notes:<release-notes.json> [screenshots:<dir>] [dry_run:true]
 #
 # Signing comes from secrets, not match or automatic signing: one team, one
 # app, one CI (docs/architecture.md → Releases). Local builds keep Xcode's
@@ -39,6 +39,39 @@ def review_details
     demo_user: ENV.fetch('ASC_DEMO_USER'),
     demo_password: ENV.fetch('ASC_DEMO_PASSWORD')
   }
+end
+
+# A release's store-screenshots.zip (test/store_screenshots_test.dart),
+# unzipped at source, laid out for deliver in fastlane/screenshots/. Refused
+# unless every device has the same number in every language: overwrite_screenshots
+# would replace the live ones with fewer. Same check as android/fastlane/Fastfile.
+def stage_screenshots(source)
+  source = File.expand_path(source.to_s, File.expand_path('..', __dir__))
+  locales = { 'en' => 'en-US', 'fr' => 'fr-FR' }
+  set = %w[iphone-6.9 ipad-13].product(locales.keys).to_h do |device, lang|
+    [[device, lang], Dir.glob(File.join(source, device, lang, '*.png')).sort]
+  end
+  counts = set.transform_values(&:size)
+  unless counts.values.uniq.size == 1 && counts.values.first.positive?
+    UI.user_error!("Incomplete App Store screenshots in '#{source}': " +
+                   counts.map { |(device, lang), n| "#{device}/#{lang} #{n}" }.join(', '))
+  end
+
+  target = File.expand_path('screenshots', __dir__)
+  FileUtils.rm_rf(target)
+  set.each do |(device, lang), pngs|
+    pngs.each do |png|
+      # deliver sorts by name and tells devices apart by size; the prefix
+      # keeps the two devices' "1_today.png" from colliding.
+      dest = File.join(target, locales[lang], "#{device}_#{File.basename(png)}")
+      FileUtils.mkdir_p(File.dirname(dest))
+      FileUtils.cp(png, dest)
+    end
+  end
+  copied = Dir.glob(File.join(target, '*', '*.png')).sort
+  copied.each { |png| UI.message(png.delete_prefix("#{target}/")) }
+  UI.success("#{copied.size} screenshots")
+  target
 end
 
 platform :ios do
@@ -130,29 +163,8 @@ platform :ios do
   # Connect has open for editing; never uploads a build, never submits (#399).
   desc 'Upload the App Store listing. Options: screenshots (unzipped store-screenshots.zip), dry_run.'
   lane :upload_listing do |options|
-    source = File.expand_path(options[:screenshots].to_s, File.expand_path('..', __dir__))
-    devices = %w[iphone-6.9 ipad-13]
-    locales = { 'en' => 'en-US', 'fr' => 'fr-FR' }
-    unless devices.any? { |device| Dir.exist?(File.join(source, device)) }
-      # overwrite_screenshots would otherwise delete the listing's current ones.
-      UI.user_error!("No App Store screenshots in this release: '#{source}' has no #{devices.join(' or ')}")
-    end
-
-    target = File.expand_path('screenshots', __dir__)
-    FileUtils.rm_rf(target)
-    devices.product(locales.keys).each do |device, lang|
-      Dir.glob(File.join(source, device, lang, '*.png')).sort.each do |png|
-        # deliver sorts by name and tells devices apart by size; the prefix
-        # keeps the two devices' "1_today.png" from colliding.
-        dest = File.join(target, locales[lang], "#{device}_#{File.basename(png)}")
-        FileUtils.mkdir_p(File.dirname(dest))
-        FileUtils.cp(png, dest)
-      end
-    end
-    copied = Dir.glob(File.join(target, '*', '*.png')).sort
-    copied.each { |png| UI.message(png.delete_prefix("#{target}/")) }
-    UI.success("#{copied.size} screenshots")
-    next if options[:dry_run]
+    target = stage_screenshots(options[:screenshots])
+    next if [true, 'true'].include?(options[:dry_run])
 
     api_key
     app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
@@ -177,8 +189,10 @@ platform :ios do
   # Ships the tag's TestFlight build further (#399): never rebuilds. alpha and
   # beta: the external group (Beta App Review on a version's first build).
   # production: renames the open App Store version to the tag, attaches the
-  # build and submits it; it goes live once Apple approves.
-  desc 'Promote a release. Options: tag, track (alpha|beta|production), notes (release-notes.json), dry_run.'
+  # build and submits it; it goes live once Apple approves. screenshots (an
+  # unzipped store-screenshots.zip) replaces the version's screenshots in the
+  # same submission; without it they stay as they are.
+  desc 'Promote a release. Options: tag, track (alpha|beta|production), notes (release-notes.json), screenshots, dry_run.'
   lane :promote do |options|
     version, build = tag_build(options[:tag].to_s)
     track = options[:track].to_s
@@ -189,6 +203,8 @@ platform :ios do
     if testflight && notes['en-US'].to_s.strip.empty?
       UI.user_error!("TestFlight needs release notes (What to Test): '#{path}' has no en-US")
     end
+    # TestFlight shows no App Store screenshots.
+    screenshots = stage_screenshots(options[:screenshots]) if !testflight && !options[:screenshots].to_s.empty?
 
     target = testflight ? EXTERNAL_GROUP : 'App Store review'
     UI.message("Would send #{version} (#{build}) to #{target}")
@@ -236,7 +252,7 @@ platform :ios do
       app_version: version,
       build_number: build.to_s,
       skip_binary_upload: true,
-      skip_screenshots: true,
+      **(screenshots ? { screenshots_path: screenshots, overwrite_screenshots: true } : { skip_screenshots: true }),
       metadata_path: File.expand_path('metadata', __dir__),
       app_rating_config_path: File.expand_path('rating_config.json', __dir__),
       app_review_information: review_details,

@@ -315,7 +315,9 @@ and is hard to reason about. Local builds keep automatic signing, and only the C
 checkout is switched to manual. The cost is renewing the certificate and the
 profile by hand once a year (README.md → Releases → iOS). Android uses the
 same tool (#401): `android/fastlane/` uploads the AAB to internal testing and
-promotes it, sending only the What's new text, never the store listing.
+promotes it, sending only the What's new text; the listing goes through its
+own lane, from the Store listing workflow or Promote's `update_store_listing`
+(#626).
 
 ### Not yet present, by design
 

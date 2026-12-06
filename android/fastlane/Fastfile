@@ -4,6 +4,7 @@
 #
 #   bundle exec fastlane upload aab:<path> tag:<vYYYY.MM.N> notes:<release-notes.json>
 #   bundle exec fastlane promote tag:<vYYYY.MM.N> track:<alpha|beta|production> notes:<release-notes.json>
+#   bundle exec fastlane upload_listing screenshots:<dir> [validate_only:true]
 #
 # The service account comes from PLAY_SERVICE_ACCOUNT_JSON. notes is optional:
 # a release whose notes failed ships without them. Paths must be absolute,
@@ -17,9 +18,32 @@ def play_version_code(tag)
   year * 10_000 + month * 100 + micro
 end
 
-# Only the What's new text is uploaded, never the store listing, images or
-# screenshots: those stay in Play Console. Supply reads the notes from a
-# metadata folder, one <lang>/changelogs/<versionCode>.txt each.
+# store-screenshots.zip's devices (test/store_screenshots_test.dart) and the
+# Play folder each fills; its languages and the Play listing each fills.
+PLAY_SCREENSHOTS = {
+  'phone' => 'phoneScreenshots',
+  'tablet-7' => 'sevenInchScreenshots',
+  'tablet-10' => 'tenInchScreenshots'
+}.freeze
+PLAY_LANGUAGES = { 'en' => 'en-US', 'fr' => 'fr-FR' }.freeze
+
+# { [device, language] => sorted PNGs }, refused unless every device has the
+# same number in every language: a partial set would replace the live
+# screenshots with fewer. Same check as ios/fastlane/Fastfile.
+def screenshot_set(source, devices, languages)
+  set = devices.product(languages).to_h do |device, language|
+    [[device, language], Dir.glob(File.join(source, device, language, '*.png')).sort]
+  end
+  counts = set.transform_values(&:size)
+  return set if counts.values.uniq.size == 1 && counts.values.first.positive?
+
+  UI.user_error!("Incomplete screenshots in '#{source}': " +
+                 counts.map { |(device, language), n| "#{device}/#{language} #{n}" }.join(', '))
+end
+
+# Builds never carry the listing (upload and promote skip it): only
+# upload_listing sends it. Supply reads the notes from a metadata folder, one
+# <lang>/changelogs/<versionCode>.txt each.
 def play_options(tag, notes)
   options = {
     json_key_data: ENV.fetch('PLAY_SERVICE_ACCOUNT_JSON'),
@@ -80,5 +104,53 @@ platform :android do
         skip_upload_aab: true
       )
     )
+  end
+
+  # The Play listing (#626): title and short description in
+  # metadata/android/, the full description shared with the App Store's,
+  # icon and feature graphic from store/play/ (tool/brand/icons.sh), and the
+  # release's screenshots. Shared by every track, production included.
+  desc 'Upload the Play listing. Options: screenshots (unzipped store-screenshots.zip), validate_only.'
+  lane :upload_listing do |options|
+    root = File.expand_path('../..', __dir__)
+    set = screenshot_set(options[:screenshots].to_s, PLAY_SCREENSHOTS.keys, PLAY_LANGUAGES.keys)
+
+    metadata = File.join(root, 'build/play-listing')
+    FileUtils.rm_rf(metadata)
+    PLAY_LANGUAGES.each do |language, play|
+      dir = File.join(metadata, play)
+      images = File.join(dir, 'images')
+      FileUtils.mkdir_p(images)
+      FileUtils.cp(Dir.glob(File.join(__dir__, 'metadata/android', play, '*.txt')), dir)
+      FileUtils.cp(File.join(root, 'ios/fastlane/metadata', play, 'description.txt'),
+                   File.join(dir, 'full_description.txt'))
+      FileUtils.cp(File.join(root, 'store/play/icon-512.png'), File.join(images, 'icon.png'))
+      FileUtils.cp(File.join(root, 'store/play/feature-graphic.png'), File.join(images, 'featureGraphic.png'))
+      PLAY_SCREENSHOTS.each do |device, folder|
+        FileUtils.mkdir_p(File.join(images, folder))
+        FileUtils.cp(set[[device, language]], File.join(images, folder))
+      end
+    end
+    Dir.glob(File.join(metadata, '**', '*.*')).sort.each { |file| UI.message(file.delete_prefix("#{metadata}/")) }
+
+    validate_only = [true, 'true'].include?(options[:validate_only])
+    json_key = ENV.fetch('PLAY_SERVICE_ACCOUNT_JSON')
+    # Supply only edits a listing through a release, any release: the
+    # listing itself is app-wide. Internal testing always has the latest.
+    code = google_play_track_version_codes(track: 'internal', json_key_data: json_key).map(&:to_i).max
+    UI.user_error!('No build on internal testing: release one first') unless code
+    upload_to_play_store(
+      json_key_data: json_key,
+      track: 'internal',
+      version_code: code,
+      metadata_path: metadata,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      # Keeps what already matches, deletes the rest: the set replaces the live one.
+      sync_image_upload: true,
+      validate_only: validate_only
+    )
+    UI.success(validate_only ? 'Play accepts the listing (nothing published)' : 'Play listing updated')
   end
 end

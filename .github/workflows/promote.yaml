@@ -10,10 +10,21 @@
 # track=web only makes the tag's web version live: play runs just that step,
 # ios is skipped.
 #
+# update_store_listing (off by default) also ships the store listings, from
+# the metadata on main and the release's store-screenshots.zip (#626). First a
+# dry run of Store listing: Play validates the whole edit, and on production
+# the App Store screenshot set is checked; if it fails nothing moves. Then
+# Play's listing is uploaded after the Play promotion (a failure there does
+# not undo it: rerun Store listing with store=play), and on production the
+# App Store screenshots go with the submission. TestFlight shows no App Store
+# listing, so alpha and beta leave it alone. The Play listing is shared by
+# every track: ticking this on alpha changes what production users see.
+#
 # Promote only from here, never from the Play Console or App Store Connect,
 # or GitHub pre-release flags stop matching what users actually get.
 #
 #   gh workflow run Promote -f tag=v2026.10.1 -f track=alpha
+#   gh workflow run Promote -f tag=v2026.10.1 -f track=production -f update_store_listing=true
 #   gh workflow run Promote -f tag=v2026.10.1 -f track=web   # web only
 name: Promote
 
@@ -32,6 +43,10 @@ on:
         # tag's web version live on app.getloomia.app; the stores are
         # untouched (#440).
         options: [alpha, beta, production, web]
+      update_store_listing:
+        description: Also ship the store listings with this release's screenshots (Play's is shared by every track)
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -41,9 +56,24 @@ permissions:
   contents: write
 
 jobs:
+  # The gate: nothing moves unless both listings would go through.
+  listing-check:
+    if: inputs.update_store_listing && inputs.track != 'web'
+    uses: ./.github/workflows/store-listing.yaml
+    permissions:
+      contents: read
+    with:
+      tag: ${{ inputs.tag }}
+      store: ${{ inputs.track == 'production' && 'both' || 'play' }}
+      dry_run: true
+    secrets: inherit
+
   ios:
-    # track=web touches no store (#440).
-    if: inputs.track != 'web'
+    needs: listing-check
+    # track=web touches no store (#440). Not always(): a cancelled run stops.
+    if: >-
+      !cancelled() && inputs.track != 'web'
+      && (!inputs.update_store_listing || needs.listing-check.result == 'success')
     # API calls only (no build, no Transporter), so no Mac: macOS runners
     # can go unassigned for lack of capacity.
     runs-on: ubuntu-latest
@@ -74,6 +104,16 @@ jobs:
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p release-notes.json
           fi
 
+      # The listing-check dry run checked this set.
+      - name: Download the release's screenshots
+        if: inputs.update_store_listing && inputs.track == 'production'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" -p store-screenshots.zip -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/store-screenshots.zip" -d "$RUNNER_TEMP/store"
+
       # Fails when the tag's build isn't on TestFlight, or production was
       # already submitted.
       - name: Move the build on the App Store
@@ -81,11 +121,16 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           TRACK: ${{ inputs.track }}
+          SCREENSHOTS: ${{ inputs.update_store_listing && inputs.track == 'production' && format('{0}/store', runner.temp) || '' }}
         run: >-
           bundle exec fastlane promote tag:"$TAG" track:"$TRACK"
-          notes:"$GITHUB_WORKSPACE/release-notes.json"
+          notes:"$GITHUB_WORKSPACE/release-notes.json" screenshots:"$SCREENSHOTS"
 
   play:
+    needs: listing-check
+    if: >-
+      !cancelled()
+      && (!inputs.update_store_listing || inputs.track == 'web' || needs.listing-check.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -143,3 +188,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+
+  # After the build moved: the listing listing-check validated.
+  play-listing:
+    needs: play
+    if: >-
+      !cancelled() && inputs.update_store_listing && inputs.track != 'web'
+      && needs.play.result == 'success'
+    uses: ./.github/workflows/store-listing.yaml
+    permissions:
+      contents: read
+    with:
+      tag: ${{ inputs.tag }}
+      store: play
+      dry_run: false
+    secrets: inherit
