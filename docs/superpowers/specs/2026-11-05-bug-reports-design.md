@@ -13,9 +13,8 @@ a screenshot they can draw on, a comment, and what the app was doing. The
 report lands as an issue on `paulthvt/loomia`, next to the rest of the work,
 with no share sheet and no copy-paste.
 
-Prior art: Cytric Mobile's bug report mode (`cytric_mobile_cmc_app`,
-`lib/presentation/widgets/bug_report/`): seven taps on the version unlock a
-floating button; dragging it onto an ✕ turns the mode off.
+Prior art: a common hidden bug report mode: seven taps on the version unlock
+a floating button; dragging it onto an ✕ turns the mode off.
 
 ## Goals, non-goals, anti-goals
 
