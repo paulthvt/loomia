@@ -3,12 +3,17 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// The App Store listing in ios/fastlane/metadata/ (deliver's layout), sent by
-/// the Store listing workflow. Checked here so a field Apple would refuse, or
-/// copy that breaks the product's rules, fails the PR instead of the upload.
+/// The App Store listing in ios/fastlane/metadata/ (deliver's layout) and the
+/// Play one in android/fastlane/metadata/android/ (supply's; its full
+/// description is the App Store's), sent by the Store listing workflow.
+/// Checked here so a field a store would refuse, or copy that breaks the
+/// product's rules, fails the PR instead of the upload.
 void main() {
   const root = 'ios/fastlane/metadata';
+  const play = 'android/fastlane/metadata/android';
   const languages = ['en-US', 'fr-FR'];
+  const playLimits = {'title': 30, 'short_description': 80};
+  String readPlay(String path) => File('$play/$path').readAsStringSync().trim();
   const limits = {
     'name': 30,
     'subtitle': 30,
@@ -64,10 +69,31 @@ void main() {
     }
   });
 
+  test("every Play field exists in every language and fits Play's limit", () {
+    for (final lang in languages) {
+      for (final MapEntry(key: field, value: max) in playLimits.entries) {
+        final text = readPlay('$lang/$field.txt');
+        expect(text, isNotEmpty, reason: '$lang/$field');
+        expect(
+          text.length,
+          lessThanOrEqualTo(max),
+          reason: '$lang/$field: ${text.length} > $max',
+        );
+      }
+      // The full description is copied from the App Store's at upload.
+      expect(File('$play/$lang/full_description.txt').existsSync(), isFalse);
+    }
+    // Play's title is the launcher label; App Store names are unique, Play's aren't.
+    expect(readPlay('en-US/title.txt'), 'Loomia');
+  });
+
   test('French uses tu', () {
     final words = RegExp(r'\b(vous|votre|vos)\b', caseSensitive: false);
     for (final field in limits.keys) {
       expect(words.hasMatch(read('fr-FR/$field.txt')), isFalse, reason: field);
+    }
+    for (final field in playLimits.keys) {
+      expect(words.hasMatch(readPlay('fr-FR/$field.txt')), isFalse);
     }
   });
 
@@ -81,6 +107,9 @@ void main() {
       for (final lang in languages)
         for (final field in limits.keys)
           '$lang/$field': read('$lang/$field.txt'),
+      for (final lang in languages)
+        for (final field in playLimits.keys)
+          'play $lang/$field': readPlay('$lang/$field.txt'),
       'review notes': read('review_information/notes.txt'),
       'screenshots': File('test/store_screenshots_test.dart')
           .readAsStringSync()
