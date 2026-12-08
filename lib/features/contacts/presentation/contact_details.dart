@@ -22,18 +22,16 @@ import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/settings/presentation/widgets/settings_group.dart';
 import 'package:loomia/features/sharing/domain/invite_code.dart';
 import 'package:loomia/features/sharing/domain/share_item.dart';
+import 'package:loomia/features/messages/domain/send_links.dart';
 import 'package:loomia/features/sharing/domain/shared_goals.dart';
 import 'package:loomia/features/sharing/presentation/contact_sharing_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The digits and `+` of a phone number, which is what `tel:` and `sms:` want.
-String _dialable(String phone) => phone.replaceAll(RegExp(r'[^\d+]'), '');
-
 /// A text when there is a phone, else Instagram, else nothing.
 Uri? messageUri(Person person) {
   final phone = person.phone;
-  if (phone != null) return Uri(scheme: 'sms', path: _dialable(phone));
+  if (phone != null) return Uri(scheme: 'sms', path: dialable(phone));
   var handle = person.instagram?.trim();
   if (handle != null) {
     if (handle.startsWith('@')) handle = handle.substring(1);
@@ -44,7 +42,7 @@ Uri? messageUri(Person person) {
 
 Uri? callUri(Person person) {
   final phone = person.phone;
-  return phone == null ? null : Uri(scheme: 'tel', path: _dialable(phone));
+  return phone == null ? null : Uri(scheme: 'tel', path: dialable(phone));
 }
 
 typedef _Action = ({
