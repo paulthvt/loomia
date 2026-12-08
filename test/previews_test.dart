@@ -148,6 +148,7 @@ void main() {
     ),
     'workflow_step_light': (const Size(390, 844), workflowStepLight),
     'message_templates_light': (const Size(390, 844), messageTemplatesLight),
+    'message_sheet_light': (const Size(390, 844), messageSheetLight),
     'message_template_editor_light': (
       const Size(390, 844),
       messageTemplateEditorLight,

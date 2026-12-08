@@ -4,6 +4,7 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/messages/domain/message_template.dart';
+import 'package:loomia/features/messages/presentation/message_sheet.dart';
 import 'package:loomia/features/messages/presentation/message_templates_settings.dart';
 import 'package:loomia/features/settings/presentation/widgets/settings_scroll.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -45,7 +46,31 @@ Widget messageTemplateEditorLight() => _app(
   ),
 );
 
-/// Shared with the Message sheet's preview.
+@Preview(group: 'Messages', name: 'Message sheet — light', size: Size(390, 844))
+Widget messageSheetLight() => _app(
+  Align(
+    alignment: Alignment.bottomCenter,
+    child: MessageForm(
+      person: Person(
+        id: 'anais',
+        name: 'Anaïs Durand',
+        stage: Stage.team,
+        stageSince: DateTime(2026, 11, 2),
+        phone: '06 12 34 56 78',
+      ),
+      templates: templatePreviewSamples,
+      templateId: 'training',
+      myFirstName: 'Pauline',
+      step: true,
+      region: 'FR',
+      onLaunch: (_) async {},
+      onShare: (_) async {},
+      onCopy: (_) async {},
+    ),
+  ),
+);
+
+/// Shared with the step sheet's preview.
 const templatePreviewSamples = [
   MessageTemplate(
     id: 'training',
