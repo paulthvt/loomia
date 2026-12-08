@@ -45,7 +45,7 @@
   - `b cannot see a's templates` (count 0 as b)
   - `a step cannot point to b's template` (23503)
   - `delete sets null`: deleting a's template leaves the step with `message_template_id is null` and the step still there
-  - Seed: after `seed_workflows('en', current_date)`, then `seed_message_templates('en')`, the user has 9 templates (or the final count). The step labelled 'First contact (offer)' has a template. 'Give access to the training' has none.
+  - Seed: after `seed_workflows('en', current_date)`, then `seed_message_templates('en')`, the user has 9 templates (Samples 4, Wellness check invite 1, Workshop invite 1, unboxing and consultation shared by New customer and Onboarding 2, mentoring 1). The step labelled 'First contact (offer)' has a template. 'Give access to the training' has none.
   - `seeding twice adds nothing`
   - `seeding keeps a step's own template`: a step whose template was set before seeding keeps it
   - `a renamed step is not linked`: rename 'Ask for feedback' before seeding, it gets null
