@@ -20,6 +20,8 @@ import 'package:loomia/features/auth/presentation/auth_failure_copy.dart';
 import 'package:loomia/features/bug_reports/presentation/bug_report_mode.dart';
 import 'package:loomia/features/contacts/presentation/tags_controller.dart';
 import 'package:loomia/features/contacts/presentation/tags_settings.dart';
+import 'package:loomia/features/messages/presentation/message_templates_controller.dart';
+import 'package:loomia/features/messages/presentation/message_templates_settings.dart';
 import 'package:loomia/features/notifications/presentation/notification_settings_form.dart';
 import 'package:loomia/features/notifications/presentation/notification_settings_section.dart';
 import 'package:loomia/features/notifications/presentation/notifications_controller.dart';
@@ -45,6 +47,7 @@ enum SettingsSection {
   notifications,
   workflows,
   tags,
+  messageTemplates,
   sharing,
 }
 
@@ -86,6 +89,7 @@ class SettingsPage extends StatelessWidget {
       SettingsSection.notifications => Routes.settingsNotifications,
       SettingsSection.workflows => Routes.settingsWorkflows,
       SettingsSection.tags => Routes.settingsTags,
+      SettingsSection.messageTemplates => Routes.settingsMessageTemplates,
       SettingsSection.sharing => Routes.settingsSharing,
     };
     if (context.screenSize.isDesktop) {
@@ -231,6 +235,10 @@ class _Section extends StatelessWidget {
       SettingsSection.tags => SettingsScroll(
         title: l10n.tagsTitle,
         child: const TagsSettings(),
+      ),
+      SettingsSection.messageTemplates => SettingsScroll(
+        title: l10n.messageTemplatesTitle,
+        child: const MessageTemplatesSettings(),
       ),
       SettingsSection.sharing => SettingsScroll(
         title: l10n.sharingTitle,
@@ -384,6 +392,23 @@ class _SettingsListState extends ConsumerState<_SettingsList>
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => SettingsPage.open(context, SettingsSection.tags),
+            ),
+            ListTile(
+              selected: selected == SettingsSection.messageTemplates,
+              leading: const Icon(Icons.chat_bubble_outline_rounded),
+              title: Text(l10n.messageTemplatesTitle),
+              subtitle: Text(
+                l10n.messageTemplatesSummary(
+                  ref
+                          .watch(messageTemplatesProvider(account?.email))
+                          .value
+                          ?.length ??
+                      0,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () =>
+                  SettingsPage.open(context, SettingsSection.messageTemplates),
             ),
             ListTile(
               selected: selected == SettingsSection.sharing,

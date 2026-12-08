@@ -90,6 +90,11 @@ abstract final class Routes {
   static const String settingsTags = '$settings/$settingsTagsSegment';
   static const String settingsTagsName = 'settingsTags';
 
+  static const String settingsMessageTemplatesSegment = 'message-templates';
+  static const String settingsMessageTemplates =
+      '$settings/$settingsMessageTemplatesSegment';
+  static const String settingsMessageTemplatesName = 'settingsMessageTemplates';
+
   static const String settingsSharingSegment = 'sharing';
   static const String settingsSharing = '$settings/$settingsSharingSegment';
   static const String settingsSharingName = 'settingsSharing';

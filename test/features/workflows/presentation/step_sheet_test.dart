@@ -7,12 +7,14 @@ import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/features/workflows/presentation/step_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../contacts/fake_people_repository.dart';
 import '../../contacts/presentation/form_harness.dart';
+import '../../messages/fake_message_template_repository.dart';
 import '../fake_workflow_repository.dart';
 
 const _failed = "Couldn't save. Check your connection and try again.";
@@ -29,6 +31,7 @@ void main() {
     WidgetTester tester, {
     int? index,
     String workflow = 'samples',
+    List<MessageTemplate> templates = const [],
     Account account = const Account(
       firstName: 'Pauline',
       email: 'p@example.com',
@@ -37,6 +40,7 @@ void main() {
     tester,
     people: FakePeopleRepository(),
     workflows: workflows,
+    messageTemplates: FakeMessageTemplateRepository(templates),
     account: account,
     open: (context) => showStepSheet(
       context,
@@ -53,6 +57,33 @@ void main() {
 
   Iterable<String> writes(String name) =>
       workflows.calls.where((call) => call.startsWith(name));
+
+  const offer = MessageTemplate(id: 'offer', name: 'Samples offer', body: 'Hi');
+
+  testWidgets('saves the picked message template', (tester) async {
+    await open(tester, index: 1, templates: [offer]);
+    await tester.ensureVisible(find.text('None').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('None').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Samples offer').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final step = workflows.store.firstWhere((w) => w.id == 'samples').steps[1];
+    expect(step.messageTemplateId, 'offer');
+  });
+
+  testWidgets('None saves no message template', (tester) async {
+    await open(tester, index: 1, templates: [offer]);
+    expect(find.text('Message template'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final step = workflows.store.firstWhere((w) => w.id == 'samples').steps[1];
+    expect(step.messageTemplateId, isNull);
+  });
 
   testWidgets('a new step goes at the end, counted from the one before', (
     tester,

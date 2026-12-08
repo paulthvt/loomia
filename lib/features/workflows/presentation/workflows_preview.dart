@@ -5,6 +5,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/messages/presentation/messages_preview.dart';
 import 'package:loomia/features/settings/presentation/widgets/settings_scroll.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -106,6 +107,7 @@ Widget workflowStepLight() => _app(
       offersLoyalty: _samples.stage != Stage.prospect,
       number: 2,
       eventTypes: [_workshop],
+      templates: templatePreviewSamples,
       step: _samples.steps[1],
       onSave: (_) async {},
       onRemove: () async {},

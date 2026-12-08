@@ -8,6 +8,7 @@ import 'package:loomia/features/contacts/data/activity_repository.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/data/tag_repository.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
+import 'package:loomia/features/messages/data/message_template_repository.dart';
 import 'package:loomia/features/workflows/data/event_workflow_repository.dart';
 import 'package:loomia/features/workflows/data/workflow_repository.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/fake_auth_repository.dart';
 import '../../calendar/fake_event_repository.dart';
+import '../../messages/fake_message_template_repository.dart';
 import '../../workflows/fake_event_workflow_repository.dart';
 import '../../workflows/fake_workflow_repository.dart';
 import '../fake_activity_repository.dart';
@@ -30,6 +32,7 @@ Future<void> pumpFormHarness(
   FakeTagRepository? tags,
   FakeActivityRepository? activities,
   FakeWorkflowRepository? workflows,
+  FakeMessageTemplateRepository? messageTemplates,
   FakeEventWorkflowRepository? eventWorkflows,
   FakeEventRepository? events,
   Account account = const Account(firstName: 'Pauline', email: 'p@example.com'),
@@ -51,6 +54,9 @@ Future<void> pumpFormHarness(
         ),
         workflowRepositoryProvider.overrideWithValue(
           workflows ?? FakeWorkflowRepository(FakeWorkflowRepository.samples()),
+        ),
+        messageTemplateRepositoryProvider.overrideWithValue(
+          messageTemplates ?? FakeMessageTemplateRepository(),
         ),
         eventWorkflowRepositoryProvider.overrideWithValue(
           eventWorkflows ??

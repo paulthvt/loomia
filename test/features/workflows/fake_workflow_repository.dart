@@ -211,6 +211,7 @@ class FakeWorkflowRepository implements WorkflowRepository {
         note: step.note,
         loyaltySetup: step.loyaltySetup,
         eventWorkflowId: step.eventWorkflowId,
+        messageTemplateId: step.messageTemplateId,
       ),
     );
   }
