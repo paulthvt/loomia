@@ -28,18 +28,6 @@ import 'package:loomia/features/sharing/presentation/contact_sharing_controller.
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A text when there is a phone, else Instagram, else nothing.
-Uri? messageUri(Person person) {
-  final phone = person.phone;
-  if (phone != null) return Uri(scheme: 'sms', path: dialable(phone));
-  var handle = person.instagram?.trim();
-  if (handle != null) {
-    if (handle.startsWith('@')) handle = handle.substring(1);
-    return Uri.https('instagram.com', '/$handle');
-  }
-  return null;
-}
-
 Uri? callUri(Person person) {
   final phone = person.phone;
   return phone == null ? null : Uri(scheme: 'tel', path: dialable(phone));
@@ -70,6 +58,7 @@ class ContactDetails extends StatelessWidget {
     required this.onPause,
     required this.onResume,
     required this.onLaunch,
+    required this.onMessage,
     required this.onRefresh,
     required this.onChoosePhoto,
     required this.onRemovePhoto,
@@ -105,6 +94,10 @@ class ContactDetails extends StatelessWidget {
   /// Called once the user has confirmed.
   final VoidCallback onDelete;
   final ValueChanged<Uri> onLaunch;
+
+  /// Opens the Message sheet (#628), for every contact: with no phone it
+  /// still copies.
+  final VoidCallback onMessage;
   final Future<void> Function() onRefresh;
   final VoidCallback onLog;
 
@@ -294,7 +287,6 @@ class ContactDetails extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = LoomiaColors.of(context);
-    final message = messageUri(person);
     final call = callUri(person);
     final email = person.email;
     final status = person.prospectStatus;
@@ -319,17 +311,13 @@ class ContactDetails extends StatelessWidget {
     // Message white with the primary icon, Call translucent beside it.
     // [width]: each one's least, so two share the row in halves.
     List<Widget> buttons(double width) => [
-      if (message != null)
-        FilledButton.icon(
-          onPressed: () => onLaunch(message),
-          style: AppTheme.heroPill(context)
-              .copyWith(minimumSize: WidgetStatePropertyAll(Size(width, 48))),
-          icon: Icon(
-            Icons.chat_bubble_rounded,
-            color: theme.colorScheme.primary,
-          ),
-          label: Text(l10n.contactMessage),
-        ),
+      FilledButton.icon(
+        onPressed: onMessage,
+        style: AppTheme.heroPill(context)
+            .copyWith(minimumSize: WidgetStatePropertyAll(Size(width, 48))),
+        icon: Icon(Icons.chat_bubble_rounded, color: theme.colorScheme.primary),
+        label: Text(l10n.contactMessage),
+      ),
       if (call != null)
         FilledButton.icon(
           onPressed: () => onLaunch(call),
@@ -445,22 +433,21 @@ class ContactDetails extends StatelessWidget {
             if (person.stage != Stage.prospect) loyalty(),
           ],
         ),
-        if (message != null || call != null)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // Halves on a phone, at their own width in the desktop pane;
-              // stacked when a large text size or a longer translation would
-              // not fit, so a label never breaks mid-word.
-              final half = desktop
-                  ? 0.0
-                  : (constraints.maxWidth - AppSpacing.sm) / 2;
-              return OverflowBar(
-                spacing: AppSpacing.sm,
-                overflowSpacing: AppSpacing.sm,
-                children: buttons(half),
-              );
-            },
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Halves on a phone, at their own width in the desktop pane;
+            // stacked when a large text size or a longer translation would
+            // not fit, so a label never breaks mid-word.
+            final half = desktop
+                ? 0.0
+                : (constraints.maxWidth - AppSpacing.sm) / 2;
+            return OverflowBar(
+              spacing: AppSpacing.sm,
+              overflowSpacing: AppSpacing.sm,
+              children: buttons(half),
+            );
+          },
+        ),
       ],
     );
 

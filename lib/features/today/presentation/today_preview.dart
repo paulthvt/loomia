@@ -7,6 +7,7 @@ import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/goals/presentation/goals_controller.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
 import 'package:loomia/features/notifications/presentation/nudge_card.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/team/domain/check_in.dart';
@@ -156,7 +157,13 @@ final _samples = Workflow(
   name: 'Samples',
   isDefault: true,
   steps: const [
-    WorkflowStep(id: 's1', position: 1, label: 'Send a first message', days: 0),
+    WorkflowStep(
+      id: 's1',
+      position: 1,
+      label: 'Send a first message',
+      days: 0,
+      messageTemplateId: 'first',
+    ),
     WorkflowStep(id: 's2', position: 2, label: 'Send the samples', days: 1),
     WorkflowStep(
       id: 's3',
@@ -166,6 +173,12 @@ final _samples = Workflow(
     ),
   ],
 );
+
+/// Steps above point at these (#628): their cards offer Message.
+const _templates = [
+  MessageTemplate(id: 'first', name: 'First contact', body: 'Hi'),
+  MessageTemplate(id: 'unboxing', name: 'Unboxing call', body: 'Hi'),
+];
 
 Person _sample(String name, {Stage stage = Stage.prospect}) => Person(
   id: name,
@@ -236,6 +249,7 @@ final _newCustomer = Workflow(
       label: 'Book the unboxing call',
       days: 0,
       eventWorkflowId: 'unboxing',
+      messageTemplateId: 'unboxing',
     ),
     WorkflowStep(id: 'access', position: 2, label: 'Give VIP access', days: 0),
     WorkflowStep(
@@ -481,6 +495,8 @@ Widget _app(
       onRemoveInvite: (_) {},
       onPlan: (_) {},
       onLater: (_) {},
+      templates: _templates,
+      onMessage: (_) {},
       onNext: (_) {},
       onOpen: (_) {},
       onOpenTask: (_) {},

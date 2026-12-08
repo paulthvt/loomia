@@ -5,6 +5,7 @@ import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -44,6 +45,7 @@ final _late = _about(
 final _later = _about('r2', 'Send her the price list', DateTime(2026, 10, 4));
 
 class _Calls {
+  final messages = <OnStep>[];
   final ticks = <OnStep>[];
   var resumes = 0;
   var notNows = 0;
@@ -68,6 +70,7 @@ Future<_Calls> _pump(
   bool waiting = false,
   bool failed = false,
   List<CalendarEvent> events = const [],
+  List<MessageTemplate> templates = const [],
 }) async {
   final calls = _Calls();
   await tester.pumpWidget(
@@ -98,6 +101,8 @@ Future<_Calls> _pump(
           onLater: calls.laters.add,
           onOpenEvent: calls.openedEvents.add,
           onWhatsNext: () => calls.whatsNext++,
+          templates: templates,
+          onMessage: calls.messages.add,
         ),
       ),
     ),
@@ -113,6 +118,68 @@ void main() {
     total: 5,
     due: due,
   );
+
+  const offer = MessageTemplate(id: 'offer', name: 'Offer', body: 'Hi');
+
+  OnStep withTemplate({String? eventWorkflowId, String templateId = 'offer'}) {
+    final step = _samples.steps.first;
+    return OnStep(
+      workflow: _samples,
+      step: WorkflowStep(
+        id: step.id,
+        position: step.position,
+        label: step.label,
+        days: step.days,
+        eventWorkflowId: eventWorkflowId,
+        messageTemplateId: templateId,
+      ),
+      index: 1,
+      total: 5,
+      due: _today,
+    );
+  }
+
+  testWidgets('a step with a template: Message, then Mark as done', (
+    tester,
+  ) async {
+    final on = withTemplate();
+    final calls = await _pump(tester, on, templates: const [offer]);
+
+    final message = find.widgetWithText(FilledButton, 'Message');
+    final done = find.text('Mark as done');
+    expect(tester.getTopLeft(message).dx, lessThan(tester.getTopLeft(done).dx));
+    await tester.tap(message);
+    await tester.tap(done);
+
+    expect(calls.messages.single.step.id, on.step.id);
+    expect(calls.ticks, hasLength(1));
+  });
+
+  testWidgets('an event step with a template: Plan, Message, Later', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      withTemplate(eventWorkflowId: 'unboxing'),
+      templates: const [offer],
+    );
+
+    final xs = [
+      for (final label in ['Plan', 'Message', 'Later'])
+        tester.getTopLeft(find.text(label)).dx,
+    ];
+    expect(xs, orderedEquals([...xs]..sort()));
+  });
+
+  testWidgets('a template id with no template: no Message', (tester) async {
+    await _pump(
+      tester,
+      withTemplate(templateId: 'gone'),
+      templates: const [offer],
+    );
+
+    expect(find.text('Message'), findsNothing);
+  });
 
   testWidgets('on a step: its name, where it is, when it is due', (
     tester,

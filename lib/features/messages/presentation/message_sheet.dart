@@ -47,6 +47,17 @@ Future<void> showMessageSheet(
   ),
 );
 
+/// Message (tonal) on a step's card, here and on Today (#628). Null
+/// disables it.
+Widget messageButton(
+  BuildContext context, {
+  required VoidCallback? onPressed,
+}) => FilledButton.tonal(
+  style: AppTheme.tonal(context),
+  onPressed: onPressed,
+  child: Text(AppLocalizations.of(context).contactMessage),
+);
+
 /// The sheet itself, fed what it needs: also what tests and the preview
 /// show. Closes once sent; edits are never saved back to the template.
 class MessageForm extends StatefulWidget {

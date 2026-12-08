@@ -188,6 +188,7 @@ Widget _details({
   onPause: () {},
   onResume: () {},
   onLaunch: (_) {},
+  onMessage: () {},
   onRefresh: () async {},
   workflowName: _samples.name,
   nextStep: person != null

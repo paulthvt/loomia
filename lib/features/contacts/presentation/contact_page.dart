@@ -35,6 +35,7 @@ import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/tag_sheet.dart';
 import 'package:loomia/features/contacts/presentation/tags_controller.dart';
+import 'package:loomia/features/messages/presentation/message_sheet.dart';
 import 'package:loomia/features/sharing/data/sharing_repository.dart';
 import 'package:loomia/features/sharing/presentation/contact_sharing_controller.dart';
 import 'package:loomia/features/sharing/presentation/invite_sheet.dart';
@@ -208,6 +209,7 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
       tags: tagsOf(person.tagIds, watchTags(ref)),
       onTags: () => unawaited(showTagSheet(context, [person])),
       onLaunch: (uri) => unawaited(openExternal(context, uri)),
+      onMessage: () => unawaited(showMessageSheet(context, person)),
       onRefresh: () {
         ref.invalidate(historyProvider(person.id));
         ref.invalidate(contactSharingProvider(person.id));
