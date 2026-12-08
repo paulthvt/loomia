@@ -10,6 +10,7 @@ class WorkflowStep {
     this.note,
     this.loyaltySetup = false,
     this.eventWorkflowId,
+    this.messageTemplateId,
   });
 
   final String id;
@@ -26,6 +27,9 @@ class WorkflowStep {
   /// An event step (#315): planned as an event of this type, and moved past
   /// when that event is done with them there.
   final String? eventWorkflowId;
+
+  /// Its message template (#628): the card offers Message with it.
+  final String? messageTemplateId;
 
   bool get isEvent => eventWorkflowId != null;
 }

@@ -48,6 +48,21 @@ void main() {
     expect([for (final s in workflow.steps) s.loyaltySetup], [false, true]);
   });
 
+  test('reads each step\'s message template', () {
+    final workflow = workflowFromRow({
+      ...row(),
+      'workflow_step': [
+        {
+          ...(row()['workflow_step'] as List).first as Map<String, dynamic>,
+          'message_template_id': 't1',
+        },
+        (row()['workflow_step'] as List).last,
+      ],
+    });
+
+    expect([for (final s in workflow.steps) s.messageTemplateId], [null, 't1']);
+  });
+
   test('reads which step is an event step', () {
     final workflow = workflowFromRow(row());
 

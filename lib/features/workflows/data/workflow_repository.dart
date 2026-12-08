@@ -76,6 +76,7 @@ class WorkflowRepository {
     required num position,
     bool loyaltySetup = false,
     String? eventWorkflowId,
+    String? messageTemplateId,
   }) => guardPeople(() async {
     await _client.from('workflow_step').insert({
       'workflow_id': workflowId,
@@ -85,6 +86,7 @@ class WorkflowRepository {
       'note': note,
       'loyalty_setup': loyaltySetup,
       'event_workflow_id': eventWorkflowId,
+      'message_template_id': messageTemplateId,
     });
   });
 
@@ -95,6 +97,7 @@ class WorkflowRepository {
     String? note,
     required bool loyaltySetup,
     String? eventWorkflowId,
+    String? messageTemplateId,
   }) => guardPeople(() async {
     await _client
         .from('workflow_step')
@@ -104,6 +107,7 @@ class WorkflowRepository {
           'note': note,
           'loyalty_setup': loyaltySetup,
           'event_workflow_id': eventWorkflowId,
+          'message_template_id': messageTemplateId,
         })
         .eq('id', stepId);
   });
@@ -168,6 +172,7 @@ Workflow workflowFromRow(Map<String, dynamic> row) => Workflow(
         note: step['note'] as String?,
         loyaltySetup: step['loyalty_setup'] as bool,
         eventWorkflowId: step['event_workflow_id'] as String?,
+        messageTemplateId: step['message_template_id'] as String?,
       ),
   ],
 );
