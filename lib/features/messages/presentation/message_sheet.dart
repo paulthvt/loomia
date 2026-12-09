@@ -41,7 +41,9 @@ Future<void> showMessageSheet(
       onLaunch: (uri) => openExternal(context, uri),
       // ponytail: no sharePositionOrigin, so on iPad the popover anchors at
       // the screen's centre; pass the button's box if that ever bothers.
-      onShare: (text) => SharePlus.instance.share(ShareParams(text: text)),
+      onShare: (text) async =>
+          (await SharePlus.instance.share(ShareParams(text: text))).status !=
+          ShareResultStatus.dismissed,
       onCopy: (text) => Clipboard.setData(ClipboardData(text: text)),
     ),
   ),
@@ -94,8 +96,11 @@ class MessageForm extends StatefulWidget {
 
   /// The phone's region, for a local number's calling code.
   final String? region;
-  final Future<void> Function(Uri uri) onLaunch;
-  final Future<void> Function(String text) onShare;
+
+  /// Both say whether it went out: false (no app, share sheet dismissed)
+  /// keeps the sheet open with the text.
+  final Future<bool> Function(Uri uri) onLaunch;
+  final Future<bool> Function(String text) onShare;
   final Future<void> Function(String text) onCopy;
 
   @override
@@ -155,13 +160,23 @@ class _MessageFormState extends State<MessageForm> {
     });
   }
 
-  Future<void> _send(Future<void> Function(String text) send) async {
+  Future<void> _send(Future<bool> Function(String text) send) async {
     final text = _text.text.trim();
     if (_sending || text.isEmpty) return;
     setState(() => _sending = true);
     final navigator = Navigator.of(context);
-    await send(text);
-    if (mounted) navigator.pop();
+    var sent = false;
+    try {
+      sent = await send(text);
+    } finally {
+      if (mounted) {
+        if (sent) {
+          navigator.pop();
+        } else {
+          setState(() => _sending = false);
+        }
+      }
+    }
   }
 
   @override
@@ -177,7 +192,7 @@ class _MessageFormState extends State<MessageForm> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final ready = !_sending && _text.text.trim().isNotEmpty;
 
-    Future<void> copy(String text) async {
+    Future<bool> copy(String text) async {
       await widget.onCopy(text);
       messenger?.showSnackBar(SnackBar(content: Text(l10n.messageCopied)));
       if (phone == null && instagram != null && instagram.isNotEmpty) {
@@ -186,10 +201,11 @@ class _MessageFormState extends State<MessageForm> {
             : instagram;
         await widget.onLaunch(Uri.https('instagram.com', '/$handle'));
       }
+      return true;
     }
 
     // Main first, then the others in this order.
-    final sends = <(String, Future<void> Function(String))>[
+    final sends = <(String, Future<bool> Function(String))>[
       if (whatsapp != null)
         (
           l10n.messageWhatsApp,

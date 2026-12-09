@@ -40,6 +40,7 @@ Future<_Sent> _open(
   bool ios = false,
   String? region = 'FR',
   bool step = false,
+  bool delivered = true,
 }) async {
   final launched = <Uri>[];
   final shared = <String>[];
@@ -59,8 +60,14 @@ Future<_Sent> _open(
         web: web,
         ios: ios,
         region: region,
-        onLaunch: (uri) async => launched.add(uri),
-        onShare: (text) async => shared.add(text),
+        onLaunch: (uri) async {
+          launched.add(uri);
+          return delivered;
+        },
+        onShare: (text) async {
+          shared.add(text);
+          return delivered;
+        },
         onCopy: (text) async => copied.add(text),
       ),
     ),
@@ -79,6 +86,31 @@ String _typed(WidgetTester tester) =>
 
 void main() {
   const phone = '06 12 34 56 78';
+
+  for (final channel in ['Other app…', 'SMS']) {
+    testWidgets('a cancelled or failed $channel keeps the draft', (
+      tester,
+    ) async {
+      final sent = await _open(
+        tester,
+        person: _person(phone: phone),
+        delivered: false,
+      );
+      await tester.enterText(_text, 'My own words');
+      await tester.pump();
+
+      await tester.tap(find.text(channel));
+      await tester.pumpAndSettle();
+
+      expect(sent.launched.length + sent.shared.length, 1);
+      expect(find.byType(MessageForm), findsOneWidget);
+      expect(_typed(tester), 'My own words');
+      final again = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, channel),
+      );
+      expect(again.onPressed, isNotNull);
+    });
+  }
 
   testWidgets('opens filled with the step\'s template', (tester) async {
     await _open(
