@@ -2,7 +2,7 @@
 -- postpone, skip. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com'), ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
 insert into public.workflow (id, owner_id, stage, name, repeats) values
@@ -70,6 +70,13 @@ select results_eq(
             ('00000000-0000-0000-0000-0000000000e2'::uuid, null::date, null::text, true) $$,
   'each event keeps its own correction'
 );
+-- 12b: changing it again the way the app saves it (PostgREST upsert, #631).
+insert into public.event_step_override (event_id, step_id, due_on, label, skipped) values
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000d1', '2026-12-15', null, false)
+  on conflict (event_id, step_id) do update set event_id = excluded.event_id, step_id = excluded.step_id,
+    due_on = excluded.due_on, label = excluded.label, skipped = excluded.skipped;
+select is((select due_on from public.event_step_override where event_id = '00000000-0000-0000-0000-0000000000e2'),
+  '2026-12-15'::date, 'the app''s upsert replaces a correction');
 delete from public.event where id = '00000000-0000-0000-0000-0000000000e1';
 select is((select count(*)::int from public.event_step_override where event_id = '00000000-0000-0000-0000-0000000000e1'), 0,
   'a correction goes with its event');
