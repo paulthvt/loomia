@@ -30,6 +30,9 @@ import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/undo_tick.dart';
 import 'package:loomia/features/contacts/presentation/whats_next_sheet.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
+import 'package:loomia/features/messages/presentation/message_sheet.dart';
+import 'package:loomia/features/messages/presentation/message_templates_controller.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/tasks/presentation/task_sheet.dart';
 import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
@@ -162,6 +165,15 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
               }
             },
       onLater: (step) => unawaited(_later(step)),
+      templates: watchMessageTemplates(ref),
+      onMessage: (step) => unawaited(
+        showMessageSheet(
+          context,
+          person,
+          templateId: step.step.messageTemplateId,
+          step: true,
+        ),
+      ),
       onOpenEvent: (id) => openEvent(context, id),
       onWhatsNext: workflow == null || list == null
           ? null
@@ -198,6 +210,8 @@ class NextStepCard extends StatelessWidget {
     this.events = const [],
     this.onPlan,
     this.onLater,
+    this.templates = const [],
+    this.onMessage,
     this.onOpenEvent,
     this.onWhatsNext,
     this.busy = false,
@@ -238,6 +252,10 @@ class NextStepCard extends StatelessWidget {
   /// Plan and Later on an event step; null disables them.
   final ValueChanged<OnStep>? onPlan;
   final ValueChanged<OnStep>? onLater;
+
+  /// A step with one of these templates offers Message (#628).
+  final List<MessageTemplate> templates;
+  final ValueChanged<OnStep>? onMessage;
 
   /// A planned step's row: opens its event.
   final ValueChanged<String>? onOpenEvent;
@@ -468,15 +486,43 @@ class NextStepCard extends StatelessWidget {
         onResolve: () => onTick(on),
         resolved: busy,
         resolveLabel: l10n.nextStepMarkDone(on.label),
-        actions: on.isEvent
-            ? planButtons(
-                context,
-                onPlan: busy || onPlan == null ? null : () => onPlan!(on),
-                onLater: busy || onLater == null ? null : () => onLater!(on),
-              )
-            : null,
+        actions: _actions(context, l10n, on),
       ),
     );
+  }
+
+  /// Plan and Later on an event step, Message between them with a template;
+  /// Message and Mark as done on a plain step with one; else the ring.
+  List<Widget>? _actions(
+    BuildContext context,
+    AppLocalizations l10n,
+    OnStep on,
+  ) {
+    final message = onMessage;
+    final offer =
+        message != null &&
+        findTemplate(templates, on.step.messageTemplateId) != null;
+    final send = messageButton(
+      context,
+      onPressed: busy || !offer ? null : () => message(on),
+    );
+    if (on.isEvent) {
+      return [
+        ...planButtons(
+          context,
+          onPlan: busy || onPlan == null ? null : () => onPlan!(on),
+          onLater: busy || onLater == null ? null : () => onLater!(on),
+        ),
+      ]..insertAll(1, [if (offer) send]);
+    }
+    if (!offer) return null;
+    return [
+      send,
+      TextButton(
+        onPressed: busy ? null : () => onTick(on),
+        child: Text(l10n.actionMarkAsDone),
+      ),
+    ];
   }
 
   /// Waiting for its event: the event's title and when; opens it.

@@ -12,6 +12,8 @@ import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
+import 'package:loomia/features/messages/presentation/message_templates_controller.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/features/workflows/presentation/event_workflows_controller.dart';
@@ -28,6 +30,7 @@ typedef StepDraft = ({
   String? note,
   bool loyaltySetup,
   String? eventWorkflowId,
+  String? messageTemplateId,
 });
 
 /// Edits the step at [index] of [workflow], or adds one at the end when
@@ -48,6 +51,9 @@ Future<void> showStepSheet(
         eventTypes: ref
             .watch(eventWorkflowsProvider(ref.watch(accountProvider)?.email))
             .value,
+        templates: ref
+            .watch(messageTemplatesProvider(ref.watch(accountProvider)?.email))
+            .value,
         number: (index ?? workflow.steps.length) + 1,
         step: step,
         loopOthers: workflow.repeats
@@ -67,6 +73,7 @@ Future<void> showStepSheet(
                   position: positionAt(workflow.steps, workflow.steps.length),
                   loyaltySetup: draft.loyaltySetup,
                   eventWorkflowId: draft.eventWorkflowId,
+                  messageTemplateId: draft.messageTemplateId,
                 )
               : repository.updateStep(
                   step.id,
@@ -75,6 +82,7 @@ Future<void> showStepSheet(
                   note: draft.note,
                   loyaltySetup: draft.loyaltySetup,
                   eventWorkflowId: draft.eventWorkflowId,
+                  messageTemplateId: draft.messageTemplateId,
                 ),
         ),
         onRemove: step == null
@@ -98,6 +106,7 @@ class StepForm extends StatefulWidget {
     required this.number,
     required this.onSave,
     this.eventTypes,
+    this.templates,
     this.step,
     this.loopOthers,
     this.onRemove,
@@ -116,6 +125,10 @@ class StepForm extends StatefulWidget {
   /// What an event step can plan; null while loading, and then the Event
   /// row waits.
   final List<EventWorkflow>? eventTypes;
+
+  /// What the step's Message button can open (#628); null while loading,
+  /// and then the row waits.
+  final List<MessageTemplate>? templates;
 
   /// The step edited; null adds one.
   final WorkflowStep? step;
@@ -142,6 +155,7 @@ class _StepFormState extends State<StepForm> {
   late final _note = TextEditingController(text: widget.step?.note);
   late bool _loyalty = widget.step?.loyaltySetup ?? false;
   late String? _eventType = widget.step?.eventWorkflowId;
+  late String? _template = widget.step?.messageTemplateId;
   bool _saving = false;
   PeopleFailure? _failure;
 
@@ -207,6 +221,7 @@ class _StepFormState extends State<StepForm> {
           note: note.isEmpty ? null : note,
           loyaltySetup: _loyalty,
           eventWorkflowId: _eventType,
+          messageTemplateId: _template,
         )),
       ),
     );
@@ -298,6 +313,7 @@ class _StepFormState extends State<StepForm> {
               ),
             ),
             ?_eventRow(l10n),
+            ?_templateRow(l10n),
             // A plain switch row, like the editor's default switch, not the
             // outlined box of the Figma frame: one switch style in the app.
             if (widget.offersLoyalty)
@@ -347,6 +363,45 @@ class _StepFormState extends State<StepForm> {
             onChanged: types == null || _saving
                 ? null
                 : (id) => setState(() => _eventType = id),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Which template the step's Message button opens (#628): None, or one.
+  /// Hidden with no templates; disabled while they load or the step saves.
+  Widget? _templateRow(AppLocalizations l10n) {
+    final templates = widget.templates;
+    if (templates != null && templates.isEmpty && _template == null) {
+      return null;
+    }
+    // A template not (yet) in the list shows as None; saving keeps it.
+    final current = findTemplate(templates ?? const [], _template)?.id;
+    Widget item(String text) => Text(text, overflow: TextOverflow.ellipsis);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(l10n.stepMessageTemplate),
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 200),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String?>(
+            value: current,
+            isExpanded: true,
+            style: AppTheme.rowDropdown(context),
+            items: [
+              DropdownMenuItem<String?>(
+                child: item(l10n.stepMessageTemplateNone),
+              ),
+              for (final template in templates ?? const <MessageTemplate>[])
+                DropdownMenuItem<String?>(
+                  value: template.id,
+                  child: item(template.name),
+                ),
+            ],
+            onChanged: templates == null || _saving
+                ? null
+                : (id) => setState(() => _template = id),
           ),
         ),
       ),

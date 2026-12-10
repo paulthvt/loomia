@@ -69,6 +69,7 @@ class _Calls {
   var loyalty = 0;
   var invites = 0;
   var stops = 0;
+  var messages = 0;
 }
 
 Future<_Calls> _pump(
@@ -100,6 +101,7 @@ Future<_Calls> _pump(
           onLog: () => calls.logs++,
           onMove: calls.moves.add,
           onLaunch: calls.launched.add,
+          onMessage: () => calls.messages++,
           onRefresh: () async {},
           onChangeWorkflow: () => calls.workflowChanges++,
           onPause: () => calls.pauses++,
@@ -255,11 +257,12 @@ void main() {
     expect(find.text('Where it stands'), findsNothing);
   });
 
-  testWidgets('no channel, no Message or Call', (tester) async {
-    await _pump(tester, _person());
+  testWidgets('no channel: Message (to copy), no Call', (tester) async {
+    final calls = await _pump(tester, _person());
 
-    expect(find.text('Message'), findsNothing);
     expect(find.text('Call'), findsNothing);
+    await tester.tap(find.text('Message'));
+    expect(calls.messages, 1);
   });
 
   testWidgets('Message and Call sit in the identity hero', (tester) async {
@@ -289,33 +292,26 @@ void main() {
     );
   });
 
-  testWidgets('a phone gives Call and Message by text', (tester) async {
+  testWidgets('a phone gives Call; Message opens the message sheet', (
+    tester,
+  ) async {
     final calls = await _pump(tester, _person(phone: '06 12 34 56 78'));
 
     await tester.tap(find.text('Call'));
     await tester.tap(find.text('Message'));
 
-    expect(calls.launched, [
-      Uri(scheme: 'tel', path: '0612345678'),
-      Uri(scheme: 'sms', path: '0612345678'),
-    ]);
+    expect(calls.launched, [Uri(scheme: 'tel', path: '0612345678')]);
+    expect(calls.messages, 1);
   });
 
-  testWidgets('Instagram only gives Message on Instagram', (tester) async {
+  testWidgets('Instagram only: Message, no Call', (tester) async {
     final calls = await _pump(tester, _person(instagram: 'marie.d'));
 
     expect(find.text('Call'), findsNothing);
     await tester.tap(find.text('Message'));
 
-    expect(calls.launched, [Uri.https('instagram.com', '/marie.d')]);
-  });
-
-  testWidgets('a typed @ is stripped from the Instagram link', (tester) async {
-    final calls = await _pump(tester, _person(instagram: '@marie.d'));
-
-    await tester.tap(find.text('Message'));
-
-    expect(calls.launched, [Uri.https('instagram.com', '/marie.d')]);
+    expect(calls.messages, 1);
+    expect(calls.launched, isEmpty);
   });
 
   testWidgets('an email opens the mail app', (tester) async {

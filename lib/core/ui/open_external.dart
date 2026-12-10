@@ -9,8 +9,8 @@ Uri siteUri(Locale locale, String path) => Uri.parse(
 );
 
 /// Opens [uri] in another app: the dialer, the maps app, the browser. When
-/// nothing opens it, a SnackBar says so.
-Future<void> openExternal(BuildContext context, Uri uri) async {
+/// nothing opens it, a SnackBar says so and it returns false.
+Future<bool> openExternal(BuildContext context, Uri uri) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   bool opened;
@@ -24,4 +24,5 @@ Future<void> openExternal(BuildContext context, Uri uri) async {
   if (!opened) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.contactLaunchFailed)));
   }
+  return opened;
 }

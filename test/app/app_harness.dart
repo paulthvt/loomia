@@ -14,6 +14,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/data/phone_contacts_repository.dart';
 import 'package:loomia/features/contacts/data/tag_repository.dart';
 import 'package:loomia/features/goals/data/goals_repository.dart';
+import 'package:loomia/features/messages/data/message_template_repository.dart';
 import 'package:loomia/features/notifications/data/notifications_repository.dart';
 import 'package:loomia/features/notifications/data/push.dart';
 import 'package:loomia/features/notifications/presentation/notifications_controller.dart';
@@ -35,6 +36,7 @@ import '../features/contacts/fake_people_repository.dart';
 import '../features/contacts/fake_phone_contacts_repository.dart';
 import '../features/contacts/fake_tag_repository.dart';
 import '../features/goals/fake_goals_repository.dart';
+import '../features/messages/fake_message_template_repository.dart';
 import '../features/notifications/fake_notifications_repository.dart';
 import '../features/notifications/fake_push.dart';
 import '../features/sharing/fake_sharing_repository.dart';
@@ -54,6 +56,7 @@ Future<ProviderContainer> pumpLoomia(
   FakeTagRepository? tags,
   FakeActivityRepository? activities,
   FakeWorkflowRepository? workflows,
+  FakeMessageTemplateRepository? messageTemplates,
   FakeEventWorkflowRepository? eventWorkflows,
   FakeGoalsRepository? goals,
   FakeEventRepository? events,
@@ -90,6 +93,9 @@ Future<ProviderContainer> pumpLoomia(
         ),
         workflowRepositoryProvider.overrideWithValue(
           workflows ?? FakeWorkflowRepository(FakeWorkflowRepository.samples()),
+        ),
+        messageTemplateRepositoryProvider.overrideWithValue(
+          messageTemplates ?? FakeMessageTemplateRepository(),
         ),
         eventWorkflowRepositoryProvider.overrideWithValue(
           eventWorkflows ??

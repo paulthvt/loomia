@@ -193,6 +193,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                     _settingsPage(context, state, SettingsSection.tags),
               ),
               GoRoute(
+                path: Routes.settingsMessageTemplatesSegment,
+                name: Routes.settingsMessageTemplatesName,
+                pageBuilder: (context, state) => _settingsPage(
+                  context,
+                  state,
+                  SettingsSection.messageTemplates,
+                ),
+              ),
+              GoRoute(
                 path: Routes.settingsSharingSegment,
                 name: Routes.settingsSharingName,
                 pageBuilder: (context, state) =>

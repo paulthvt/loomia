@@ -43,6 +43,9 @@ import 'package:loomia/features/goals/presentation/goal_line.dart';
 import 'package:loomia/features/goals/presentation/goals_controller.dart';
 import 'package:loomia/features/goals/presentation/ritual_card.dart';
 import 'package:loomia/features/goals/presentation/volume_card.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
+import 'package:loomia/features/messages/presentation/message_sheet.dart';
+import 'package:loomia/features/messages/presentation/message_templates_controller.dart';
 import 'package:loomia/features/notifications/data/push.dart';
 import 'package:loomia/features/notifications/domain/notification_settings.dart';
 import 'package:loomia/features/notifications/presentation/notification_settings_form.dart';
@@ -473,6 +476,15 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         },
       },
       onLater: (due) => unawaited(_later(due)),
+      templates: watchMessageTemplates(ref),
+      onMessage: (due) => unawaited(
+        showMessageSheet(
+          context,
+          due.person,
+          templateId: due.step.step.messageTemplateId,
+          step: true,
+        ),
+      ),
       onNext: (due) => unawaited(
         showWhatsNext(
           context,
@@ -627,6 +639,8 @@ class TodayView extends StatefulWidget {
     this.onRemoveInvite,
     this.onPlan,
     this.onLater,
+    this.templates = const [],
+    this.onMessage,
     this.onNext,
     this.onTickTask,
     this.onOpenTask,
@@ -679,6 +693,10 @@ class TodayView extends StatefulWidget {
   /// An event step's buttons (#315).
   final void Function(DueStep due)? onPlan;
   final void Function(Due due)? onLater;
+
+  /// A step with one of these templates offers Message (#628).
+  final List<MessageTemplate> templates;
+  final void Function(DueStep due)? onMessage;
 
   /// "What's next for Sophie?": opens the sheet (#316).
   final void Function(DueNext due)? onNext;
@@ -1375,6 +1393,15 @@ class _TodayViewState extends State<TodayView> {
       resolveLabel: l10n.nextStepMarkDone(reason),
       actions: switch (due) {
         DueStep(:final step) when step.isEvent => _plan(due),
+        DueStep() when _message(due) != null => [
+          messageButton(context, onPressed: _message(due)),
+          TextButton(
+            onPressed: widget.busy.contains(due.key)
+                ? null
+                : () => widget.onTick(due),
+            child: Text(l10n.actionMarkAsDone),
+          ),
+        ],
         // Buttons replace the ring, so the tick is one of them.
         DueLoyalty() => [
           FilledButton.tonal(
@@ -1396,11 +1423,29 @@ class _TodayViewState extends State<TodayView> {
     final busy = widget.busy.contains(due.key);
     void Function()? on(void Function(DueStep)? action) =>
         busy || action == null ? null : () => action(due);
-    return planButtons(
+    final buttons = planButtons(
       context,
       onPlan: on(widget.onPlan),
       onLater: on(widget.onLater),
     );
+    if (_message(due) case final message?) {
+      buttons.insert(
+        1,
+        messageButton(context, onPressed: busy ? null : message),
+      );
+    }
+    return buttons;
+  }
+
+  /// Opens the Message sheet on [due]'s template; null when it has none.
+  VoidCallback? _message(DueStep due) {
+    final message = widget.onMessage;
+    if (message == null ||
+        findTemplate(widget.templates, due.step.step.messageTemplateId) ==
+            null) {
+      return null;
+    }
+    return () => message(due);
   }
 }
 

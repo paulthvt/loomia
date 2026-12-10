@@ -1732,13 +1732,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    final loads = events.calls.where((call) => call == 'list()').length;
-
-    // Opened at now (#624): the first pull brings the hours to the top.
-    for (var i = 0; i < 2; i++) {
+    Future<void> pull() async {
       await tester.fling(find.byType(WeekGrid), const Offset(0, 800), 1000);
       await tester.pumpAndSettle();
     }
+
+    // Opened at now (#624): early in the day the hours are already at the
+    // top and this pull refreshes too; later it only brings them up.
+    await pull();
+    final loads = events.calls.where((call) => call == 'list()').length;
+    await pull();
 
     expect(events.calls.where((call) => call == 'list()').length, loads + 1);
   });

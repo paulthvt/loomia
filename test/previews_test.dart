@@ -8,6 +8,7 @@ import 'package:loomia/core/ui/ui_preview.dart';
 import 'package:loomia/features/calendar/presentation/calendar_preview.dart';
 import 'package:loomia/features/contacts/presentation/contacts_preview.dart';
 import 'package:loomia/features/goals/presentation/goals_preview.dart';
+import 'package:loomia/features/messages/presentation/messages_preview.dart';
 import 'package:loomia/features/notifications/presentation/notifications_preview.dart';
 import 'package:loomia/features/onboarding/presentation/first_run_preview.dart';
 import 'package:loomia/features/today/presentation/today_preview.dart';
@@ -146,6 +147,12 @@ void main() {
       workflowEditorRepeatingLight,
     ),
     'workflow_step_light': (const Size(390, 844), workflowStepLight),
+    'message_templates_light': (const Size(390, 844), messageTemplatesLight),
+    'message_sheet_light': (const Size(390, 844), messageSheetLight),
+    'message_template_editor_light': (
+      const Size(390, 844),
+      messageTemplateEditorLight,
+    ),
     'event_workflow_editor_light': (
       const Size(390, 844),
       eventWorkflowEditorLight,

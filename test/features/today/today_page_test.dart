@@ -13,6 +13,8 @@ import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/contact_page.dart';
 import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/goals/presentation/goal_line.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
+import 'package:loomia/features/messages/presentation/message_sheet.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/today/presentation/today_hero.dart';
 import 'package:loomia/features/today/presentation/today_page.dart';
@@ -26,6 +28,7 @@ import '../calendar/fake_event_repository.dart';
 import '../contacts/fake_activity_repository.dart';
 import '../contacts/fake_people_repository.dart';
 import '../goals/fake_goals_repository.dart';
+import '../messages/fake_message_template_repository.dart';
 import '../tasks/fake_task_repository.dart';
 import '../workflows/fake_workflow_repository.dart';
 
@@ -86,7 +89,92 @@ Activity _done(
   createdAt: DateTime.utc(2026),
 );
 
+/// Samples with [templateId] on its first step.
+Future<FakeWorkflowRepository> _samplesWithTemplate(String templateId) async {
+  final workflows = FakeWorkflowRepository(FakeWorkflowRepository.samples());
+  final step = workflows.store.firstWhere((w) => w.id == 'samples').steps.first;
+  await workflows.updateStep(
+    step.id,
+    label: step.label,
+    days: step.days,
+    loyaltySetup: false,
+    messageTemplateId: templateId,
+  );
+  return workflows;
+}
+
+const _offer = MessageTemplate(
+  id: 'offer',
+  name: 'Samples offer',
+  body: 'Hi {first_name}!',
+);
+
 void main() {
+  testWidgets('a step with a template shows Message; it opens the sheet', (
+    tester,
+  ) async {
+    final people = FakePeopleRepository([_on('p1', 'Anna')]);
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: people,
+      workflows: await _samplesWithTemplate('offer'),
+      messageTemplates: FakeMessageTemplateRepository(const [_offer]),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Message'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Message to Anna'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byType(MessageForm),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'Hi Anna!',
+    );
+    expect(
+      find.text('Nothing is ticked: the step stays to do.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a step with a template is still ticked by Mark as done', (
+    tester,
+  ) async {
+    final people = FakePeopleRepository([_on('p1', 'Anna')]);
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: people,
+      workflows: await _samplesWithTemplate('offer'),
+      messageTemplates: FakeMessageTemplateRepository(const [_offer]),
+    );
+
+    await tester.tap(find.text('Mark as done'));
+    await tester.pumpAndSettle();
+
+    expect(people.calls, contains('completeStep(p1, samples-1)'));
+  });
+
+  testWidgets('no template, or a deleted one: no Message', (tester) async {
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: FakePeopleRepository([_on('p1', 'Anna')]),
+      workflows: await _samplesWithTemplate('gone'),
+      messageTemplates: FakeMessageTemplateRepository(const [_offer]),
+    );
+
+    expect(find.widgetWithText(FilledButton, 'Message'), findsNothing);
+    expect(find.byTooltip(_markFirst), findsOneWidget);
+  });
+
   testWidgets('due today and late show, oldest first; not yet due and '
       'paused do not', (tester) async {
     final people = FakePeopleRepository([
