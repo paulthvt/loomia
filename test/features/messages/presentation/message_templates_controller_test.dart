@@ -61,6 +61,26 @@ void main() {
     expect(world.templates.calls, ['seed(fr)', 'list']);
   });
 
+  test('a first seed reloads the workflows: steps show their template', () async {
+    final world = _world(FakeMessageTemplateRepository());
+    world.container.listen(workflowsProvider(_owner), (_, _) {});
+
+    await world.container.read(messageTemplatesProvider(_owner).future);
+    await world.container.read(workflowsProvider(_owner).future);
+
+    expect(world.workflows.calls.where((c) => c == 'list()').length, 2);
+  });
+
+  test('already seeded: the workflows load once', () async {
+    final world = _world(FakeMessageTemplateRepository()..seeded = true);
+    world.container.listen(workflowsProvider(_owner), (_, _) {});
+
+    await world.container.read(messageTemplatesProvider(_owner).future);
+    await world.container.read(workflowsProvider(_owner).future);
+
+    expect(world.workflows.calls.where((c) => c == 'list()').length, 1);
+  });
+
   test('signed out is empty, nothing asked', () async {
     final world = _world(FakeMessageTemplateRepository());
 
@@ -91,7 +111,7 @@ void main() {
     final world = _world(
       FakeMessageTemplateRepository(const [
         MessageTemplate(id: 'b', name: 'Bilan', body: 'x'),
-      ]),
+      ])..seeded = true,
     );
     world.container.listen(workflowsProvider(_owner), (_, _) {});
     final templates = messageTemplatesProvider(_owner);
