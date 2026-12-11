@@ -72,34 +72,35 @@ abstract final class AppTheme {
   }
 
   /// The two halves of a split button (#637): the send, then the ⌄ that
-  /// opens the other ways, squared where they meet.
+  /// opens the other ways, rounded less where they meet. Both hug their
+  /// content: the theme's buttons fill the width.
   static ButtonStyle splitStart(BuildContext context) => FilledButton.styleFrom(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+    minimumSize: Size(AppSpacing.xxl, _buttonHeight(context)),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.horizontal(
         left: Radius.circular(AppRadii.pill),
-        right: Radius.circular(AppRadii.sm),
+        right: Radius.circular(AppRadii.md),
       ),
     ),
   );
 
   static ButtonStyle splitEnd(BuildContext context) => FilledButton.styleFrom(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.ms),
-    // As tall as the send beside it, no wider than its arrow needs.
-    minimumSize: Size(
-      AppSpacing.xxl,
-      Theme.of(context).filledButtonTheme.style?.minimumSize
-              ?.resolve(const {})
-              ?.height ??
-          AppSpacing.xxl,
-    ),
+    minimumSize: Size(AppSpacing.xxl, _buttonHeight(context)),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.horizontal(
-        left: Radius.circular(AppRadii.sm),
+        left: Radius.circular(AppRadii.md),
         right: Radius.circular(AppRadii.pill),
       ),
     ),
   );
+
+  static double _buttonHeight(BuildContext context) =>
+      Theme.of(context).filledButtonTheme.style?.minimumSize
+          ?.resolve(const {})
+          ?.height ??
+      AppSpacing.xxl;
 
   /// The Calendar's view switch on the hero gradient: a translucent track,
   /// the selected segment white with the primary tint's ink.

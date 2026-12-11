@@ -301,23 +301,21 @@ class _MessageFormState extends State<MessageForm> {
 
     return LoomiaDialog(
       title: l10n.messageTo(firstName(person)),
-      // One row, so on a phone the send takes what Cancel leaves instead
-      // of half the width.
+      // One row: Cancel at the start, the send as wide as its label at the
+      // end, instead of each taking half a phone's width.
       actions: [
         Row(
           mainAxisSize: context.screenSize.isMobile
               ? MainAxisSize.max
               : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           spacing: AppSpacing.sm,
           children: [
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(material.cancelButtonLabel),
             ),
-            if (context.screenSize.isMobile)
-              Expanded(child: _split(sends, ready))
-            else
-              _split(sends, ready),
+            Flexible(child: _split(sends, ready)),
           ],
         ),
       ],
@@ -374,49 +372,70 @@ class _MessageFormState extends State<MessageForm> {
 
 /// The main send, and a ⌄ with the rest when there is any (#637). Null
 /// [onSend] disables both.
-class _SplitSend extends StatelessWidget {
+class _SplitSend extends StatefulWidget {
   const _SplitSend({required this.sends, required this.onSend});
 
   final List<(String, Future<bool> Function(String))> sends;
   final ValueChanged<Future<bool> Function(String)>? onSend;
 
-  /// The rest, above the ⌄ with a gap, right edges aligned, popping open
-  /// as the app's other menus do.
-  Future<void> _more(BuildContext context) async {
-    final onSend = this.onSend;
+  @override
+  State<_SplitSend> createState() => _SplitSendState();
+}
+
+class _SplitSendState extends State<_SplitSend> {
+  /// The menu is up: the ⌄ points up.
+  bool _open = false;
+
+  /// The rest, growing up from the ⌄ with a gap, right edges aligned.
+  Future<void> _more(BuildContext arrowContext) async {
+    final onSend = widget.onSend;
     if (onSend == null) return;
-    final box = context.findRenderObject()! as RenderBox;
+    final box = arrowContext.findRenderObject()! as RenderBox;
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
-    final arrow = Rect.fromPoints(
-      box.localToGlobal(Offset.zero, ancestor: overlay),
-      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
-    );
-    final rest = sends.skip(1).toList();
-    // ponytail: the height assumes one 48 px row per item plus the menu's
-    // padding; with very large text the menu may sit a little lower, still
-    // kept on screen by showMenu.
-    final height = rest.length * kMinInteractiveDimension + AppSpacing.sm * 2;
-    final top = arrow.top - AppSpacing.sm - height;
-    final picked = await showMenu<int>(
+    final arrow = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    final rest = widget.sends.skip(1).toList();
+    setState(() => _open = true);
+    final picked = await showGeneralDialog<int>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        arrow.left,
-        top,
-        overlay.size.width - arrow.right,
-        overlay.size.height - top,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (context, _, _) => Stack(
+        children: [
+          Positioned(
+            right: overlay.size.width - arrow.right,
+            bottom: overlay.size.height - arrow.top + AppSpacing.sm,
+            child: _SendMenu(labels: [for (final (label, _) in rest) label]),
+          ),
+        ],
       ),
-      items: [
-        for (final (index, (label, _)) in rest.indexed)
-          PopupMenuItem<int>(value: index, child: Text(label)),
-      ],
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SizeTransition(
+            sizeFactor: curved,
+            // Bottom-anchored: it unrolls up, out of the button.
+            alignment: AlignmentDirectional.bottomEnd,
+            child: child,
+          ),
+        );
+      },
     );
+    if (mounted) setState(() => _open = false);
     if (picked != null) onSend(rest[picked].$2);
   }
 
   @override
   Widget build(BuildContext context) {
-    final onSend = this.onSend;
+    final onSend = widget.onSend;
+    final sends = widget.sends;
     final (label, send) = sends.first;
     final main = FilledButton(
       style: sends.length > 1 ? AppTheme.splitStart(context) : null,
@@ -428,20 +447,61 @@ class _SplitSend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.xs / 2,
       children: [
-        if (context.screenSize.isMobile) Expanded(child: main) else main,
+        Flexible(child: main),
         Builder(
-          builder: (context) => Tooltip(
+          builder: (arrowContext) => Tooltip(
             message: AppLocalizations.of(context).messageMore,
             child: FilledButton(
               style: AppTheme.splitEnd(context),
               onPressed: onSend == null
                   ? null
-                  : () => unawaited(_more(context)),
-              child: const Icon(Icons.expand_more_rounded),
+                  : () => unawaited(_more(arrowContext)),
+              child: AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: const Icon(Icons.expand_more_rounded),
+              ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The card of the ⌄ menu, in the app's popup menu style; pops the index
+/// of the label tapped.
+class _SendMenu extends StatelessWidget {
+  const _SendMenu({required this.labels});
+
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = Theme.of(context).popupMenuTheme;
+    return Material(
+      color: menu.color,
+      shape: menu.shape,
+      elevation: menu.elevation ?? AppSpacing.xs,
+      shadowColor: menu.shadowColor,
+      surfaceTintColor: menu.surfaceTintColor,
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicWidth(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, label) in labels.indexed)
+                ListTile(
+                  title: Text(label, style: menu.textStyle),
+                  onTap: () => Navigator.pop(context, index),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
