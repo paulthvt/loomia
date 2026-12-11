@@ -2329,5 +2329,148 @@
         "type": "String"
       }
     }
+  },
+  "messageTemplatesTitle": "Modèles de message",
+  "@messageTemplatesTitle": {
+    "description": "Title of the Settings section listing the messages the user sends often, of its row in Settings. French: « Modèles de message »."
+  },
+  "messageTemplatesSummary": "{count, plural, =0{Aucun pour l’instant} =1{1 modèle} other{{count} modèles}}",
+  "@messageTemplatesSummary": {
+    "description": "Under Message templates in Settings: how many the user has."
+  },
+  "messageTemplateNew": "Nouveau modèle",
+  "@messageTemplateNew": {
+    "description": "Button under the message templates list, and title of the editor for a new one. French: « Nouveau modèle »."
+  },
+  "messageTemplateEdit": "Modifier le modèle",
+  "@messageTemplateEdit": {
+    "description": "Title of the editor on an existing message template. French: « Modifier le modèle »."
+  },
+  "messageTemplateName": "Nom",
+  "@messageTemplateName": {
+    "description": "Label of the template's name field, e.g. 'Samples offer'."
+  },
+  "messageTemplateBody": "Texte",
+  "@messageTemplateBody": {
+    "description": "Label of the template's message text field."
+  },
+  "messageTemplateUse": "{workflow} · étape {number}",
+  "@messageTemplateUse": {
+    "description": "Under a template in the list: a workflow step that uses it, e.g. 'Samples · step 3'.",
+    "placeholders": {
+      "workflow": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "messageTemplateInsert": "+ {placeholder}",
+  "@messageTemplateInsert": {
+    "description": "A chip under the text that inserts a placeholder at the cursor, e.g. '+ first name'. {placeholder} is one of the placeholder words.",
+    "placeholders": {
+      "placeholder": {
+        "type": "String"
+      }
+    }
+  },
+  "messageTemplateHint": "Appuie sur l’un d’eux pour l’insérer. WhatsApp : *gras*, _italique_, ~barré~",
+  "@messageTemplateHint": {
+    "description": "Under the placeholder chips. Keep the * _ ~ characters: WhatsApp turns them into bold, italic and strikethrough."
+  },
+  "messageTemplateDelete": "Supprimer le modèle",
+  "@messageTemplateDelete": {
+    "description": "Destructive button in the template editor, and the confirmation's action."
+  },
+  "messageTemplateDeleteTitle": "Supprimer {name} ?",
+  "@messageTemplateDeleteTitle": {
+    "description": "Title of the confirmation before deleting a message template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageTemplateDeleteBody": "{count, plural, =0{Aucune étape ne l’utilise.} =1{1 étape l’utilise et continue sans lui.} other{{count} étapes l’utilisent et continuent sans lui.}} balancing",
+  "@messageTemplateDeleteBody": {
+    "description": "Body of the confirmation before deleting a message template: the workflow steps using it keep going, with no template."
+  },
+  "messagePlaceholderFirstName": "prénom",
+  "@messagePlaceholderFirstName": {
+    "description": "Placeholder word shown between braces in a template, {first name}: the contact's first name. Lowercase, short. French: « prénom »."
+  },
+  "messagePlaceholderFullName": "nom complet",
+  "@messagePlaceholderFullName": {
+    "description": "Placeholder word shown between braces in a template, {full name}: the contact's full name. French: « nom complet »."
+  },
+  "messagePlaceholderMyFirstName": "mon prénom",
+  "@messagePlaceholderMyFirstName": {
+    "description": "Placeholder word shown between braces in a template, {my first name}: the user's own first name. French: « mon prénom »."
+  },
+  "stepMessageTemplate": "Modèle de message",
+  "@stepMessageTemplate": {
+    "description": "Row in the workflow step sheet: the template the step's Message button opens. French: « Modèle de message (facultatif) »."
+  },
+  "stepMessageTemplateNone": "Aucun",
+  "@stepMessageTemplateNone": {
+    "description": "The first choice of the step's Message template row: the step has no template."
+  },
+  "messageTo": "Message à {name}",
+  "@messageTo": {
+    "description": "Title of the sheet that writes a message to a contact; {name} is their first name. French: « Message à {name} ».",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageTemplate": "Modèle",
+  "@messageTemplate": {
+    "description": "Row at the top of the message sheet: which message template fills the text."
+  },
+  "messageNoTemplate": "Aucun",
+  "@messageNoTemplate": {
+    "description": "First choice of the message sheet's Template row: no template, the text is written by hand."
+  },
+  "messageHint": "Écris ton message ou choisis un modèle.",
+  "@messageHint": {
+    "description": "Placeholder in the empty message text field."
+  },
+  "messageNothingTicked": "Rien n’est coché : l’étape reste à faire.",
+  "@messageNothingTicked": {
+    "description": "Under the message text when the sheet opens from a workflow step: sending does not mark the step done."
+  },
+  "messageWhatsApp": "WhatsApp",
+  "@messageWhatsApp": {
+    "description": "Button that opens the contact's WhatsApp chat with the message typed in. Brand name: keep as is."
+  },
+  "messageSms": "SMS",
+  "@messageSms": {
+    "description": "Button that opens the contact's SMS thread with the message typed in."
+  },
+  "messageOtherApp": "Autre app…",
+  "@messageOtherApp": {
+    "description": "Button that opens the phone's share sheet with the message, to send it from any app. French: « Autre app… »."
+  },
+  "messageCopy": "Copier",
+  "@messageCopy": {
+    "description": "Button that copies the message, to paste it anywhere (Instagram, the web)."
+  },
+  "messageCopied": "Message copié",
+  "@messageCopied": {
+    "description": "Snackbar after the message was copied."
+  },
+  "messageReplaceTitle": "Remplacer ton texte ?",
+  "@messageReplaceTitle": {
+    "description": "Confirmation when a template is picked after the user typed or edited the message."
+  },
+  "messageReplaceBody": "Le texte du modèle prend sa place.",
+  "@messageReplaceBody": {
+    "description": "Body of the confirmation before a template replaces what the user typed."
+  },
+  "messageReplace": "Remplacer",
+  "@messageReplace": {
+    "description": "Action of the confirmation: the template's text replaces what the user typed."
   }
 }
