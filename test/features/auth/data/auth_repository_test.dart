@@ -67,6 +67,11 @@ Future<(AuthRepository, _MemoryStorage)> _answering(List<int> statuses) async {
   server.listen((request) async {
     await request.drain<void>();
     final status = statuses[i++];
+    // 0: the connection drops before any answer.
+    if (status == 0) {
+      (await request.response.detachSocket(writeHeaders: false)).destroy();
+      return;
+    }
     request.response
       ..statusCode = status
       ..headers.contentType = ContentType.json
@@ -244,6 +249,28 @@ void main() {
         expect(errors, isEmpty);
       },
     );
+
+    // Cold start from a link: gotrue may report it before the app listens.
+    // The account provider subscribes first, the notice in the same build.
+    test('a dead link reported before launch reaches every listener', () async {
+      // ignore: invalid_use_of_internal_member, how supabase_flutter reports it.
+      client.auth.notifyException(
+        const AuthApiException(
+          '',
+          statusCode: '400',
+          code: 'bad_code_verifier',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final account = <AuthChange>[];
+      final notice = <AuthChange>[];
+      repository.changes.listen(account.add);
+      repository.changes.listen(notice.add);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notice, contains(AuthChange.linkFailed));
+    });
   });
 
   group('the verifier of the email in the inbox', () {
@@ -269,6 +296,30 @@ void main() {
       await repository.resendConfirmation('a@example.com');
 
       expect(storage.values[_verifierKey], isNot(first));
+    });
+
+    test('stays new when the answer is lost: the email may be out', () async {
+      final (repository, storage) = await _answering([200, 0]);
+
+      await repository.resendConfirmation('a@example.com');
+      final first = storage.values[_verifierKey];
+      await expectLater(
+        repository.resendConfirmation('a@example.com'),
+        throwsA(AuthFailure.network),
+      );
+
+      expect(storage.values[_verifierKey], allOf(isNotNull, isNot(first)));
+    });
+
+    test('of a later send survives an earlier one refused', () async {
+      final (repository, storage) = await _answering([429, 200]);
+
+      final refused = repository.resendConfirmation('a@example.com');
+      final sent = repository.resendConfirmation('a@example.com');
+      await expectLater(refused, throwsA(AuthFailure.rateLimited));
+      await sent;
+
+      expect(storage.values[_verifierKey], isNotNull);
     });
 
     test('is none when no email was ever sent', () async {

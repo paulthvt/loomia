@@ -33,6 +33,9 @@ void main() {
     fake.emit(AuthChange.linkFailed);
     await tester.pump(); // the event
     await tester.pump(); // the SnackBar
-    expect(find.textContaining('This link no longer works'), findsOneWidget);
+    expect(
+      find.textContaining("That sign-in didn't go through"),
+      findsOneWidget,
+    );
   });
 }

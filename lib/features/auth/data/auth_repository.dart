@@ -179,22 +179,36 @@ class AuthRepository {
 
   /// gotrue saves a new PKCE verifier before it sends each email, and keeps
   /// it when the send fails: a refused resend (429) left the link already in
-  /// the inbox with nothing to match (#639). So a failed send puts the
-  /// previous one back.
-  Future<void> _sendingEmail(Future<void> Function() send) =>
-      guardAuth(() async {
-        final previous = await _pkce.getItem(key: _verifierKey);
-        try {
-          await send();
-        } catch (_) {
-          if (previous == null) {
-            await _pkce.removeItem(key: _verifierKey);
-          } else {
-            await _pkce.setItem(key: _verifierKey, value: previous);
-          }
-          rethrow;
+  /// the inbox with nothing to match (#639). So a send the server refused
+  /// puts the previous one back. A lost connection may come after the email
+  /// went out, so its new verifier stays. One send at a time, or a refused
+  /// one could put back a verifier older than the one that just went out.
+  Future<void> _sendingEmail(Future<void> Function() send) {
+    final run = _lastSend.then((_) => guardAuth(() => _keepingVerifier(send)));
+    _lastSend = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void> _lastSend = Future.value();
+
+  Future<void> _keepingVerifier(Future<void> Function() send) async {
+    final previous = await _pkce.getItem(key: _verifierKey);
+    try {
+      await send();
+    } on AuthException catch (e) {
+      final refused =
+          e is! AuthRetryableFetchException &&
+          (e.statusCode?.startsWith('4') ?? false);
+      if (refused) {
+        if (previous == null) {
+          await _pkce.removeItem(key: _verifierKey);
+        } else {
+          await _pkce.setItem(key: _verifierKey, value: previous);
         }
-      });
+      }
+      rethrow;
+    }
+  }
 
   /// gotrue's own key for it, which it doesn't export. The repository test
   /// reads it back from a real client.
