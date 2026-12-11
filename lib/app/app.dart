@@ -7,6 +7,7 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/auth/presentation/captcha_host.dart';
+import 'package:loomia/features/auth/presentation/link_failed_notice.dart';
 import 'package:loomia/features/bug_reports/presentation/bug_report_overlay.dart';
 import 'package:loomia/features/bug_reports/presentation/bug_report_sheet.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -51,7 +52,9 @@ class LoomiaApp extends ConsumerWidget {
           localeOverride: Localizations.localeOf(context),
           feedbackBuilder: bugReportSheet,
           child: BugReportOverlay(
-            child: LaunchSplash(child: CaptchaHost(child: child!)),
+            child: LaunchSplash(
+              child: CaptchaHost(child: LinkFailedNotice(child: child!)),
+            ),
           ),
         ),
       ),

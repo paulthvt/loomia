@@ -2,4 +2,12 @@
 ///
 /// `supabase_flutter` has a longer list; the router only distinguishes these,
 /// and mapping here is what keeps its type out of `presentation`.
-enum AuthChange { signedIn, signedOut, passwordRecovery, userUpdated, other }
+/// [linkFailed]: an email link was opened and could not sign in (#639).
+enum AuthChange {
+  signedIn,
+  signedOut,
+  passwordRecovery,
+  userUpdated,
+  linkFailed,
+  other,
+}

@@ -187,6 +187,69 @@ void main() {
       expect(records, isEmpty);
     });
   });
+
+  group('isDeadLink (#639)', () {
+    test('the server refused the code', () {
+      expect(
+        isDeadLink(
+          const AuthApiException(
+            '',
+            statusCode: '400',
+            code: 'bad_code_verifier',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        isDeadLink(const AuthApiException('', code: 'flow_state_expired')),
+        isTrue,
+      );
+    });
+
+    test('the link came back with an error in it', () async {
+      final client = SupabaseClient('http://localhost', 'p');
+      addTearDown(client.dispose);
+      await expectLater(
+        client.auth.getSessionFromUrl(
+          Uri.parse(
+            'app.loomia://login-callback?error=access_denied&error_code=otp_expired',
+          ),
+        ),
+        throwsA(isA<AuthException>().having(isDeadLink, 'dead', isTrue)),
+      );
+    });
+
+    test('this device has no verifier for it', () async {
+      final client = SupabaseClient(
+        'http://localhost',
+        'p',
+        authOptions: AuthClientOptions(pkceAsyncStorage: _NoStorage()),
+      );
+      addTearDown(client.dispose);
+      await expectLater(
+        client.auth.exchangeCodeForSession('code'),
+        throwsA(isA<AuthException>().having(isDeadLink, 'dead', isTrue)),
+      );
+    });
+
+    test('a session that expired is not a link', () {
+      expect(
+        isDeadLink(const AuthException('', code: 'session_expired')),
+        isFalse,
+      );
+    });
+  });
 }
 
 class _Offline implements Exception {}
+
+class _NoStorage extends GotrueAsyncStorage {
+  @override
+  Future<String?> getItem({required String key}) async => null;
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {}
+
+  @override
+  Future<void> removeItem({required String key}) async {}
+}

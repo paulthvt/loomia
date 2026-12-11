@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/supabase/supabase_config.dart';
 import 'package:loomia/core/supabase/supabase_provider.dart';
@@ -18,9 +21,13 @@ import 'package:url_launcher/url_launcher.dart';
 /// `supabase_flutter` type. Callers pass an already-normalised email
 /// (`normalizeEmail`).
 class AuthRepository {
-  AuthRepository(this._client, this._captcha);
+  AuthRepository(this._client, this._captcha, this._pkce);
 
   final SupabaseClient _client;
+
+  /// The client's PKCE store, where the verifier of the last email waits for
+  /// its link ([_sendingEmail]).
+  final GotrueAsyncStorage _pkce;
 
   /// A Turnstile token for each email call Supabase checks (#529). Google
   /// and Apple never ask for one.
@@ -62,10 +69,6 @@ class AuthRepository {
   /// One shared subscription, so the backfill below runs once per sign-in
   /// however many listeners there are.
   late final Stream<AuthChange> changes = _auth.onAuthStateChange
-      // Offline, every failed background token refresh arrives here as an
-      // error; the SDK retries on its own and an invalid token arrives as
-      // signedOut, so there is nothing to do. Any other error still surfaces.
-      .handleError((_) {}, test: (e) => e is AuthRetryableFetchException)
       .map((state) {
         final change = switch (state.event) {
           AuthChangeEvent.signedIn => AuthChange.signedIn,
@@ -84,6 +87,27 @@ class AuthRepository {
         }
         return change;
       })
+      .transform(
+        StreamTransformer<AuthChange, AuthChange>.fromHandlers(
+          handleError: (error, stack, sink) {
+            switch (error) {
+              // Offline, every failed background token refresh arrives here;
+              // the SDK retries on its own and an invalid token arrives as
+              // signedOut, so there is nothing to do.
+              case AuthRetryableFetchException():
+                return;
+              // An email link that can't sign in: the user is told (#639).
+              // The message is server copy, so only the codes go.
+              case final AuthException e when isDeadLink(e):
+                _log.warning('link ${e.code} ${e.statusCode}');
+                sink.add(AuthChange.linkFailed);
+              // Anything else still surfaces.
+              default:
+                sink.addError(error, stack);
+            }
+          },
+        ),
+      )
       .asBroadcastStream();
 
   /// Google and Apple return a name; keep it where the email flow puts it, so
@@ -116,7 +140,7 @@ class AuthRepository {
     required String password,
     required String firstName,
     required String language,
-  }) => guardAuth(
+  }) => _sendingEmail(
     () async => _auth.signUp(
       email: email,
       password: password,
@@ -136,7 +160,7 @@ class AuthRepository {
     () => _auth.signInWithOAuth(OAuthProvider.apple, redirectTo: _redirect),
   );
 
-  Future<void> sendPasswordReset(String email) => guardAuth(
+  Future<void> sendPasswordReset(String email) => _sendingEmail(
     () async => _auth.resetPasswordForEmail(
       email,
       redirectTo: _redirect,
@@ -144,7 +168,7 @@ class AuthRepository {
     ),
   );
 
-  Future<void> resendConfirmation(String email) => guardAuth(
+  Future<void> resendConfirmation(String email) => _sendingEmail(
     () async => _auth.resend(
       type: OtpType.signup,
       email: email,
@@ -152,6 +176,29 @@ class AuthRepository {
       captchaToken: await _captcha.token(),
     ),
   );
+
+  /// gotrue saves a new PKCE verifier before it sends each email, and keeps
+  /// it when the send fails: a refused resend (429) left the link already in
+  /// the inbox with nothing to match (#639). So a failed send puts the
+  /// previous one back.
+  Future<void> _sendingEmail(Future<void> Function() send) =>
+      guardAuth(() async {
+        final previous = await _pkce.getItem(key: _verifierKey);
+        try {
+          await send();
+        } catch (_) {
+          if (previous == null) {
+            await _pkce.removeItem(key: _verifierKey);
+          } else {
+            await _pkce.setItem(key: _verifierKey, value: previous);
+          }
+          rethrow;
+        }
+      });
+
+  /// gotrue's own key for it, which it doesn't export. The repository test
+  /// reads it back from a real client.
+  static const _verifierKey = 'supabase.auth.token-code-verifier';
 
   Future<void> updatePassword(String password) =>
       guardAuth(() => _auth.updateUser(UserAttributes(password: password)));
@@ -247,6 +294,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(
     ref.watch(supabaseClientProvider),
     ref.watch(captchaProvider),
+    ref.watch(pkceStorageProvider),
   ),
 );
 
@@ -258,3 +306,5 @@ final accountProvider = Provider<Account?>((ref) {
   ref.onDispose(subscription.cancel);
   return repository.account;
 });
+
+final _log = Logger('auth');

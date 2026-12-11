@@ -67,7 +67,7 @@ class AuthStatus extends ChangeNotifier {
       case AuthChange.signedOut:
         _hasSession = false;
         _recoveringPassword = false;
-      case AuthChange.other:
+      case AuthChange.linkFailed || AuthChange.other:
         return;
     }
     notifyListeners();
