@@ -109,6 +109,21 @@ void main() {
     expect(find.text('{my first name}Hi'), findsOneWidget);
   });
 
+  testWidgets('the WhatsApp formatting is behind the ⓘ by Text', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.text('New template'));
+    await tester.pumpAndSettle();
+    const formatting = 'WhatsApp: *bold*, _italic_, ~strike~';
+
+    expect(find.textContaining('Tap one'), findsNothing);
+    expect(find.text(formatting), findsNothing);
+    await tester.tap(find.byTooltip(formatting));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(formatting), findsOneWidget);
+  });
+
   testWidgets('a blank name or text cannot be saved', (tester) async {
     final (:templates, workflows: _) = await _open(tester);
     await tester.tap(find.text('New template'));

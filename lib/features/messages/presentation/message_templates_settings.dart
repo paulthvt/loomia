@@ -300,6 +300,7 @@ class _TemplateFormState extends State<TemplateForm> {
           ),
           LabeledField(
             label: l10n.messageTemplateBody,
+            info: l10n.messageTemplateFormatting,
             child: TextField(
               controller: _body,
               minLines: 4,
@@ -321,12 +322,6 @@ class _TemplateFormState extends State<TemplateForm> {
                       : () => _insert(labels[placeholder]!),
                 ),
             ],
-          ),
-          Text(
-            l10n.messageTemplateHint,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
           ),
         ],
       ),
