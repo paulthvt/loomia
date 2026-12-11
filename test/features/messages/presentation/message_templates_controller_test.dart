@@ -61,15 +61,18 @@ void main() {
     expect(world.templates.calls, ['seed(fr)', 'list']);
   });
 
-  test('a first seed reloads the workflows: steps show their template', () async {
-    final world = _world(FakeMessageTemplateRepository());
-    world.container.listen(workflowsProvider(_owner), (_, _) {});
+  test(
+    'a first seed reloads the workflows: steps show their template',
+    () async {
+      final world = _world(FakeMessageTemplateRepository());
+      world.container.listen(workflowsProvider(_owner), (_, _) {});
 
-    await world.container.read(messageTemplatesProvider(_owner).future);
-    await world.container.read(workflowsProvider(_owner).future);
+      await world.container.read(messageTemplatesProvider(_owner).future);
+      await world.container.read(workflowsProvider(_owner).future);
 
-    expect(world.workflows.calls.where((c) => c == 'list()').length, 2);
-  });
+      expect(world.workflows.calls.where((c) => c == 'list()').length, 2);
+    },
+  );
 
   test('already seeded: the workflows load once', () async {
     final world = _world(FakeMessageTemplateRepository()..seeded = true);

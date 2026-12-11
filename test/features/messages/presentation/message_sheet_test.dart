@@ -41,6 +41,7 @@ Future<_Sent> _open(
   String? region = 'FR',
   bool step = false,
   bool delivered = true,
+  List<MessageTemplate> templates = const [_offer, _thanks],
 }) async {
   final launched = <Uri>[];
   final shared = <String>[];
@@ -53,7 +54,7 @@ Future<_Sent> _open(
       context,
       (_) => MessageForm(
         person: person,
-        templates: const [_offer, _thanks],
+        templates: templates,
         templateId: templateId,
         myFirstName: 'Pauline',
         step: step,
@@ -87,29 +88,18 @@ String _typed(WidgetTester tester) =>
 void main() {
   const phone = '06 12 34 56 78';
 
-  for (final channel in ['Other app…', 'SMS']) {
-    testWidgets('a cancelled or failed $channel keeps the draft', (
-      tester,
-    ) async {
-      final sent = await _open(
-        tester,
-        person: _person(phone: phone),
-        delivered: false,
-      );
-      await tester.enterText(_text, 'My own words');
-      await tester.pump();
+  /// The ⌄ beside the main send, then [channel] in its menu.
+  Future<void> more(WidgetTester tester, String channel) async {
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, channel));
+    await tester.pumpAndSettle();
+  }
 
-      await tester.tap(find.text(channel));
-      await tester.pumpAndSettle();
-
-      expect(sent.launched.length + sent.shared.length, 1);
-      expect(find.byType(MessageForm), findsOneWidget);
-      expect(_typed(tester), 'My own words');
-      final again = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, channel),
-      );
-      expect(again.onPressed, isNotNull);
-    });
+  /// From the list, Blank message: an empty text to write.
+  Future<void> blank(WidgetTester tester) async {
+    await tester.tap(find.text('Blank message'));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('opens filled with the step\'s template', (tester) async {
@@ -121,44 +111,103 @@ void main() {
 
     expect(find.text('Message to Anaïs'), findsOneWidget);
     expect(_typed(tester), 'Hi Anaïs! Pauline');
+    expect(find.text('Template: Samples offer'), findsOneWidget);
+    expect(tester.widget<TextField>(_text).autofocus, isFalse);
   });
 
-  testWidgets('opens blank and focused with no template', (tester) async {
+  testWidgets('opens blank on the template list: no text field, no keyboard', (
+    tester,
+  ) async {
     await _open(tester, person: _person(phone: phone));
+
+    expect(_text, findsNothing);
+    expect(find.text('Blank message'), findsOneWidget);
+    expect(find.text('Samples offer'), findsOneWidget);
+    // Each row shows its first line, filled in for them.
+    expect(find.text('Hi Anaïs! Pauline'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+  });
+
+  testWidgets('a template from the list fills the text', (tester) async {
+    await _open(tester, person: _person(phone: phone));
+    await tester.tap(find.text('Thanks'));
+    await tester.pumpAndSettle();
+
+    expect(_typed(tester), 'Thanks!');
+    expect(tester.widget<TextField>(_text).autofocus, isFalse);
+  });
+
+  testWidgets('Blank message: an empty text, focused', (tester) async {
+    await _open(tester, person: _person(phone: phone));
+    await blank(tester);
 
     expect(_typed(tester), isEmpty);
     expect(tester.widget<TextField>(_text).autofocus, isTrue);
-    expect(find.text('None'), findsOneWidget);
+    expect(find.text('Template: None'), findsOneWidget);
+  });
+
+  testWidgets('no templates at all: straight to writing', (tester) async {
+    await _open(
+      tester,
+      person: _person(phone: phone),
+      templates: const [],
+    );
+
+    expect(_text, findsOneWidget);
+    expect(find.text('Blank message'), findsNothing);
+    expect(find.text('Change'), findsNothing);
   });
 
   testWidgets('a step says nothing is ticked; the contact page does not', (
     tester,
   ) async {
-    await _open(tester, person: _person(phone: phone), step: true);
+    await _open(
+      tester,
+      person: _person(phone: phone),
+      templateId: 'offer',
+      step: true,
+    );
     expect(
       find.text('Nothing is ticked: the step stays to do.'),
       findsOneWidget,
     );
   });
 
+  testWidgets('Change, then Back: the typed text stays', (tester) async {
+    await _open(tester, person: _person(phone: phone));
+    await blank(tester);
+    await tester.enterText(_text, 'My own words');
+
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Back'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+
+    expect(_typed(tester), 'My own words');
+  });
+
   testWidgets('picking a template after typing asks before replacing', (
     tester,
   ) async {
     await _open(tester, person: _person(phone: phone));
+    await blank(tester);
     await tester.enterText(_text, 'My own words');
 
-    await tester.tap(find.text('None'));
+    await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thanks').last);
+    await tester.tap(find.text('Thanks'));
     await tester.pumpAndSettle();
     expect(find.text('Replace your text?'), findsOneWidget);
     await tester.tap(find.text('Cancel').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
     expect(_typed(tester), 'My own words');
 
-    await tester.tap(find.text('None'));
+    await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thanks').last);
+    await tester.tap(find.text('Thanks'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Replace'));
     await tester.pumpAndSettle();
@@ -174,9 +223,9 @@ void main() {
       templateId: 'offer',
     );
 
-    await tester.tap(find.text('Samples offer'));
+    await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thanks').last);
+    await tester.tap(find.text('Thanks'));
     await tester.pumpAndSettle();
 
     expect(find.text('Replace your text?'), findsNothing);
@@ -201,14 +250,30 @@ void main() {
     expect(sent.people.calls.where((c) => c != 'list()'), isEmpty);
   });
 
+  testWidgets('one send button: the rest sit behind its ⌄', (tester) async {
+    await _open(
+      tester,
+      person: _person(phone: phone),
+      templateId: 'offer',
+    );
+
+    expect(find.text('SMS'), findsNothing);
+    expect(find.text('Other app…'), findsNothing);
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
+    for (final channel in ['SMS', 'Other app…', 'Copy']) {
+      expect(find.widgetWithText(MenuItemButton, channel), findsOneWidget);
+    }
+    expect(find.widgetWithText(MenuItemButton, 'WhatsApp'), findsNothing);
+  });
+
   testWidgets('SMS opens their thread', (tester) async {
     final sent = await _open(
       tester,
       person: _person(phone: phone),
       templateId: 'offer',
     );
-    await tester.tap(find.text('SMS'));
-    await tester.pumpAndSettle();
+    await more(tester, 'SMS');
 
     expect(sent.launched.single.scheme, 'sms');
     expect(sent.launched.single.toString(), contains('0612345678?body='));
@@ -220,13 +285,37 @@ void main() {
       person: _person(phone: phone),
       templateId: 'offer',
     );
-    await tester.tap(find.text('Other app…'));
-    await tester.pumpAndSettle();
+    await more(tester, 'Other app…');
 
     expect(sent.shared, ['Hi Anaïs! Pauline']);
   });
 
-  testWidgets('no phone: Copy is the main button, no WhatsApp or SMS', (
+  for (final channel in ['Other app…', 'SMS']) {
+    testWidgets('a cancelled or failed $channel keeps the draft', (
+      tester,
+    ) async {
+      final sent = await _open(
+        tester,
+        person: _person(phone: phone),
+        templateId: 'offer',
+        delivered: false,
+      );
+      await tester.enterText(_text, 'My own words');
+      await tester.pump();
+
+      await more(tester, channel);
+
+      expect(sent.launched.length + sent.shared.length, 1);
+      expect(find.byType(MessageForm), findsOneWidget);
+      expect(_typed(tester), 'My own words');
+      final again = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'WhatsApp'),
+      );
+      expect(again.onPressed, isNotNull);
+    });
+  }
+
+  testWidgets('no phone: Copy is the main button, Other app in the menu', (
     tester,
   ) async {
     final sent = await _open(
@@ -236,8 +325,12 @@ void main() {
     );
 
     expect(find.text('WhatsApp'), findsNothing);
-    expect(find.text('SMS'), findsNothing);
-    expect(find.text('Other app…'), findsOneWidget);
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'Other app…'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, 'SMS'), findsNothing);
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Copy'));
     await tester.pumpAndSettle();
     expect(sent.copied, ['Hi Anaïs! Pauline']);
@@ -257,7 +350,7 @@ void main() {
     expect(sent.launched.single.toString(), 'https://instagram.com/anais.d');
   });
 
-  testWidgets('web: Copy only', (tester) async {
+  testWidgets('web: Copy only, no ⌄', (tester) async {
     await _open(
       tester,
       person: _person(phone: phone),
@@ -266,9 +359,8 @@ void main() {
     );
 
     expect(find.widgetWithText(FilledButton, 'Copy'), findsOneWidget);
+    expect(find.byTooltip('More ways to send'), findsNothing);
     expect(find.text('WhatsApp'), findsNothing);
-    expect(find.text('SMS'), findsNothing);
-    expect(find.text('Other app…'), findsNothing);
   });
 
   testWidgets('region unknown: Other app is the main button, no WhatsApp', (
@@ -283,11 +375,14 @@ void main() {
 
     expect(find.text('WhatsApp'), findsNothing);
     expect(find.widgetWithText(FilledButton, 'Other app…'), findsOneWidget);
-    expect(find.text('SMS'), findsOneWidget);
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'SMS'), findsOneWidget);
   });
 
   testWidgets('blank text sends nothing', (tester) async {
     final sent = await _open(tester, person: _person(phone: phone));
+    await blank(tester);
 
     await tester.tap(find.widgetWithText(FilledButton, 'WhatsApp'));
     await tester.pumpAndSettle();
