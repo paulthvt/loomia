@@ -363,7 +363,10 @@ void main() {
     expect(find.text('WhatsApp'), findsNothing);
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(PopupMenuItem<int>, 'Other app…'), findsOneWidget);
+    expect(
+      find.widgetWithText(PopupMenuItem<int>, 'Other app…'),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(PopupMenuItem<int>, 'SMS'), findsNothing);
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
