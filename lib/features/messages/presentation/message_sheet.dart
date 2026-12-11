@@ -245,6 +245,14 @@ class _MessageFormState extends State<MessageForm> {
     );
   }
 
+  Widget _split(
+    List<(String, Future<bool> Function(String))> sends,
+    bool ready,
+  ) => _SplitSend(
+    sends: sends,
+    onSend: ready ? (send) => unawaited(_send(send)) : null,
+  );
+
   Widget _write(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
@@ -293,14 +301,24 @@ class _MessageFormState extends State<MessageForm> {
 
     return LoomiaDialog(
       title: l10n.messageTo(firstName(person)),
+      // One row, so on a phone the send takes what Cancel leaves instead
+      // of half the width.
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(material.cancelButtonLabel),
-        ),
-        _SplitSend(
-          sends: sends,
-          onSend: ready ? (send) => unawaited(_send(send)) : null,
+        Row(
+          mainAxisSize: context.screenSize.isMobile
+              ? MainAxisSize.max
+              : MainAxisSize.min,
+          spacing: AppSpacing.sm,
+          children: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(material.cancelButtonLabel),
+            ),
+            if (context.screenSize.isMobile)
+              Expanded(child: _split(sends, ready))
+            else
+              _split(sends, ready),
+          ],
         ),
       ],
       child: Column(
@@ -362,6 +380,40 @@ class _SplitSend extends StatelessWidget {
   final List<(String, Future<bool> Function(String))> sends;
   final ValueChanged<Future<bool> Function(String)>? onSend;
 
+  /// The rest, above the ⌄ with a gap, right edges aligned, popping open
+  /// as the app's other menus do.
+  Future<void> _more(BuildContext context) async {
+    final onSend = this.onSend;
+    if (onSend == null) return;
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final arrow = Rect.fromPoints(
+      box.localToGlobal(Offset.zero, ancestor: overlay),
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+    );
+    final rest = sends.skip(1).toList();
+    // ponytail: the height assumes one 48 px row per item plus the menu's
+    // padding; with very large text the menu may sit a little lower, still
+    // kept on screen by showMenu.
+    final height = rest.length * kMinInteractiveDimension + AppSpacing.sm * 2;
+    final top = arrow.top - AppSpacing.sm - height;
+    final picked = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        arrow.left,
+        top,
+        overlay.size.width - arrow.right,
+        overlay.size.height - top,
+      ),
+      items: [
+        for (final (index, (label, _)) in rest.indexed)
+          PopupMenuItem<int>(value: index, child: Text(label)),
+      ],
+    );
+    if (picked != null) onSend(rest[picked].$2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final onSend = this.onSend;
@@ -377,24 +429,14 @@ class _SplitSend extends StatelessWidget {
       spacing: AppSpacing.xs / 2,
       children: [
         if (context.screenSize.isMobile) Expanded(child: main) else main,
-        MenuAnchor(
-          alignmentOffset: const Offset(0, AppSpacing.xs),
-          menuChildren: [
-            for (final (label, send) in sends.skip(1))
-              MenuItemButton(
-                onPressed: onSend == null ? null : () => onSend(send),
-                child: Text(label),
-              ),
-          ],
-          builder: (context, controller, _) => Tooltip(
+        Builder(
+          builder: (context) => Tooltip(
             message: AppLocalizations.of(context).messageMore,
             child: FilledButton(
               style: AppTheme.splitEnd(context),
               onPressed: onSend == null
                   ? null
-                  : () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
+                  : () => unawaited(_more(context)),
               child: const Icon(Icons.expand_more_rounded),
             ),
           ),

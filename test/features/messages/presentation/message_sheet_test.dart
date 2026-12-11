@@ -92,7 +92,7 @@ void main() {
   Future<void> more(WidgetTester tester, String channel) async {
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(MenuItemButton, channel));
+    await tester.tap(find.widgetWithText(PopupMenuItem<int>, channel));
     await tester.pumpAndSettle();
   }
 
@@ -262,9 +262,45 @@ void main() {
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
     for (final channel in ['SMS', 'Other app…', 'Copy']) {
-      expect(find.widgetWithText(MenuItemButton, channel), findsOneWidget);
+      expect(find.widgetWithText(PopupMenuItem<int>, channel), findsOneWidget);
     }
-    expect(find.widgetWithText(MenuItemButton, 'WhatsApp'), findsNothing);
+    expect(find.widgetWithText(PopupMenuItem<int>, 'WhatsApp'), findsNothing);
+  });
+
+  testWidgets('the send gets the room Cancel does not need', (tester) async {
+    await _open(
+      tester,
+      person: _person(phone: phone),
+      templateId: 'offer',
+    );
+
+    final cancel = tester.getSize(find.widgetWithText(TextButton, 'Cancel'));
+    final send = tester.getSize(find.widgetWithText(FilledButton, 'WhatsApp'));
+    expect(send.width, greaterThan(cancel.width));
+  });
+
+  testWidgets('the menu opens above the ⌄, clear of it, right edges aligned', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      person: _person(phone: phone),
+      templateId: 'offer',
+    );
+    final arrow = tester.getRect(find.byTooltip('More ways to send'));
+    await tester.tap(find.byTooltip('More ways to send'));
+    await tester.pumpAndSettle();
+
+    final menu = tester.getRect(
+      find
+          .ancestor(
+            of: find.widgetWithText(PopupMenuItem<int>, 'Copy'),
+            matching: find.byType(Material),
+          )
+          .last,
+    );
+    expect(menu.bottom, lessThan(arrow.top));
+    expect(menu.right, moreOrLessEquals(arrow.right, epsilon: 1));
   });
 
   testWidgets('SMS opens their thread', (tester) async {
@@ -327,8 +363,8 @@ void main() {
     expect(find.text('WhatsApp'), findsNothing);
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(MenuItemButton, 'Other app…'), findsOneWidget);
-    expect(find.widgetWithText(MenuItemButton, 'SMS'), findsNothing);
+    expect(find.widgetWithText(PopupMenuItem<int>, 'Other app…'), findsOneWidget);
+    expect(find.widgetWithText(PopupMenuItem<int>, 'SMS'), findsNothing);
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Copy'));
@@ -377,7 +413,7 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Other app…'), findsOneWidget);
     await tester.tap(find.byTooltip('More ways to send'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(MenuItemButton, 'SMS'), findsOneWidget);
+    expect(find.widgetWithText(PopupMenuItem<int>, 'SMS'), findsOneWidget);
   });
 
   testWidgets('blank text sends nothing', (tester) async {
