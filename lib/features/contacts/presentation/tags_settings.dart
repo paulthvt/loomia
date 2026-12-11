@@ -191,14 +191,11 @@ class _TagEditorState extends ConsumerState<_TagEditor> {
               : Text(material.saveButtonLabel),
         ),
       ],
-      footer: tag == null
+      titleAction: tag == null
           ? null
-          : TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
+          : DeleteAction(
+              tooltip: l10n.tagDelete,
               onPressed: _saving ? null : () => _delete(tag),
-              child: Text(l10n.tagDelete),
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

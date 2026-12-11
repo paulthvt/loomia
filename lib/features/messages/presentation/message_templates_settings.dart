@@ -277,14 +277,11 @@ class _TemplateFormState extends State<TemplateForm> {
               : Text(material.saveButtonLabel),
         ),
       ],
-      footer: delete == null
+      titleAction: delete == null
           ? null
-          : TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
+          : DeleteAction(
+              tooltip: l10n.messageTemplateDelete,
               onPressed: _saving ? null : () => _delete(delete),
-              child: Text(l10n.messageTemplateDelete),
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

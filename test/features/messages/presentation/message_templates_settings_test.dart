@@ -147,7 +147,7 @@ void main() {
     final (:templates, :workflows) = await _open(tester);
     await tester.tap(find.text('Samples offer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete template'));
+    await tester.tap(find.byTooltip('Delete template'));
     await tester.pumpAndSettle();
 
     expect(find.text('Delete Samples offer?'), findsOneWidget);
