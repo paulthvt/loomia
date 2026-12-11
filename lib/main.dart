@@ -5,6 +5,8 @@ import 'package:logging/logging.dart';
 import 'package:loomia/app/app.dart';
 import 'package:loomia/app/router/legacy_fragment.dart';
 import 'package:loomia/core/supabase/supabase_config.dart';
+import 'package:loomia/core/supabase/supabase_provider.dart';
+import 'package:loomia/features/auth/data/auth_failure_mapping.dart';
 import 'package:loomia/features/bug_reports/domain/log_buffer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -74,6 +76,7 @@ Future<void> main() async {
         // Its own console listener would print every record a second time:
         // without hierarchical logging all loggers share the root stream.
         debug: false,
+        authOptions: FlutterAuthClientOptions(pkceAsyncStorage: pkceStorage),
         // A breadcrumb per request. Failures are reported by the repository
         // guards, with more context than a status code. Release only: with
         // the SDK off (debug, empty DSN), tracePropagationTargets.clear()
@@ -85,9 +88,15 @@ Future<void> main() async {
       );
       // Id only, so a report can be matched to rows; never the email.
       Supabase.instance.client.auth.onAuthStateChange
-          // Offline refreshes arrive as errors (#260); anything else stays
-          // uncaught and reaches Sentry.
-          .handleError((_) {}, test: (e) => e is AuthRetryableFetchException)
+          // Offline refreshes arrive as errors (#260), and so does an email
+          // link that can't sign in (#639; AuthRepository.changes reports it).
+          // Anything else stays uncaught and reaches Sentry.
+          .handleError(
+            (_) {},
+            test: (e) =>
+                e is AuthRetryableFetchException ||
+                (e is AuthException && isDeadLink(e)),
+          )
           .listen(
             (state) => Sentry.configureScope(
               (scope) => scope.setUser(switch (state.session?.user.id) {

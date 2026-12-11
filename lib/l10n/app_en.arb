@@ -65,6 +65,10 @@
   "@authFailureCaptcha": {
     "description": "Error under a sign-in, sign-up or password-reset form when the invisible anti-bot check (Cloudflare Turnstile) gave no answer. Google and Apple are the sign-in buttons on the same screen, which skip the check."
   },
+  "authLinkFailed": "That sign-in didn't go through. Try again, or use the latest email we sent you.",
+  "@authLinkFailed": {
+    "description": "Message shown at the bottom of the screen when the app comes back from a sign-in link and it cannot sign the user in. The link is either from an email (confirmation, password reset: a newer email was sent since, it was opened on another device, or it expired) or from Google or Apple sign-in, so the copy fits both."
+  },
   "authWelcomeHeadline": "Weave your network. Tend every thread.",
   "@authWelcomeHeadline": {
     "description": "Slogan on the signed-out welcome screen, under the Loomia wordmark."

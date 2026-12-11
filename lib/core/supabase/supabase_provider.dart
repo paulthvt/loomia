@@ -7,3 +7,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 final supabaseClientProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
 );
+
+/// Where the PKCE verifier of the last auth email waits for its link: the
+/// store `main()` gives `Supabase.initialize`, so the auth repository can put
+/// a verifier back (#639). Created on first read; tests override the provider.
+final pkceStorage = SharedPreferencesGotrueAsyncStorage();
+
+final pkceStorageProvider = Provider<GotrueAsyncStorage>((ref) => pkceStorage);

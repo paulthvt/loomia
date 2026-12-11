@@ -81,3 +81,22 @@ Future<void> guardAuth(Future<void> Function() call) async {
 }
 
 final _log = Logger('auth');
+
+/// An auth email link that can't sign in (#639): opened after a newer email
+/// was sent, on another device, or too late. Expected, not a bug.
+bool isDeadLink(AuthException error) =>
+    // A link with no code in it.
+    error is AuthPKCEGrantCodeExchangeError ||
+    // No verifier on this device: gotrue's own text, it has no code.
+    error.message == 'Code verifier could not be found in local storage.' ||
+    // The server refused the code; a link it already refused carries the
+    // code in the URL, which gotrue puts in statusCode.
+    _deadLinkCodes.contains(error.code) ||
+    _deadLinkCodes.contains(error.statusCode);
+
+const _deadLinkCodes = {
+  'bad_code_verifier',
+  'flow_state_not_found',
+  'flow_state_expired',
+  'otp_expired',
+};
