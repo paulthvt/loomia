@@ -1,5 +1,24 @@
 # Changelog
 
+## [v2026.12.4](https://github.com/paulthvt/loomia/compare/v2026.12.3...v2026.12.4) (2026-12-12)
+
+### ✨ Features
+
+- **messages:** message sheet rework (#638) ([2210e5b](https://github.com/paulthvt/loomia/commit/2210e5b795880516c520ded2b4ae41153da4ef99))
+- **messages:** message templates (#629) ([cd24557](https://github.com/paulthvt/loomia/commit/cd24557410853cc9accef3e1c1265ff2fc443856))
+
+### 🐛 Bug Fixes
+
+- **auth:** an email link still works after a refused resend (#640) ([f3a6c56](https://github.com/paulthvt/loomia/commit/f3a6c56dcb28a4f2f371624c54a6220a229ed15b))
+- **calendar:** an event's checklist step can be changed again (#632) ([5420e8f](https://github.com/paulthvt/loomia/commit/5420e8f0e72111ae270a393c4ad6880244fb302c))
+
+### 🔧 Miscellaneous
+
+- **deps:** update github actions (#602) ([388db58](https://github.com/paulthvt/loomia/commit/388db58f4da810042ef324687ec0a29b0cc06ac3))
+- **l10n:** sync translations (#635) ([2a35d74](https://github.com/paulthvt/loomia/commit/2a35d7429d49dbcd8c19a18258ebedfe6a648e23))
+- **deps:** update gradle to v9.9.4 (#633) ([285294f](https://github.com/paulthvt/loomia/commit/285294fb5c72a1b5dedf35bf74b8e25b9ba31bda))
+- **deps:** update dependency flutter to v3.50.2 (#610) ([e5526a3](https://github.com/paulthvt/loomia/commit/e5526a392a026b10bc0c6b34cdc3baebccdbe8d0))
+
 ## [v2026.12.3](https://github.com/paulthvt/loomia/compare/v2026.12.2...v2026.12.3) (2026-12-06)
 
 ### ✨ Features
