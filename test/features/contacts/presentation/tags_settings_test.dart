@@ -97,7 +97,7 @@ void main() {
     final tags = await _open(tester);
     await tester.tap(find.text('Lyon'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete tag'));
+    await tester.tap(find.byTooltip('Delete tag'));
     await tester.pumpAndSettle();
 
     expect(find.text('Remove Lyon from 12 people?'), findsOneWidget);

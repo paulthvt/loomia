@@ -70,6 +70,33 @@ Widget messageSheetLight() => _app(
   ),
 );
 
+/// Opened from a contact, no template yet: the list first (#637).
+@Preview(
+  group: 'Messages',
+  name: 'Message sheet, pick — light',
+  size: Size(390, 844),
+)
+Widget messageSheetPickLight() => _app(
+  Align(
+    alignment: Alignment.bottomCenter,
+    child: MessageForm(
+      person: Person(
+        id: 'anais',
+        name: 'Anaïs Durand',
+        stage: Stage.team,
+        stageSince: DateTime(2026, 11, 2),
+        phone: '06 12 34 56 78',
+      ),
+      templates: templatePreviewSamples,
+      myFirstName: 'Pauline',
+      region: 'FR',
+      onLaunch: (_) async => true,
+      onShare: (_) async => true,
+      onCopy: (_) async {},
+    ),
+  ),
+);
+
 /// Shared with the step sheet's preview.
 const templatePreviewSamples = [
   MessageTemplate(

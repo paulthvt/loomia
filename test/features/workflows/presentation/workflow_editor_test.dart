@@ -398,7 +398,7 @@ void main() {
     expect(find.text('Send the kit'), findsOneWidget);
 
     await _tapVisible(tester, find.text('Send the kit'));
-    await tester.tap(find.text('Remove this step'));
+    await tester.tap(find.byTooltip('Remove this step'));
     await tester.pumpAndSettle();
     expect(workflows.calls, contains('removeStep(samples-2)'));
     expect(find.text('Send the kit'), findsNothing);

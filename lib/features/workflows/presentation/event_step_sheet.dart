@@ -163,11 +163,11 @@ class _EventStepFormState extends State<_EventStepForm> {
                 : Text(material.saveButtonLabel),
           ),
         ],
-        footer: remove == null
+        titleAction: remove == null
             ? null
-            : TextButton(
+            : DeleteAction(
+                tooltip: l10n.stepRemove,
                 onPressed: _saving ? null : () => unawaited(_run(remove)),
-                child: Text(l10n.stepRemove),
               ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

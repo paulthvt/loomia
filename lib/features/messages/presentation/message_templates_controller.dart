@@ -27,7 +27,11 @@ class MessageTemplatesController extends AsyncNotifier<List<MessageTemplate>> {
     if (owner == null) return const [];
     // The starter set links to the default steps, so those must exist first.
     await ref.watch(workflowsProvider(owner).future);
-    await repository.seed(seedLanguage(ref.read(accountProvider)?.locale));
+    final seeded = await repository.seed(
+      seedLanguage(ref.read(accountProvider)?.locale),
+    );
+    // The steps loaded before their starter templates linked to them.
+    if (seeded && ref.mounted) ref.invalidate(workflowsProvider(owner));
     return sortedTemplates(await repository.list());
   }
 

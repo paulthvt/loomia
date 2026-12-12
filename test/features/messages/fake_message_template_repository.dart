@@ -64,6 +64,13 @@ class FakeMessageTemplateRepository implements MessageTemplateRepository {
     store.remove(id);
   }
 
+  /// The account's starter set is in: [seed] adds nothing.
+  bool seeded = false;
+
   @override
-  Future<void> seed(String lang) => _record('seed($lang)');
+  Future<bool> seed(String lang) async {
+    await _record('seed($lang)');
+    if (seeded) return false;
+    return seeded = true;
+  }
 }

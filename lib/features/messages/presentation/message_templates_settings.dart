@@ -277,14 +277,11 @@ class _TemplateFormState extends State<TemplateForm> {
               : Text(material.saveButtonLabel),
         ),
       ],
-      footer: delete == null
+      titleAction: delete == null
           ? null
-          : TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
+          : DeleteAction(
+              tooltip: l10n.messageTemplateDelete,
               onPressed: _saving ? null : () => _delete(delete),
-              child: Text(l10n.messageTemplateDelete),
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -303,6 +300,7 @@ class _TemplateFormState extends State<TemplateForm> {
           ),
           LabeledField(
             label: l10n.messageTemplateBody,
+            info: l10n.messageTemplateFormatting,
             child: TextField(
               controller: _body,
               minLines: 4,
@@ -324,12 +322,6 @@ class _TemplateFormState extends State<TemplateForm> {
                       : () => _insert(labels[placeholder]!),
                 ),
             ],
-          ),
-          Text(
-            l10n.messageTemplateHint,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
           ),
         ],
       ),

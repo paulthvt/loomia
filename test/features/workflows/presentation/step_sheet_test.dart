@@ -91,7 +91,7 @@ void main() {
     await open(tester);
 
     expect(find.text('New step'), findsOneWidget);
-    expect(find.text('Remove this step'), findsNothing);
+    expect(find.byTooltip('Remove this step'), findsNothing);
     // Samples has 5 steps; a new one is due a day after the fifth.
     expect(find.text('Comes due 1 day after you tick step 5.'), findsOneWidget);
 
@@ -263,7 +263,7 @@ void main() {
   testWidgets('Remove this step removes it without asking', (tester) async {
     await open(tester, index: 1);
 
-    await tester.tap(find.text('Remove this step'));
+    await tester.tap(find.byTooltip('Remove this step'));
     await tester.pumpAndSettle();
 
     expect(writes('removeStep'), ['removeStep(samples-2)']);
@@ -341,7 +341,7 @@ void main() {
       ]);
       await open(tester, index: 1, workflow: 'weekly');
 
-      await tester.tap(find.text('Remove this step'));
+      await tester.tap(find.byTooltip('Remove this step'));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(FormError, loop), findsOneWidget);
@@ -362,7 +362,7 @@ void main() {
       ]);
       await open(tester, index: 1, workflow: 'weekly');
 
-      await tester.tap(find.text('Remove this step'));
+      await tester.tap(find.byTooltip('Remove this step'));
       await tester.pumpAndSettle();
 
       expect(writes('removeStep'), ['removeStep(w2)']);

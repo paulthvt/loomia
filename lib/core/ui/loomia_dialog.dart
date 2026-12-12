@@ -11,6 +11,7 @@ class LoomiaDialog extends StatelessWidget {
     this.body,
     this.child,
     this.footer,
+    this.titleAction,
     super.key,
   });
 
@@ -29,6 +30,10 @@ class LoomiaDialog extends StatelessWidget {
 
   /// A secondary action, centred under [actions].
   final Widget? footer;
+
+  /// Beside the title, at the end: [DeleteAction] on an edit sheet, so a
+  /// delete never sits by Save (#637).
+  final Widget? titleAction;
 
   static Future<T?> show<T>(BuildContext context, WidgetBuilder builder) =>
       context.screenSize.isMobile
@@ -78,7 +83,18 @@ class LoomiaDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.ms,
             children: [
-              Text(title, style: theme.textTheme.titleLarge),
+              if (titleAction case final action?)
+                Row(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Expanded(
+                      child: Text(title, style: theme.textTheme.titleLarge),
+                    ),
+                    action,
+                  ],
+                )
+              else
+                Text(title, style: theme.textTheme.titleLarge),
               if (bodyText != null)
                 Text(
                   bodyText,
@@ -104,6 +120,26 @@ class LoomiaDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The trash beside an edit sheet's title; [tooltip] says what goes, and
+/// is what a screen reader hears.
+class DeleteAction extends StatelessWidget {
+  const DeleteAction({
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.delete_outline_rounded),
+    tooltip: tooltip,
+    onPressed: onPressed,
+  );
 }
 
 /// "Delete …?" with Cancel and a red [action]; true once confirmed.

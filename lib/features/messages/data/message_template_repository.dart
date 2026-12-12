@@ -44,9 +44,16 @@ class MessageTemplateRepository {
   });
 
   /// The starter templates in [lang], linked to the default steps, once per
-  /// account, ever. Call after `WorkflowRepository.seed`.
-  Future<void> seed(String lang) => guardPeople(() async {
+  /// account, ever. Call after `WorkflowRepository.seed`. True when they
+  /// went in now, so the steps just gained their templates.
+  Future<bool> seed(String lang) => guardPeople(() async {
+    final done = await _client
+        .from('message_template_seeded')
+        .select('owner_id')
+        .maybeSingle();
+    if (done != null) return false;
     await _client.rpc<void>('seed_message_templates', params: {'p_lang': lang});
+    return true;
   });
 }
 

@@ -2375,10 +2375,6 @@
       }
     }
   },
-  "messageTemplateHint": "Appuie sur l’un d’eux pour l’insérer. WhatsApp : *gras*, _italique_, ~barré~",
-  "@messageTemplateHint": {
-    "description": "Under the placeholder chips. Keep the * _ ~ characters: WhatsApp turns them into bold, italic and strikethrough."
-  },
   "messageTemplateDelete": "Supprimer le modèle",
   "@messageTemplateDelete": {
     "description": "Destructive button in the template editor, and the confirmation's action."
@@ -2424,10 +2420,6 @@
         "type": "String"
       }
     }
-  },
-  "messageTemplate": "Modèle",
-  "@messageTemplate": {
-    "description": "Row at the top of the message sheet: which message template fills the text."
   },
   "messageNoTemplate": "Aucun",
   "@messageNoTemplate": {
