@@ -12,6 +12,7 @@ import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/search_key.dart';
@@ -443,31 +444,33 @@ class _ContactListState extends State<ContactList> {
         ),
     ];
 
-    final list = RefreshIndicator(
-      onRefresh: widget.onRefresh,
-      edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-      child: ListView(
-        // Pull to refresh works on a short list too.
-        physics: const AlwaysScrollableScrollPhysics(),
-        // Under the last row: the bottom padding (the floating bar's room
-        // on a phone), unless the picked actions take the bar's place.
-        padding:
-            (desktop
-                    ? const EdgeInsets.all(AppSpacing.lg)
-                    : const EdgeInsets.only(bottom: AppSpacing.md))
-                .add(EdgeInsets.only(bottom: picksOnPhone ? 0 : bottomRoom)),
-        children: [
-          hero,
-          for (final piece in below)
-            Padding(
-              padding: EdgeInsets.only(
-                top: AppSpacing.md,
-                left: desktop ? 0 : AppSpacing.md,
-                right: desktop ? 0 : AppSpacing.md,
+    final list = StatusBarScrim(
+      child: RefreshIndicator(
+        onRefresh: widget.onRefresh,
+        edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
+        child: ListView(
+          // Pull to refresh works on a short list too.
+          physics: const AlwaysScrollableScrollPhysics(),
+          // Under the last row: the bottom padding (the floating bar's room
+          // on a phone), unless the picked actions take the bar's place.
+          padding:
+              (desktop
+                      ? const EdgeInsets.all(AppSpacing.lg)
+                      : const EdgeInsets.only(bottom: AppSpacing.md))
+                  .add(EdgeInsets.only(bottom: picksOnPhone ? 0 : bottomRoom)),
+          children: [
+            hero,
+            for (final piece in below)
+              Padding(
+                padding: EdgeInsets.only(
+                  top: AppSpacing.md,
+                  left: desktop ? 0 : AppSpacing.md,
+                  right: desktop ? 0 : AppSpacing.md,
+                ),
+                child: piece,
               ),
-              child: piece,
-            ),
-        ],
+          ],
+        ),
       ),
     );
 

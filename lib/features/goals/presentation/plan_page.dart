@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -47,26 +48,28 @@ class PlanPage extends ConsumerWidget {
       body: SafeArea(
         // The hero paints under the status bar and pads itself.
         top: false,
-        child: switch (month) {
-          // `.value` survives the reload a save triggers.
-          AsyncValue(value: final value?) => PlanForm(
-            month: value,
-            model: account?.businessModel ?? BusinessModel.other,
-            onSave: (plan) => savePlan(
-              ProviderScope.containerOf(context, listen: false),
-              plan,
+        child: StatusBarScrim(
+          child: switch (month) {
+            // `.value` survives the reload a save triggers.
+            AsyncValue(value: final value?) => PlanForm(
+              month: value,
+              model: account?.businessModel ?? BusinessModel.other,
+              onSave: (plan) => savePlan(
+                ProviderScope.containerOf(context, listen: false),
+                plan,
+              ),
+              onSaved: onSaved ?? close,
+              onClose: close,
+              reminder: true,
             ),
-            onSaved: onSaved ?? close,
-            onClose: close,
-            reminder: true,
-          ),
-          AsyncError(:final error) => LoadFailed(
-            offline: error == PeopleFailure.network,
-            title: l10n.goalsLoadFailed,
-            onRetry: () => ref.invalidate(provider),
-          ),
-          _ => const Center(child: CircularProgressIndicator()),
-        },
+            AsyncError(:final error) => LoadFailed(
+              offline: error == PeopleFailure.network,
+              title: l10n.goalsLoadFailed,
+              onRetry: () => ref.invalidate(provider),
+            ),
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     );
   }

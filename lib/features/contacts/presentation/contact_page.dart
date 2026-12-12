@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
@@ -58,9 +59,11 @@ class ContactPage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         top: false,
-        child: ContactPane(
-          id: id,
-          onBack: () => backOr(context, Routes.contacts),
+        child: StatusBarScrim(
+          child: ContactPane(
+            id: id,
+            onBack: () => backOr(context, Routes.contacts),
+          ),
         ),
       ),
     );

@@ -20,6 +20,7 @@ import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/stat_tile.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/goals/domain/goal_rules.dart';
@@ -246,10 +247,12 @@ class GoalsView extends StatelessWidget {
             constraints: BoxConstraints(
               maxWidth: desktop ? double.infinity : _column,
             ),
-            child: RefreshIndicator(
-              onRefresh: onRefresh,
-              edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-              child: list,
+            child: StatusBarScrim(
+              child: RefreshIndicator(
+                onRefresh: onRefresh,
+                edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
+                child: list,
+              ),
             ),
           ),
         ),
