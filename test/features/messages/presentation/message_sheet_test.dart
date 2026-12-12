@@ -173,6 +173,58 @@ void main() {
     );
   });
 
+  testWidgets('templates arriving after typing keep the writing view', (
+    tester,
+  ) async {
+    final templates = ValueNotifier<List<MessageTemplate>>(const []);
+    addTearDown(templates.dispose);
+    final person = _person(phone: phone);
+    await pumpFormHarness(
+      tester,
+      people: FakePeopleRepository([person]),
+      open: (context) => LoomiaDialog.show<void>(
+        context,
+        (_) => ValueListenableBuilder(
+          valueListenable: templates,
+          builder: (_, list, _) => MessageForm(
+            person: person,
+            templates: list,
+            myFirstName: 'Pauline',
+            region: 'FR',
+            onLaunch: (_) async => true,
+            onShare: (_) async => true,
+            onCopy: (_) async {},
+          ),
+        ),
+      ),
+      result: (_) {},
+    );
+    await tester.enterText(_text, 'My own words');
+
+    templates.value = const [_offer, _thanks];
+    await tester.pumpAndSettle();
+
+    expect(_typed(tester), 'My own words');
+    expect(find.text('Blank message'), findsNothing);
+  });
+
+  testWidgets('Blank message after typing asks, then clears the text', (
+    tester,
+  ) async {
+    await _open(tester, person: _person(phone: phone));
+    await blank(tester);
+    await tester.enterText(_text, 'My own words');
+
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    await blank(tester);
+    expect(find.text('Replace your text?'), findsOneWidget);
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+
+    expect(_typed(tester), isEmpty);
+  });
+
   testWidgets('Change, then Back: the typed text stays', (tester) async {
     await _open(tester, person: _person(phone: phone));
     await blank(tester);

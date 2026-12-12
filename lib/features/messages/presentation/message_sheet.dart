@@ -121,7 +121,9 @@ class _MessageFormState extends State<MessageForm> {
   bool _sending = false;
 
   /// On the template list: opened with none (#637), or back from Change.
-  late bool _listing = widget.templateId == null;
+  /// Decided once: templates arriving later never hide a sheet already
+  /// open on the text.
+  late bool _listing = widget.templateId == null && widget.templates.isNotEmpty;
 
   /// The list was opened from the text: Back returns to it.
   bool _changing = false;
@@ -152,27 +154,24 @@ class _MessageFormState extends State<MessageForm> {
     ),
   };
 
-  /// [id] (null: Blank message) fills the text, asking first when that
-  /// would replace an edit. Stays on the list when the user says no.
+  /// [id] (null: Blank message) fills the text, the same one again too,
+  /// asking first when that would replace an edit. Back keeps it instead.
+  /// Stays on the list when the user says no.
   Future<void> _pick(String? id) async {
-    if (id != _template) {
-      final l10n = AppLocalizations.of(context);
-      final typed = _text.text.trim();
-      if (typed.isNotEmpty && _text.text != _untouched) {
-        final replace = await confirmDestructive(
-          context,
-          title: l10n.messageReplaceTitle,
-          body: l10n.messageReplaceBody,
-          action: l10n.messageReplace,
-        );
-        if (!replace || !mounted) return;
-      }
+    final l10n = AppLocalizations.of(context);
+    final typed = _text.text.trim();
+    if (typed.isNotEmpty && _text.text != _untouched) {
+      final replace = await confirmDestructive(
+        context,
+        title: l10n.messageReplaceTitle,
+        body: l10n.messageReplaceBody,
+        action: l10n.messageReplace,
+      );
+      if (!replace || !mounted) return;
     }
     setState(() {
-      if (id != _template) {
-        _template = id;
-        _text.text = _untouched = _filled(id);
-      }
+      _template = id;
+      _text.text = _untouched = _filled(id);
       _focus = id == null;
       _listing = _changing = false;
     });
