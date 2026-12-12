@@ -3,7 +3,7 @@
 -- Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -108,6 +108,12 @@ select isnt(
   (select message_template_id from public.workflow_step
    where label = 'Premier contact (proposition)'),
   null, 'french labels link'
+);
+select is(
+  (select t.name from public.workflow_step s
+   join public.message_template t on t.id = s.message_template_id
+   where s.label = 'Confirmation de réception'),
+  'Échantillons · réception', 'names put the topic first'
 );
 
 select * from finish();

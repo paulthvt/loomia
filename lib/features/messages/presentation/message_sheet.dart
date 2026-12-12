@@ -231,7 +231,12 @@ class _MessageFormState extends State<MessageForm> {
           ),
           for (final template in widget.templates)
             ListTile(
-              title: line(template.name),
+              // Names lead with their topic and run long: two lines.
+              title: Text(
+                template.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: line(_filled(template.id).split('\n').first),
               subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -331,7 +336,7 @@ class _MessageFormState extends State<MessageForm> {
                     l10n.messageTemplateIs(
                       template?.name ?? l10n.messageNoTemplate,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
