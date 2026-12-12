@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/form_error.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/auth/presentation/account_photo.dart';
@@ -163,20 +164,23 @@ class SettingsPage extends StatelessWidget {
           : null,
       body: SafeArea(
         top: !hero,
-        child: current == null
-            ? SettingsScroll(
-                hero: true,
-                title: l10n.settingsTitle,
-                onBack: canGoBack ? back : null,
-                heroFooter: const _HeroProfile(),
-                child: const _SettingsList(),
-              )
-            : _Section(
-                section: current,
-                workflowId: workflowId,
-                eventWorkflowId: eventWorkflowId,
-                onBack: back,
-              ),
+        // No room once the SafeArea holds the status bar.
+        child: StatusBarScrim(
+          child: current == null
+              ? SettingsScroll(
+                  hero: true,
+                  title: l10n.settingsTitle,
+                  onBack: canGoBack ? back : null,
+                  heroFooter: const _HeroProfile(),
+                  child: const _SettingsList(),
+                )
+              : _Section(
+                  section: current,
+                  workflowId: workflowId,
+                  eventWorkflowId: eventWorkflowId,
+                  onBack: back,
+                ),
+        ),
       ),
     );
   }

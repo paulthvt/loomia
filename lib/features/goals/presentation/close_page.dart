@@ -5,6 +5,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/goals/data/goals_repository.dart';
@@ -151,7 +152,8 @@ class _ClosePageState extends ConsumerState<ClosePage> {
       body: SafeArea(
         // The hero paints under the status bar and pads itself.
         top: false,
-        child: body,
+        // No room where the bar holds the status bar.
+        child: StatusBarScrim(child: body),
       ),
     );
   }

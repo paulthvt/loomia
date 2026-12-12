@@ -703,6 +703,11 @@ abstract final class AppElevation {
 
   /// Scrim behind an overlay: `text/primary` at 40%.
   static const double scrimOpacity = 0.4;
+
+  /// The status bar's frosted band over scrolled content: blurred by this
+  /// sigma, under the background colour at [frostOpacity].
+  static const double frostBlur = 12;
+  static const double frostOpacity = 0.5;
 }
 
 /// Motion (§7). Motion explains what moved; it never celebrates.

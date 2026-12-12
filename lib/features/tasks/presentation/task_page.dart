@@ -17,6 +17,7 @@ import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/scope_dialog.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -43,7 +44,10 @@ class TaskPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // The hero holds back and runs under the status bar.
     return Scaffold(
-      body: SafeArea(top: false, child: TaskPane(id: id)),
+      body: SafeArea(
+        top: false,
+        child: StatusBarScrim(child: TaskPane(id: id)),
+      ),
     );
   }
 }

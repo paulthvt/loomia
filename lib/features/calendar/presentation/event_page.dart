@@ -19,6 +19,7 @@ import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/scope_dialog.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/data/event_repository.dart';
@@ -136,7 +137,10 @@ class EventPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // The hero holds back and runs under the status bar.
     return Scaffold(
-      body: SafeArea(top: false, child: EventPane(id: id)),
+      body: SafeArea(
+        top: false,
+        child: StatusBarScrim(child: EventPane(id: id)),
+      ),
     );
   }
 }
