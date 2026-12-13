@@ -335,10 +335,12 @@ and arrives as a pull request.
   one pull request, `chore(l10n): sync translations`, from `weblate-loomia-app`.
   `.github/workflows/weblate-pr.yaml` regenerates the push copy on it after
   every Weblate push; merge it when CI is green.
-- **Removing or renaming a string:** change the key in `app_en.arb` *and*
-  delete the old one from every `app_xx.arb`, in the same pull request —
-  `test/l10n/arb_keys_test.dart` fails on a key English no longer has.
-  Weblate picks up the change from `main`.
+- **Removing or renaming a string:** in `app_en.arb` only. Weblate picks
+  up the change from `main`, and its "Cleanup translation files" add-on
+  drops the old key from the other languages; `flutter gen-l10n` ignores it
+  until then. Editing another `app_xx.arb` conflicts with Weblate's unpushed
+  commits and locks the component, so the CI check "Translations come from
+  Weblate" fails any pull request but Weblate's that touches one.
 - **Fixing a translation:** in Weblate, not in the ARB. Weblate force-pushes
   `weblate-loomia-app`, so a commit added there by hand is lost.
 - **Auth emails** are the one exception: their English and French live in
