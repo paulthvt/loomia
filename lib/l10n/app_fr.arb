@@ -2464,5 +2464,38 @@
   "messageReplace": "Remplacer",
   "@messageReplace": {
     "description": "Action of the confirmation: the template's text replaces what the user typed."
+  },
+  "authLinkFailed": "Cette connexion n’a pas abouti. Réessaie ou utilise le dernier e-mail que nous t’avons envoyé.",
+  "@authLinkFailed": {
+    "description": "Message shown at the bottom of the screen when the app comes back from a sign-in link and it cannot sign the user in. The link is either from an email (confirmation, password reset: a newer email was sent since, it was opened on another device, or it expired) or from Google or Apple sign-in, so the copy fits both."
+  },
+  "messageTemplateFormatting": "WhatsApp : *gras*, _italique_, ~barré~",
+  "@messageTemplateFormatting": {
+    "description": "Tooltip of the ⓘ beside the template text field. Keep the * _ ~ characters: WhatsApp turns them into bold, italic and strikethrough."
+  },
+  "messagePickTemplate": "Choisis un modèle ou écris le tien.",
+  "@messagePickTemplate": {
+    "description": "Under the title of the message sheet when it opens on its list of templates."
+  },
+  "messageBlank": "Message vide",
+  "@messageBlank": {
+    "description": "First row of the message sheet's template list: an empty text to write by hand. French: « Message vide »."
+  },
+  "messageTemplateIs": "Modèle : {name}",
+  "@messageTemplateIs": {
+    "description": "Line above the message text: the template that filled it, or None. French: « Modèle : {name} ».",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageChange": "Changer",
+  "@messageChange": {
+    "description": "Link beside the message's template line: back to the list of templates."
+  },
+  "messageMore": "Autres modes d’envoi",
+  "@messageMore": {
+    "description": "Tooltip of the arrow beside the main send button; it opens SMS, Other app… and Copy."
   }
 }
