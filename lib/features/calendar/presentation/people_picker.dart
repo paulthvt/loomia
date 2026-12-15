@@ -58,8 +58,8 @@ class _PeoplePickerState extends State<_PeoplePicker> {
   final Set<String> _picked = {};
   String _query = '';
 
-  /// Null is everyone.
-  Stage? _stage;
+  /// The stage chips on; none is everyone.
+  Set<Stage> _stages = const {};
 
   void _toggle(String id) {
     if (widget.single) {
@@ -80,7 +80,7 @@ class _PeoplePickerState extends State<_PeoplePicker> {
     // Who is picked stays picked when filtered out.
     final shown = [
       for (final person in widget.people)
-        if (StageFilter.shows(_stage, person) &&
+        if (StageFilter.shows(_stages, person) &&
             searchKey(person.name).contains(query))
           person,
     ];
@@ -114,8 +114,8 @@ class _PeoplePickerState extends State<_PeoplePicker> {
             onChanged: (value) => setState(() => _query = value),
           ),
           StageFilter(
-            value: _stage,
-            onChanged: (stage) => setState(() => _stage = stage),
+            value: _stages,
+            onChanged: (stages) => setState(() => _stages = stages),
           ),
           if (shown.isEmpty)
             Padding(

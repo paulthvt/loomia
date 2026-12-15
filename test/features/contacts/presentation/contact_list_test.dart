@@ -105,7 +105,7 @@ void main() {
 
     for (final finder in [
       find.byType(TextField),
-      find.widgetWithText(ChoiceChip, 'Everyone'),
+      find.widgetWithText(FilterChip, 'Prospects'),
       find.text('3 people'),
     ]) {
       expect(
@@ -125,11 +125,34 @@ void main() {
   testWidgets('a stage chip filters the list', (tester) async {
     await _pump(tester);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Customers'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Customers'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ContactRow), findsOneWidget);
     expect(find.text('Bruno Leroy'), findsOneWidget);
+  });
+
+  testWidgets('several stage chips: people in any; tapped again, off', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final customers = find.widgetWithText(FilterChip, 'Customers');
+    final team = find.widgetWithText(FilterChip, 'Team');
+
+    await tester.tap(customers);
+    await tester.pumpAndSettle();
+    await tester.tap(team);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactRow), findsNWidgets(2));
+
+    await tester.tap(customers);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactRow), findsOneWidget);
+    expect(tester.widget<FilterChip>(customers).selected, isFalse);
+
+    await tester.tap(team);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactRow), findsNWidgets(3));
   });
 
   group('the LRP chip', () {
@@ -157,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ContactRow), findsNWidgets(2));
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Customers'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Customers'));
       await tester.pumpAndSettle();
       expect(find.byType(ContactRow), findsOneWidget);
       expect(find.text('Claire Moreau'), findsOneWidget);
@@ -287,11 +310,11 @@ void main() {
         ),
       );
 
-      final everyone = tester.getRect(
-        find.widgetWithText(ChoiceChip, 'Everyone'),
+      final first = tester.getRect(
+        find.widgetWithText(FilterChip, 'Prospects'),
       );
-      final loyalty = tester.getRect(find.byType(FilterChip));
-      expect(loyalty.top - everyone.bottom, AppSpacing.sm);
+      final loyalty = tester.getRect(find.widgetWithText(FilterChip, 'LRP'));
+      expect(loyalty.top - first.bottom, AppSpacing.sm);
       expect(
         tester.getTopLeft(find.byType(TagFilter)).dy - loyalty.bottom,
         AppSpacing.sm,
@@ -307,7 +330,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, people: book, tags: const [lyon, sleep]);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Customers'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Customers'));
       await tester.tap(
         find.descendant(
           of: find.byType(TagFilter),
@@ -463,7 +486,7 @@ void main() {
     testWidgets('Select all picks who the filter shows', (tester) async {
       await _pump(tester);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Customers'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Customers'));
       await tester.pump();
       await tester.tap(find.byTooltip('Select'));
       await tester.pumpAndSettle();

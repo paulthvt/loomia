@@ -7,9 +7,9 @@ import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Everyone · Prospects · Customers · Team, one picked. Null is everyone.
-/// Then, with a [loyaltyLabel], an LRP chip on or off, within the stage
-/// (#255).
+/// Prospects · Customers · Team, each on or off: people in any stage on,
+/// everyone when none is (#647). Then, with a [loyaltyLabel], an LRP chip
+/// on or off, within the stages (#255).
 class StageFilter extends StatelessWidget {
   const StageFilter({
     required this.value,
@@ -20,23 +20,24 @@ class StageFilter extends StatelessWidget {
     super.key,
   });
 
-  final Stage? value;
-  final ValueChanged<Stage?> onChanged;
+  final Set<Stage> value;
+  final ValueChanged<Set<Stage>> onChanged;
 
   /// "LRP" or "Loyalty orders"; null hides the chip.
   final String? loyaltyLabel;
   final bool loyalty;
   final ValueChanged<bool>? onLoyaltyChanged;
 
-  /// Whether [person] passes the filter set to [stage], to people with an
-  /// LRP when [loyalty], and to people with every one of [tags].
+  /// Whether [person] passes the filter set to [stages] (none: everyone),
+  /// to people with an LRP when [loyalty], and to people with every one of
+  /// [tags].
   static bool shows(
-    Stage? stage,
+    Set<Stage> stages,
     Person person, {
     bool loyalty = false,
     Set<String> tags = const {},
   }) =>
-      (stage == null || person.stage == stage) &&
+      (stages.isEmpty || stages.contains(person.stage)) &&
       (!loyalty || person.loyaltySince != null) &&
       person.tagIds.containsAll(tags);
 
@@ -48,15 +49,15 @@ class StageFilter extends StatelessWidget {
       runSpacing: AppTheme.chipRunSpacing(context),
       children: [
         for (final (stage, label) in [
-          (null, l10n.contactsFilterEveryone),
           (Stage.prospect, l10n.contactsFilterProspects),
           (Stage.customer, l10n.contactsFilterCustomers),
           (Stage.team, l10n.contactsFilterTeam),
         ])
-          ChoiceChip(
+          FilterChip(
             label: Text(label),
-            selected: value == stage,
-            onSelected: (_) => onChanged(stage),
+            selected: value.contains(stage),
+            onSelected: (on) =>
+                onChanged(on ? {...value, stage} : value.difference({stage})),
           ),
         if (loyaltyLabel case final label?)
           FilterChip(
