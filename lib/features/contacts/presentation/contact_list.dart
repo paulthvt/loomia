@@ -94,6 +94,9 @@ class ContactList extends StatefulWidget {
 class _ContactListState extends State<ContactList> {
   String _query = '';
 
+  /// The search field's text, for its clear button.
+  final _search = TextEditingController();
+
   /// The stage chips on; none is everyone.
   Set<Stage> _stages = const {};
 
@@ -128,6 +131,7 @@ class _ContactListState extends State<ContactList> {
 
   @override
   void dispose() {
+    _search.dispose();
     // Gone while picking (a layout change, a deep link): the picking ends
     // too. After the frame: listeners may rebuild.
     final onPickingChanged = widget.onPickingChanged;
@@ -293,6 +297,7 @@ class _ContactListState extends State<ContactList> {
         if (people.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           TextField(
+            controller: _search,
             onChanged: (value) => setState(() => _query = value),
             textInputAction: TextInputAction.search,
             style: Theme.of(context).textTheme.bodyLarge
@@ -301,6 +306,18 @@ class _ContactListState extends State<ContactList> {
             decoration: AppTheme.heroSearch(context).copyWith(
               hintText: l10n.contactsSearchHint,
               prefixIcon: const Icon(Icons.search_rounded),
+              // Clears the text; the keyboard stays up for the next search.
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: MaterialLocalizations.of(context)
+                          .clearButtonTooltip,
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

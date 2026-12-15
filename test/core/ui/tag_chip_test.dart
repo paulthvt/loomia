@@ -68,6 +68,45 @@ void main() {
       tester.getSize(find.byType(InkWell)).height,
       greaterThanOrEqualTo(tagTapTarget),
     );
+    // The ripple covers the pill, no more, no less.
+    expect(
+      tester.getSize(find.byType(InkWell)),
+      tester.getSize(find.byType(AnimatedContainer)),
+    );
+  });
+
+  testWidgets('an outlined chip: a tap on its outline counts', (tester) async {
+    var taps = 0;
+    for (final chip in [
+      TagAction(empty: false, onTap: () => taps++),
+      TagChip(
+        label: 'Lyon',
+        color: TagColor.sage,
+        selected: false,
+        onHero: true,
+        onTap: () => taps++,
+      ),
+    ]) {
+      await _pump(tester, chip);
+      final ink = tester.getRect(find.byType(InkWell));
+      final pill = tester.getRect(
+        find
+            .descendant(
+              of: find.byWidget(chip),
+              matching: find.byType(
+                chip is TagAction ? Container : AnimatedContainer,
+              ),
+            )
+            .first,
+      );
+      expect(ink.height, greaterThanOrEqualTo(tagTapTarget));
+      expect(ink.width, greaterThanOrEqualTo(tagTapTarget));
+      // The ripple covers the pill, outline included.
+      expect(ink, pill);
+      // On the outline's top pixel.
+      await tester.tapAt(Offset(pill.center.dx, pill.top + 0.5));
+    }
+    expect(taps, 2);
   });
 
   testWidgets('"Add tag" fits a narrow column in French', (tester) async {

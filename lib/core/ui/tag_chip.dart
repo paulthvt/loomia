@@ -51,19 +51,11 @@ class TagChip extends StatelessWidget {
       _ => (tag.container, tag.ink),
     };
     final radius = BorderRadius.circular(onHero ? AppRadii.pill : AppRadii.sm);
-    final chip = AnimatedContainer(
-      duration: context.motion(AppMotion.quick),
-      curve: AppMotion.standard,
+    final tap = onTap;
+    final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: radius,
-        border: off && onHero
-            ? Border.all(color: colors.onHero.withValues(alpha: _heroOutline))
-            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -83,23 +75,42 @@ class TagChip extends StatelessWidget {
         ],
       ),
     );
-    final tap = onTap;
+    final chip = AnimatedContainer(
+      duration: context.motion(AppMotion.quick),
+      curve: AppMotion.standard,
+      // 32px like the LRP line under the stage chip: it keeps the tags
+      // tight under it, and 32 still clears the 24px minimum target. The
+      // pill itself is the target, so the ripple fills it exactly.
+      constraints: tap == null
+          ? null
+          : const BoxConstraints(minHeight: tagTapTarget),
+      decoration: BoxDecoration(color: background, borderRadius: radius),
+      // In front, not in the decoration: a decoration's border insets the
+      // child, and the outline would be 1px no tap reaches.
+      foregroundDecoration: off && onHero
+          ? BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: colors.onHero.withValues(alpha: _heroOutline),
+              ),
+            )
+          : null,
+      child: tap == null
+          ? content
+          // Its own Material, above the fill: an on chip's colour would
+          // hide a splash painted on the one under it.
+          : Material(
+              type: MaterialType.transparency,
+              child: InkWell(onTap: tap, borderRadius: radius, child: content),
+            ),
+    );
     if (tap == null) return chip;
     // Its own node: on the hero it shares a Material with other content.
     return Semantics(
       container: true,
       button: true,
       selected: selected,
-      child: InkWell(
-        onTap: tap,
-        borderRadius: radius,
-        // 32px like the LRP line under the stage chip: it keeps the tags
-        // tight under it, and 32 still clears the 24px minimum target.
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: tagTapTarget),
-          child: Align(widthFactor: 1, child: chip),
-        ),
-      ),
+      child: chip,
     );
   }
 }
@@ -182,11 +193,13 @@ class TagAction extends StatelessWidget {
         : Theme.of(context).colorScheme.onSurfaceVariant;
     final radius = BorderRadius.circular(onHero ? AppRadii.pill : AppRadii.sm);
     final chip = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
+      // The outlined pill is the target, so the ripple fills it exactly.
+      constraints: const BoxConstraints(
+        minHeight: tagTapTarget,
+        minWidth: tagTapTarget,
       ),
-      decoration: BoxDecoration(
+      // In front, like TagChip's: the outline is part of the target.
+      foregroundDecoration: BoxDecoration(
         border: Border.all(
           color: onHero
               ? colors.onHero.withValues(alpha: TagChip._heroOutline)
@@ -194,44 +207,48 @@ class TagAction extends StatelessWidget {
         ),
         borderRadius: radius,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.xs,
-        children: [
-          Icon(
-            empty ? Icons.add_rounded : Icons.edit_outlined,
-            size: 14,
-            color: ink,
-          ),
-          if (empty)
-            // Like TagChip's label: a narrow column (French, 10" tablet)
-            // shortens it rather than overflowing.
-            Flexible(
-              child: Text(
-                l10n.tagsAdd,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption.copyWith(color: ink),
-              ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
             ),
-        ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.xs,
+              children: [
+                Icon(
+                  empty ? Icons.add_rounded : Icons.edit_outlined,
+                  size: 14,
+                  color: ink,
+                ),
+                if (empty)
+                  // Like TagChip's label: a narrow column (French, 10" tablet)
+                  // shortens it rather than overflowing.
+                  Flexible(
+                    child: Text(
+                      l10n.tagsAdd,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(color: ink),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
     final button = Semantics(
       container: true,
       button: true,
       label: empty ? null : l10n.tagsEdit,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: tagTapTarget,
-            minWidth: tagTapTarget,
-          ),
-          child: Align(widthFactor: 1, child: chip),
-        ),
-      ),
+      child: chip,
     );
     return empty ? button : Tooltip(message: l10n.tagsEdit, child: button);
   }
