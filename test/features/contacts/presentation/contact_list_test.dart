@@ -203,6 +203,24 @@ void main() {
     expect(find.text('Hélène Petit'), findsOneWidget);
   });
 
+  testWidgets('the clear button shows once typing, and empties the search', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final clear = find.byTooltip('Clear text');
+    expect(clear, findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'HELENE');
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactRow), findsOneWidget);
+
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(clear, findsNothing);
+    expect(find.text('HELENE'), findsNothing);
+    expect(find.byType(ContactRow), findsNWidgets(3));
+  });
+
   testWidgets('nothing matching says so in one line', (tester) async {
     await _pump(tester);
 

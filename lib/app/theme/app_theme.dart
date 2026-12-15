@@ -261,6 +261,7 @@ abstract final class AppTheme {
       fillColor: colors.heroFillSubtle,
       hintStyle: AppTypography.bodyLarge.copyWith(color: colors.onHeroQuiet),
       prefixIconColor: colors.onHeroQuiet,
+      suffixIconColor: colors.onHeroQuiet,
       enabledBorder: OutlineInputBorder(
         borderRadius: pill,
         borderSide: BorderSide.none,

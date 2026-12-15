@@ -68,6 +68,28 @@ void main() {
       tester.getSize(find.byType(InkWell)).height,
       greaterThanOrEqualTo(tagTapTarget),
     );
+    // The ripple covers the pill, no more, no less.
+    expect(
+      tester.getSize(find.byType(InkWell)),
+      tester.getSize(find.byType(AnimatedContainer)),
+    );
+  });
+
+  testWidgets('the edit chip\'s ripple covers its outline', (tester) async {
+    await _pump(tester, TagAction(empty: false, onTap: () {}));
+    final pill = find.descendant(
+      of: find.byType(TagAction),
+      matching: find.byType(Container),
+    );
+    // Within the 1px outline, all of it.
+    expect(
+      tester.getSize(find.byType(InkWell)),
+      tester.getSize(pill.first) - const Offset(2, 2),
+    );
+    expect(
+      tester.getSize(pill.first).width,
+      greaterThanOrEqualTo(tagTapTarget),
+    );
   });
 
   testWidgets('"Add tag" fits a narrow column in French', (tester) async {
