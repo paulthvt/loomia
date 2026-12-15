@@ -84,13 +84,17 @@ class TagChip extends StatelessWidget {
       constraints: tap == null
           ? null
           : const BoxConstraints(minHeight: tagTapTarget),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: radius,
-        border: off && onHero
-            ? Border.all(color: colors.onHero.withValues(alpha: _heroOutline))
-            : null,
-      ),
+      decoration: BoxDecoration(color: background, borderRadius: radius),
+      // In front, not in the decoration: a decoration's border insets the
+      // child, and the outline would be 1px no tap reaches.
+      foregroundDecoration: off && onHero
+          ? BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: colors.onHero.withValues(alpha: _heroOutline),
+              ),
+            )
+          : null,
       child: tap == null
           ? content
           // Its own Material, above the fill: an on chip's colour would
@@ -194,7 +198,8 @@ class TagAction extends StatelessWidget {
         minHeight: tagTapTarget,
         minWidth: tagTapTarget,
       ),
-      decoration: BoxDecoration(
+      // In front, like TagChip's: the outline is part of the target.
+      foregroundDecoration: BoxDecoration(
         border: Border.all(
           color: onHero
               ? colors.onHero.withValues(alpha: TagChip._heroOutline)
