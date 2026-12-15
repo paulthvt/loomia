@@ -94,8 +94,8 @@ class ContactList extends StatefulWidget {
 class _ContactListState extends State<ContactList> {
   String _query = '';
 
-  /// Null is everyone.
-  Stage? _stage;
+  /// The stage chips on; none is everyone.
+  Set<Stage> _stages = const {};
 
   /// Only people with an LRP; applies while the chip shows.
   bool _loyalty = false;
@@ -215,7 +215,7 @@ class _ContactListState extends State<ContactList> {
     final shown = [
       for (final person in people)
         if (StageFilter.shows(
-              _stage,
+              _stages,
               person,
               loyalty: _loyalty && anyLoyalty,
               tags: tagFilter,
@@ -307,8 +307,8 @@ class _ContactListState extends State<ContactList> {
           Theme(
             data: AppTheme.heroChips(context),
             child: StageFilter(
-              value: _stage,
-              onChanged: (stage) => setState(() => _stage = stage),
+              value: _stages,
+              onChanged: (stages) => setState(() => _stages = stages),
               loyaltyLabel: anyLoyalty
                   ? l10n.loyaltyLabel(widget.model.name)
                   : null,
@@ -379,7 +379,8 @@ class _ContactListState extends State<ContactList> {
           child: KeyedSubtree(
             key: ValueKey((
               'filter',
-              _stage,
+              // In the chips' order, whichever was tapped first.
+              Stage.values.where(_stages.contains).join(','),
               _loyalty,
               (tagFilter.toList()..sort()).join(','),
             )),

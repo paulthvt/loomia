@@ -683,10 +683,6 @@
   "@contactsSearchHint": {
     "description": "Placeholder of the search field above the Contacts list."
   },
-  "contactsFilterEveryone": "Everyone",
-  "@contactsFilterEveryone": {
-    "description": "Filter chip on the Contacts list that shows every person, whatever their stage."
-  },
   "contactsFilterProspects": "Prospects",
   "@contactsFilterProspects": {
     "description": "Filter chip on the Contacts list that shows only prospects: people who have not bought yet."

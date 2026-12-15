@@ -92,7 +92,7 @@ void main() {
 
     test('every tag picked must be there', () {
       bool shows(Person p) =>
-          StageFilter.shows(Stage.customer, p, tags: {'lyon', 'sleep'});
+          StageFilter.shows({Stage.customer}, p, tags: {'lyon', 'sleep'});
       expect(shows(both), isTrue);
       expect(shows(one), isFalse);
       expect(shows(prospect), isFalse);
@@ -106,17 +106,27 @@ void main() {
         lrp: DateTime(2026, 9),
       );
       expect(
-        StageFilter.shows(null, withLrp, loyalty: true, tags: {'lyon'}),
+        StageFilter.shows({}, withLrp, loyalty: true, tags: {'lyon'}),
         isTrue,
       );
       expect(
-        StageFilter.shows(null, one, loyalty: true, tags: {'lyon'}),
+        StageFilter.shows({}, one, loyalty: true, tags: {'lyon'}),
         isFalse,
       );
     });
 
     test('no tag picked shows everyone', () {
-      expect(StageFilter.shows(null, _person('x')), isTrue);
+      expect(StageFilter.shows({}, _person('x')), isTrue);
+    });
+
+    test('several stages: people in any of them', () {
+      final stages = {Stage.prospect, Stage.customer};
+      expect(StageFilter.shows(stages, prospect), isTrue);
+      expect(StageFilter.shows(stages, one), isTrue);
+      expect(
+        StageFilter.shows(stages, _person('t', stage: Stage.team)),
+        isFalse,
+      );
     });
   });
 }

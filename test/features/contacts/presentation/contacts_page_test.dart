@@ -832,7 +832,7 @@ void main() {
     await openContacts(tester, size: _desktop);
 
     expect(find.text('Pick someone'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Customers'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Customers'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lucas Martin'));
     await tester.pumpAndSettle();
@@ -840,8 +840,8 @@ void main() {
     expect(find.byType(ContactDetails), findsOneWidget);
     expect(find.byType(ContactPage), findsNothing);
     expect(find.byType(BackButton), findsNothing);
-    final filter = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, 'Customers'),
+    final filter = tester.widget<FilterChip>(
+      find.widgetWithText(FilterChip, 'Customers'),
     );
     expect(filter.selected, isTrue);
     expect(find.text('Marie Dupont'), findsNothing);
