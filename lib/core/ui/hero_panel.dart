@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
@@ -25,8 +27,13 @@ class HeroPanel extends StatelessWidget {
     this.shape = HeroShape.screenTop,
     this.gap = AppSpacing.lg,
     this.padding = defaultPadding,
+    this.frost = 0,
     super.key,
   });
+
+  /// From 0, opaque, to 1: the gradient turns translucent over a blur of
+  /// what is under it (a collapsed hero over its list, #657).
+  final double frost;
 
   /// Around the children; a screen-top panel adds the status bar's height.
   static const EdgeInsets defaultPadding = EdgeInsets.fromLTRB(
@@ -54,9 +61,13 @@ class HeroPanel extends StatelessWidget {
         ? padding.add(EdgeInsets.only(top: statusBarPadding))
         : padding;
 
-    return DecoratedBox(
+    final panel = DecoratedBox(
       decoration: BoxDecoration(
-        gradient: colors.heroGradient,
+        gradient: frost == 0
+            ? colors.heroGradient
+            : colors.heroGradient.withOpacity(
+                1 - (1 - AppElevation.heroFrostOpacity) * frost,
+              ),
         borderRadius: borderRadius,
       ),
       child: DefaultTextStyle.merge(
@@ -82,6 +93,17 @@ class HeroPanel extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+    if (frost == 0) return panel;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: AppElevation.frostBlur * frost,
+          sigmaY: AppElevation.frostBlur * frost,
+        ),
+        child: panel,
       ),
     );
   }

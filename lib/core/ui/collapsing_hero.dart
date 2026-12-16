@@ -25,8 +25,13 @@ class CollapsingHero extends StatefulWidget {
     this.below,
     this.gap = AppSpacing.md,
     this.belowGap = AppSpacing.sm,
+    this.frosted = false,
     super.key,
   });
+
+  /// Collapsed, the gradient turns translucent over a blur of the list
+  /// scrolling under it (#657, a prototype on Contacts).
+  final bool frosted;
 
   /// The top of the hero at rest: the full title and its actions.
   final Widget expanded;
@@ -110,6 +115,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
             height: height,
             child: HeroPanel(
               gap: 0,
+              frost: widget.frosted ? t : 0,
               children: [
                 SizedBox(
                   height: math.max(0, height - padding),

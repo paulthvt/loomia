@@ -523,6 +523,7 @@ class _ContactListState extends State<ContactList> {
                   SliverToBoxAdapter(child: hero)
                 else
                   CollapsingHero(
+                    frosted: true,
                     expanded: topBar,
                     collapsed:
                         pickingHeader ??
