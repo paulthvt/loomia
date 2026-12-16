@@ -221,6 +221,54 @@ void main() {
     expect(find.byType(ContactRow), findsNWidgets(3));
   });
 
+  testWidgets('phone: scrolled, the title and the search stay; the filters '
+      'button brings the chips back', (tester) async {
+    await _pump(
+      tester,
+      size: _phone,
+      people: [
+        for (var i = 0; i < 30; i++)
+          _person(
+            '$i',
+            'Person ${i.toString().padLeft(2, '0')}',
+            i.isEven ? Stage.prospect : Stage.customer,
+          ),
+      ],
+    );
+    await tester.tap(find.widgetWithText(FilterChip, 'Prospects'));
+    await tester.pumpAndSettle();
+    // At rest the chips say it; the count stays the book's.
+    expect(find.text('30 people'), findsOneWidget);
+    expect(find.text('15 of 30'), findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+
+    final search = tester.getRect(find.byType(TextField));
+    expect(search.top, greaterThan(0));
+    expect(search.bottom, lessThan(200));
+    expect(find.byType(StageFilter), findsNothing);
+    expect(find.text('15 of 30'), findsOneWidget);
+    expect(find.text('30 people'), findsNothing);
+    final filters = find.byTooltip('Show filters, 1 on');
+    expect(filters, findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(filters);
+    await tester.pumpAndSettle();
+    expect(find.byType(StageFilter), findsOneWidget);
+    expect(find.text('Contacts'), findsOneWidget);
+
+    // Collapsed again, the pinned search still searches: one row is too
+    // short to scroll, so the hero opens back up.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Person 28');
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactRow), findsOneWidget);
+    expect(find.byType(StageFilter), findsOneWidget);
+  });
+
   testWidgets('nothing matching says so in one line', (tester) async {
     await _pump(tester);
 
