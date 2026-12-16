@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/app/shell/app_shell.dart';
+import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
@@ -12,11 +13,13 @@ import 'package:loomia/core/layout/content_columns.dart';
 import 'package:loomia/core/repeat/repeat_fields.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/animated_rows.dart';
+import 'package:loomia/core/ui/collapsing_hero.dart';
 import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/fade_swap.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
+import 'package:loomia/core/ui/loomia_progress_bar.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -1051,53 +1054,100 @@ class _TodayViewState extends State<TodayView> {
         ],
       );
     } else {
-      list = ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        // The list runs under the floating bar, padded by its room.
-        padding: EdgeInsets.only(bottom: AppSpacing.md + bottom),
-        children: [
-          // From the screen's top edge, under the status bar.
-          HeroPanel(
-            gap: 0,
-            children: [
-              topBar,
-              if (goalLine != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                goalLine,
-              ],
-              if (heroCard != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                heroCard,
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          // One list child each, so each is heard on its own.
-          for (final piece in [
-            ...content,
-            // Desktop has them in the side column.
-            if (widget.checkIns.isNotEmpty) ...[
-              // Once all is done, what is above (the hero, the ritual, the
-              // events) already ends with this gap; a nudge doesn't.
-              if (!allDone || nudge != null)
-                const SizedBox(height: AppSpacing.lg),
-              ...checkInItems(
-                l10n,
-                widget.checkIns,
-                onOpen: widget.onOpen,
-                onCheckIn: widget.onCheckIn ?? (_) {},
-                onNotNow: widget.onNotNow ?? (_) async => false,
-                collapsed: !_catchUpShown,
-                onToggle: () => setState(() => _catchUpOpen = !_catchUpShown),
-              ),
-            ],
-          ])
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: piece,
+      // From the screen's top edge, under the status bar.
+      final belowTop = [
+        ?goalLine,
+        if (goalLine != null && heroCard != null)
+          const SizedBox(height: AppSpacing.md),
+        ?heroCard,
+      ];
+      // One list child each, so each is heard on its own.
+      final pieces = [
+        for (final piece in [
+          ...content,
+          // Desktop has them in the side column.
+          if (widget.checkIns.isNotEmpty) ...[
+            // Once all is done, what is above (the hero, the ritual, the
+            // events) already ends with this gap; a nudge doesn't.
+            if (!allDone || nudge != null)
+              const SizedBox(height: AppSpacing.lg),
+            ...checkInItems(
+              l10n,
+              widget.checkIns,
+              onOpen: widget.onOpen,
+              onCheckIn: widget.onCheckIn ?? (_) {},
+              onNotNow: widget.onNotNow ?? (_) async => false,
+              collapsed: !_catchUpShown,
+              onToggle: () => setState(() => _catchUpOpen = !_catchUpShown),
             ),
-        ],
-      );
+          ],
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: piece,
+          ),
+      ];
+      // The list runs under the floating bar, padded by its room.
+      final padding = EdgeInsets.only(bottom: AppSpacing.md + bottom);
+      // All done keeps its full bar too: what is left is empty.
+      final progress = switch ((branch, widget.due)) {
+        ('due' || 'done', AsyncData(:final value)) => _progress(value, tasks),
+        _ => null,
+      };
+      list = context.screenSize.isMobile
+          // The greeting, the goal and the card shrink to a compact bar that
+          // keeps today's progress on screen (#649).
+          ? CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                CollapsingHero(
+                  expanded: topBar,
+                  collapsed: _CollapsedToday(
+                    title: l10n.todayTitle,
+                    date: l10n.todayDate(widget.now),
+                    progress: progress,
+                    account: widget.accountAction,
+                  ),
+                  below: belowTop.isEmpty
+                      ? null
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: belowTop,
+                        ),
+                  belowGap: goalLine != null ? AppSpacing.xs : AppSpacing.md,
+                ),
+                SliverPadding(
+                  padding: padding.add(
+                    const EdgeInsets.only(top: AppSpacing.lg),
+                  ),
+                  sliver: SliverList.list(children: pieces),
+                ),
+              ],
+            )
+          : StatusBarScrim(
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: padding,
+                children: [
+                  HeroPanel(
+                    gap: 0,
+                    children: [
+                      topBar,
+                      if (goalLine != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        goalLine,
+                      ],
+                      if (heroCard != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        heroCard,
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  ...pieces,
+                ],
+              ),
+            );
     }
 
     return Scaffold(
@@ -1112,12 +1162,10 @@ class _TodayViewState extends State<TodayView> {
             constraints: BoxConstraints(
               maxWidth: desktop ? double.infinity : _column,
             ),
-            child: StatusBarScrim(
-              child: RefreshIndicator(
-                onRefresh: widget.onRefresh,
-                edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-                child: list,
-              ),
+            child: RefreshIndicator(
+              onRefresh: widget.onRefresh,
+              edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
+              child: list,
             ),
           ),
         ),
@@ -1175,8 +1223,20 @@ class _TodayViewState extends State<TodayView> {
       };
 
   /// What is left today, on the hero card.
-  Widget _hero(AppLocalizations l10n, List<Due> due, List<Task> tasks) {
+  /// Rows ticked today out of today's list; null while unknown. Rows, not
+  /// people: each tick moves the bar.
+  ({int done, int total})? _progress(List<Due> due, List<Task> tasks) {
     final done = widget.done;
+    return done == null
+        ? null
+        : (
+            done: done,
+            total:
+                done + widget.events.steps.length + due.length + tasks.length,
+          );
+  }
+
+  Widget _hero(AppLocalizations l10n, List<Due> due, List<Task> tasks) {
     // People, not rows: a step and a reminder are one person to message.
     final people = {for (final row in due) row.person.id}.length;
     // The event checklist steps due: in the sentence and the bar (#572).
@@ -1195,10 +1255,7 @@ class _TodayViewState extends State<TodayView> {
         ),
         (_, _, final count) => l10n.todayHeadlineAll(reminders, people, count),
       },
-      // Rows, not people: each tick moves the bar.
-      progress: done == null
-          ? null
-          : (done: done, total: done + reminders + due.length + tasks.length),
+      progress: _progress(due, tasks),
     );
   }
 
@@ -1498,3 +1555,75 @@ String loyaltyRenewsText(
   l10n.loyaltyLabel(model.name),
   renewal,
 );
+
+/// Today's hero once its list has scrolled, on a phone (#649): "Today", the
+/// date under it, the account; then today's progress, the one thing kept on
+/// screen from the card.
+class _CollapsedToday extends StatelessWidget {
+  const _CollapsedToday({
+    required this.title,
+    required this.date,
+    required this.progress,
+    required this.account,
+  });
+
+  final String title;
+  final String date;
+  final ({int done, int total})? progress;
+  final Widget? account;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = LoomiaColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final account = this.account;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: colors.onHero,
+                      ),
+                    ),
+                    Text(
+                      date,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onHeroQuiet,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ?account,
+          ],
+        ),
+        if (progress case (:final done, :final total)) ...[
+          const SizedBox(height: AppSpacing.md),
+          LoomiaProgressBar(
+            tone: ProgressTone.onHero,
+            value: total == 0 ? 0 : done / total,
+            leadingLabel: l10n.todayDone(done, total),
+          ),
+        ],
+      ],
+    );
+  }
+}
