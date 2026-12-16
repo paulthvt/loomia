@@ -346,7 +346,11 @@ void main() {
     await tester.tap(_tab('Contacts'));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -5000));
+    // A phone's Contacts list: under its collapsing hero (#648).
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -5000),
+    );
     await tester.pumpAndSettle();
 
     final last = find.widgetWithText(ContactRow, 'Person 29');

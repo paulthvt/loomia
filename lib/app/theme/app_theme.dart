@@ -480,6 +480,12 @@ abstract final class AppTheme {
         ),
       ),
       iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 24),
+      // A count on a button (the collapsed Contacts hero's filters): not
+      // the error red Material gives it, which reads as a problem.
+      badgeTheme: BadgeThemeData(
+        backgroundColor: scheme.primary,
+        textColor: scheme.onPrimary,
+      ),
 
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,

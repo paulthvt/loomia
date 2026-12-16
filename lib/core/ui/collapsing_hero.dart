@@ -1,0 +1,211 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/rendering.dart';
+import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/core/ui/hero_panel.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A phone's screen-top hero that shrinks as the list under it scrolls
+/// (#648), as the first sliver of a [CustomScrollView].
+///
+/// At the top: [expanded], then [pinned], then [below]. Scrolled: [expanded]
+/// gives way to [collapsed], [below] slides away under [pinned], and the
+/// collapsed hero stays on screen with [pinned] in it. Every step follows
+/// the scroll position.
+///
+/// Heights come from the widgets themselves, measured each layout, so a
+/// French label or a large text size changes nothing.
+class CollapsingHero extends StatefulWidget {
+  const CollapsingHero({
+    required this.expanded,
+    required this.collapsed,
+    required this.pinned,
+    this.below,
+    super.key,
+  });
+
+  /// The top of the hero at rest: the full title and its actions.
+  final Widget expanded;
+
+  /// Its place once scrolled: a compact title bar.
+  final Widget collapsed;
+
+  /// Under either, never scrolled away: the search.
+  final Widget pinned;
+
+  /// Under [pinned], at rest only: the filters.
+  final Widget? below;
+
+  @override
+  State<CollapsingHero> createState() => _CollapsingHeroState();
+}
+
+class _CollapsingHeroState extends State<CollapsingHero> {
+  static const double _gap = AppSpacing.md;
+  static const double _belowGap = AppSpacing.sm;
+
+  // Written while the prototypes lay out, read by the hero's own layout
+  // right after, in the same pass (SliverResizingHeader lays them out first).
+  double _expandedHeight = 0;
+  double _collapsedHeight = 0;
+  double _maxExtent = 0;
+  double _minExtent = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final below = widget.below;
+    final padding =
+        HeroPanel.defaultPadding.vertical + MediaQuery.paddingOf(context).top;
+    return SliverResizingHeader(
+      maxExtentPrototype: _Prototype(
+        onHeight: (height) => _maxExtent = height,
+        child: HeroPanel(
+          gap: 0,
+          children: [
+            _Prototype(
+              onHeight: (height) => _expandedHeight = height,
+              child: widget.expanded,
+            ),
+            const SizedBox(height: _gap),
+            widget.pinned,
+            if (below != null) ...[const SizedBox(height: _belowGap), below],
+          ],
+        ),
+      ),
+      minExtentPrototype: _Prototype(
+        onHeight: (height) => _minExtent = height,
+        child: HeroPanel(
+          gap: 0,
+          children: [
+            _Prototype(
+              onHeight: (height) => _collapsedHeight = height,
+              child: widget.collapsed,
+            ),
+            const SizedBox(height: _gap),
+            widget.pinned,
+          ],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          final range = _maxExtent - _minExtent;
+          // 0 at rest, 1 fully collapsed.
+          final t = range <= 0
+              ? 0.0
+              : ((_maxExtent - height) / range).clamp(0.0, 1.0);
+          final top = lerpDouble(_expandedHeight, _collapsedHeight, t)!;
+          return SizedBox(
+            height: height,
+            child: HeroPanel(
+              gap: 0,
+              children: [
+                SizedBox(
+                  height: math.max(0, height - padding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // One of the two at a time, each faded out by the
+                      // middle: the swap there is invisible.
+                      SizedBox(
+                        height: top,
+                        child: Stack(
+                          clipBehavior: Clip.hardEdge,
+                          children: [
+                            if (t < .5)
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: Opacity(
+                                  opacity: 1 - t * 2,
+                                  child: widget.expanded,
+                                ),
+                              )
+                            else
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                child: Opacity(
+                                  opacity: t * 2 - 1,
+                                  child: widget.collapsed,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: _gap),
+                      widget.pinned,
+                      if (below != null)
+                        // What is left of the hero's height: [below] slides
+                        // under the pinned part, cut at the hero's edge.
+                        Expanded(
+                          child: ClipRect(
+                            child: OverflowBox(
+                              alignment: Alignment.topCenter,
+                              minHeight: 0,
+                              maxHeight: double.infinity,
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: _belowGap),
+                                child: t == 1
+                                    ? const SizedBox.shrink()
+                                    : Opacity(opacity: 1 - t, child: below),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A copy laid out for its height only: never painted, tapped or read out,
+/// and skipped by test finders, which see the hero itself once.
+class _Prototype extends SingleChildRenderObjectWidget {
+  const _Prototype({required this.onHeight, required super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  SingleChildRenderObjectElement createElement() => _PrototypeElement(this);
+
+  @override
+  _RenderPrototype createRenderObject(BuildContext context) =>
+      _RenderPrototype(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPrototype renderObject) {
+    renderObject.onHeight = onHeight;
+  }
+}
+
+class _PrototypeElement extends SingleChildRenderObjectElement {
+  _PrototypeElement(_Prototype super.widget);
+
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}
+
+class _RenderPrototype extends RenderProxyBox {
+  _RenderPrototype(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
+}

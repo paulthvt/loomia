@@ -683,6 +683,27 @@
   "@contactsSearchHint": {
     "description": "Placeholder of the search field above the Contacts list."
   },
+  "contactsShownOf": "{shown} of {total}",
+  "@contactsShownOf": {
+    "description": "Above the Contacts title, and under it once collapsed, while a filter or a search hides some people: how many show out of the whole book.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contactsShowFilters": "{count, plural, =0{Show filters} =1{Show filters, 1 on} other{Show filters, {count} on}}",
+  "@contactsShowFilters": {
+    "description": "Tooltip and screen reader label of the filters button in the collapsed Contacts header; it scrolls back to the filters. count: how many filters are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "contactsFilterProspects": "Prospects",
   "@contactsFilterProspects": {
     "description": "Filter chip on the Contacts list that shows only prospects: people who have not bought yet."

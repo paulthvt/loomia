@@ -23,14 +23,17 @@ class HeroPanel extends StatelessWidget {
     required this.children,
     this.shape = HeroShape.screenTop,
     this.gap = AppSpacing.lg,
-    this.padding = const EdgeInsets.fromLTRB(
-      AppSpacing.lg,
-      AppSpacing.md,
-      AppSpacing.lg,
-      AppSpacing.lg,
-    ),
+    this.padding = defaultPadding,
     super.key,
   });
+
+  /// Around the children; a screen-top panel adds the status bar's height.
+  static const EdgeInsets defaultPadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.md,
+    AppSpacing.lg,
+    AppSpacing.lg,
+  );
 
   final List<Widget> children;
   final HeroShape shape;
