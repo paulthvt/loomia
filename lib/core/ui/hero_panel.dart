@@ -32,7 +32,8 @@ class HeroPanel extends StatelessWidget {
   });
 
   /// From 0, opaque, to 1: the gradient turns translucent over a blur of
-  /// what is under it (a collapsed hero over its list, #657).
+  /// what is under it (a collapsed hero over its list, #657). The blur is
+  /// the same strength whenever [frost] is above 0: only the gradient fades.
   final double frost;
 
   /// Around the children; a screen-top panel adds the status bar's height.
@@ -100,8 +101,8 @@ class HeroPanel extends StatelessWidget {
       borderRadius: borderRadius,
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: AppElevation.frostBlur * frost,
-          sigmaY: AppElevation.frostBlur * frost,
+          sigmaX: AppElevation.frostBlur,
+          sigmaY: AppElevation.frostBlur,
         ),
         child: panel,
       ),

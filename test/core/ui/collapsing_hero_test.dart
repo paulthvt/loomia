@@ -89,6 +89,11 @@ void main() {
     await _pump(tester, frosted: true);
     expect(find.byType(BackdropFilter), findsNothing);
 
+    // Still resizing: no blur yet.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
     await tester.pumpAndSettle();
     expect(find.byType(BackdropFilter), findsOneWidget);
