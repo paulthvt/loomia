@@ -1,0 +1,52 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loomia/app/theme/app_theme.dart';
+import 'package:loomia/core/ui/hero_panel.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _footer = Key('footer');
+
+Future<void> _pump(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = const FakeViewPadding(top: 47);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: StatusBarScrim(
+          child: HeroFormList(
+            title: 'Settings',
+            onBack: () {},
+            footer: const SizedBox(key: _footer, height: 80),
+            children: [
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 60, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('phone, scrolled: back and the title stay, the footer goes', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.byKey(_footer), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(_footer), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
+    final back = tester.getRect(find.byType(BackButton));
+    expect(back.top, greaterThanOrEqualTo(47));
+    expect(back.bottom, lessThan(150));
+    // The collapsed hero covers the status bar: no frost over its gradient.
+    expect(find.byType(BackdropFilter), findsNothing);
+  });
+}

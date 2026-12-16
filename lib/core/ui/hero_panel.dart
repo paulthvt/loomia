@@ -3,6 +3,7 @@ import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/app/theme/app_typography.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
+import 'package:loomia/core/ui/collapsing_hero.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -401,6 +402,100 @@ class HeroFormList extends StatelessWidget {
     final back = onBack;
     final below = subtitle;
     final footer = this.footer;
+    final leading = [
+      if (close != null)
+        HeroIconButton(
+          icon: Icons.close_rounded,
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: close,
+        ),
+      if (back != null)
+        BackButton(onPressed: back, style: HeroIconButton.styleOf(context)),
+    ];
+    final topBar = Semantics(
+      container: true,
+      child: LoomiaTopBar(eyebrow: eyebrow, title: title, gap: 0, onHero: true),
+    );
+    final rest = [
+      if (below != null)
+        Text(
+          below,
+          style: AppTypography.bodyLarge.copyWith(color: colors.onHeroQuiet),
+        ),
+      ?footer,
+    ];
+    final items = [
+      for (final child in children)
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: desktop ? 0 : AppSpacing.md,
+          ),
+          child: child,
+        ),
+    ];
+    if (context.screenSize.isMobile) {
+      // Scrolled, the hero keeps back or close and the title, in a compact
+      // bar; the subtitle and the footer slide away (#656).
+      return NotificationListener<Notification>(
+        // The bar covers the status bar itself: a StatusBarScrim around
+        // the screen would frost the gradient, so it never hears a scroll.
+        onNotification: (notification) =>
+            notification is ScrollNotification ||
+            notification is ScrollMetricsNotification,
+        child: CustomScrollView(
+          slivers: [
+            CollapsingHero(
+              expanded: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.md,
+                children: [
+                  for (final button in leading)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: button,
+                    ),
+                  topBar,
+                ],
+              ),
+              collapsed: Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  ...leading,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.onHero,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              below: rest.isEmpty
+                  ? null
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
+                      children: rest,
+                    ),
+              belowGap: AppSpacing.md,
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.only(
+                top: AppSpacing.lg,
+                bottom: AppSpacing.md,
+              ),
+              sliver: SliverList.list(children: items),
+            ),
+          ],
+        ),
+      );
+    }
     return ListView(
       padding: desktop
           ? const EdgeInsets.all(AppSpacing.md)
@@ -410,50 +505,14 @@ class HeroFormList extends StatelessWidget {
           shape: desktop ? HeroShape.band : HeroShape.screenTop,
           gap: AppSpacing.md,
           children: [
-            if (close != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: HeroIconButton(
-                  icon: Icons.close_rounded,
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  onPressed: close,
-                ),
-              ),
-            if (back != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: BackButton(
-                  onPressed: back,
-                  style: HeroIconButton.styleOf(context),
-                ),
-              ),
-            Semantics(
-              container: true,
-              child: LoomiaTopBar(
-                eyebrow: eyebrow,
-                title: title,
-                gap: 0,
-                onHero: true,
-              ),
-            ),
-            if (below != null)
-              Text(
-                below,
-                style: AppTypography.bodyLarge.copyWith(
-                  color: colors.onHeroQuiet,
-                ),
-              ),
-            ?footer,
+            for (final button in leading)
+              Align(alignment: AlignmentDirectional.centerStart, child: button),
+            topBar,
+            ...rest,
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        for (final child in children)
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: desktop ? 0 : AppSpacing.md,
-            ),
-            child: child,
-          ),
+        ...items,
       ],
     );
   }
