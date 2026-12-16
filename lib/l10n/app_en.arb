@@ -685,7 +685,7 @@
   },
   "contactsShownOf": "{shown} of {total}",
   "@contactsShownOf": {
-    "description": "Above the Contacts title, and under it once collapsed, while a filter or a search hides some people: how many show out of the whole book.",
+    "description": "Under the Contacts title once the header has collapsed on scroll, while a filter or a search hides some people: how many show out of the whole book.",
     "placeholders": {
       "shown": {
         "type": "int"

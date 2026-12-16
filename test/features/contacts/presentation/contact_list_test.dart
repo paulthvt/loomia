@@ -237,7 +237,9 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilterChip, 'Prospects'));
     await tester.pumpAndSettle();
-    expect(find.text('15 of 30'), findsOneWidget);
+    // At rest the chips say it; the count stays the book's.
+    expect(find.text('30 people'), findsOneWidget);
+    expect(find.text('15 of 30'), findsNothing);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
     await tester.pumpAndSettle();
@@ -247,6 +249,7 @@ void main() {
     expect(search.bottom, lessThan(200));
     expect(find.byType(StageFilter), findsNothing);
     expect(find.text('15 of 30'), findsOneWidget);
+    expect(find.text('30 people'), findsNothing);
     final filters = find.byTooltip('Show filters, 1 on');
     expect(filters, findsOneWidget);
     expect(find.text('1'), findsOneWidget);

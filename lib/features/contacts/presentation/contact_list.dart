@@ -264,10 +264,6 @@ class _ContactListState extends State<ContactList> {
     final activeFilters =
         _stages.length + (_loyalty && anyLoyalty ? 1 : 0) + tagFilter.length;
     final filtered = activeFilters > 0 || query.isNotEmpty;
-    // "2 of 14" once a filter or a search hides anyone.
-    final count = filtered
-        ? l10n.contactsShownOf(shown.length, people.length)
-        : l10n.contactsCount(people.length);
     final pickingHeader = picked == null
         ? null
         : _PickingHeader(
@@ -281,7 +277,7 @@ class _ContactListState extends State<ContactList> {
     final topBar =
         pickingHeader ??
         LoomiaTopBar(
-          eyebrow: people.isEmpty ? null : count,
+          eyebrow: people.isEmpty ? null : l10n.contactsCount(people.length),
           title: l10n.contactsTitle,
           onHero: true,
           gap: 0,
@@ -532,7 +528,14 @@ class _ContactListState extends State<ContactList> {
                         pickingHeader ??
                         _CollapsedBar(
                           title: l10n.contactsTitle,
-                          count: filtered ? count : null,
+                          // "2 of 14" once a filter or a search hides
+                          // anyone: the chips saying so are scrolled away.
+                          count: filtered
+                              ? l10n.contactsShownOf(
+                                  shown.length,
+                                  people.length,
+                                )
+                              : null,
                           activeFilters: activeFilters,
                           onFilters: _toTop,
                           account: account,
