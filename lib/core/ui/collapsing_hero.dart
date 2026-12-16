@@ -12,7 +12,8 @@ import 'package:material_ui/material_ui.dart';
 /// At the top: [expanded], then [pinned], then [below]. Scrolled: [expanded]
 /// gives way to [collapsed], [below] slides away under [pinned], and the
 /// collapsed hero stays on screen with [pinned] in it. Every step follows
-/// the scroll position.
+/// the scroll position. Without [pinned] (Today), [collapsed] is all that
+/// stays.
 ///
 /// Heights come from the widgets themselves, measured each layout, so a
 /// French label or a large text size changes nothing.
@@ -20,8 +21,10 @@ class CollapsingHero extends StatefulWidget {
   const CollapsingHero({
     required this.expanded,
     required this.collapsed,
-    required this.pinned,
+    this.pinned,
     this.below,
+    this.gap = AppSpacing.md,
+    this.belowGap = AppSpacing.sm,
     super.key,
   });
 
@@ -32,19 +35,22 @@ class CollapsingHero extends StatefulWidget {
   final Widget collapsed;
 
   /// Under either, never scrolled away: the search.
-  final Widget pinned;
+  final Widget? pinned;
 
   /// Under [pinned], at rest only: the filters.
   final Widget? below;
+
+  /// Above [pinned].
+  final double gap;
+
+  /// Above [below].
+  final double belowGap;
 
   @override
   State<CollapsingHero> createState() => _CollapsingHeroState();
 }
 
 class _CollapsingHeroState extends State<CollapsingHero> {
-  static const double _gap = AppSpacing.md;
-  static const double _belowGap = AppSpacing.sm;
-
   // Written while the prototypes lay out, read by the hero's own layout
   // right after, in the same pass (SliverResizingHeader lays them out first).
   double _expandedHeight = 0;
@@ -55,6 +61,12 @@ class _CollapsingHeroState extends State<CollapsingHero> {
   @override
   Widget build(BuildContext context) {
     final below = widget.below;
+    final pinned = [
+      if (widget.pinned case final pinned?) ...[
+        SizedBox(height: widget.gap),
+        pinned,
+      ],
+    ];
     final padding =
         HeroPanel.defaultPadding.vertical + MediaQuery.paddingOf(context).top;
     return SliverResizingHeader(
@@ -67,9 +79,8 @@ class _CollapsingHeroState extends State<CollapsingHero> {
               onHeight: (height) => _expandedHeight = height,
               child: widget.expanded,
             ),
-            const SizedBox(height: _gap),
-            widget.pinned,
-            if (below != null) ...[const SizedBox(height: _belowGap), below],
+            ...pinned,
+            if (below != null) ...[SizedBox(height: widget.belowGap), below],
           ],
         ),
       ),
@@ -82,8 +93,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
               onHeight: (height) => _collapsedHeight = height,
               child: widget.collapsed,
             ),
-            const SizedBox(height: _gap),
-            widget.pinned,
+            ...pinned,
           ],
         ),
       ),
@@ -136,8 +146,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: _gap),
-                      widget.pinned,
+                      ...pinned,
                       if (below != null)
                         // What is left of the hero's height: [below] slides
                         // under the pinned part, cut at the hero's edge.
@@ -148,7 +157,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                               minHeight: 0,
                               maxHeight: double.infinity,
                               child: Padding(
-                                padding: const EdgeInsets.only(top: _belowGap),
+                                padding: EdgeInsets.only(top: widget.belowGap),
                                 child: t == 1
                                     ? const SizedBox.shrink()
                                     : Opacity(opacity: 1 - t, child: below),

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
+import 'package:loomia/core/ui/loomia_progress_bar.dart';
+import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
@@ -217,6 +219,32 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('scrolled on a phone, the hero keeps Today and its progress', (
+    tester,
+  ) async {
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: FakePeopleRepository([
+        for (var i = 0; i < 8; i++) _on('p$i', 'Person $i', ago: i % 2),
+      ]),
+    );
+    Finder inHero(Finder finder) =>
+        find.descendant(of: find.byType(HeroPanel), matching: finder);
+    final total = find.textContaining(RegExp(r'^0 of \d+ done$'));
+    expect(inHero(find.byType(TodayHero)), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    expect(inHero(find.byType(TodayHero)), findsNothing);
+    expect(inHero(find.byType(LoomiaTopBar)), findsNothing);
+    expect(inHero(find.text('Today')), findsOneWidget);
+    expect(inHero(find.byType(LoomiaProgressBar)), findsOneWidget);
+    expect(inHero(total), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(HeroPanel)).dy, 0);
   });
 
   testWidgets('a tick sends completeStep and the row leaves', (tester) async {
@@ -650,7 +678,12 @@ void main() {
     expect(find.byType(GoalLine), findsNothing);
 
     goals.failWith = null;
-    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
+    // A phone's Today: under its collapsing hero (#649).
+    await tester.fling(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 400),
+      1000,
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(GoalLine), findsOneWidget);
