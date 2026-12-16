@@ -152,6 +152,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                         // under the pinned part, cut at the hero's edge.
                         Expanded(
                           child: ClipRect(
+                            clipper: const _BelowClip(),
                             child: OverflowBox(
                               alignment: Alignment.topCenter,
                               minHeight: 0,
@@ -175,6 +176,27 @@ class _CollapsingHeroState extends State<CollapsingHero> {
       ),
     );
   }
+}
+
+/// Cuts [CollapsingHero.below] where it slides under the hero's edge: at
+/// its bottom, and no closer than the panel's own bottom padding, so a
+/// card's shadow keeps the room it has at rest. Not at the sides or top.
+class _BelowClip extends CustomClipper<Rect> {
+  const _BelowClip();
+
+  // Wider than any shadow; only the bottom edge matters.
+  static const double _free = 1000;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    -_free,
+    -_free,
+    size.width + _free,
+    size.height + HeroPanel.defaultPadding.bottom,
+  );
+
+  @override
+  bool shouldReclip(_BelowClip oldClipper) => false;
 }
 
 /// A copy laid out for its height only: never painted, tapped or read out,
