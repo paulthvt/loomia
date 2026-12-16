@@ -55,6 +55,27 @@ jobs:
             chore
             revert
 
+  # Only Weblate's pull request writes the translated ARB files (#644). An edit
+  # elsewhere conflicts with Weblate's unpushed commits and locks the component.
+  # Remove or rename a key in app_en.arb only: Weblate's "Cleanup translation
+  # files" add-on drops it from the other languages.
+  translations:
+    name: Translations come from Weblate
+    if: github.event_name == 'pull_request' && github.head_ref != 'weblate-loomia-app'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          files=$(gh pr diff ${{ github.event.pull_request.number }} -R "$GITHUB_REPOSITORY" --name-only \
+            | grep -E '^lib/l10n/app_.+\.arb$' | grep -v '^lib/l10n/app_en\.arb$' || true)
+          for f in $files; do
+            echo "::error file=$f::Translated in Weblate, not here. Change app_en.arb only."
+          done
+          test -z "$files"
+
   verify:
     name: Format, analyze, test
     runs-on: ubuntu-latest
