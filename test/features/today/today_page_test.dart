@@ -247,6 +247,39 @@ void main() {
     expect(tester.getTopLeft(find.byType(HeroPanel)).dy, 0);
   });
 
+  testWidgets('all done, scrolled on a phone: the full bar stays', (
+    tester,
+  ) async {
+    await pumpLoomia(
+      tester,
+      size: _phone,
+      people: FakePeopleRepository([
+        // On the team for a year, quiet for two months: Catch up rows, so
+        // the list scrolls with nothing due.
+        for (var i = 0; i < 8; i++)
+          Person(
+            id: 'q$i',
+            name: 'Quiet $i',
+            stage: Stage.team,
+            stageSince: addDays(today(), -365).toUtc(),
+            createdAt: addDays(today(), -365).toUtc(),
+            lastContactOn: addDays(today(), -60),
+          ),
+      ]),
+      activities: FakeActivityRepository([_done('a'), _done('b'), _done('c')]),
+    );
+    Finder inHero(Finder finder) =>
+        find.descendant(of: find.byType(HeroPanel), matching: finder);
+    expect(find.text("You're all done for today"), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    expect(find.text("You're all done for today"), findsNothing);
+    expect(inHero(find.byType(LoomiaProgressBar)), findsOneWidget);
+    expect(inHero(find.text('3 of 3 done')), findsOneWidget);
+  });
+
   testWidgets('a tick sends completeStep and the row leaves', (tester) async {
     final people = FakePeopleRepository([_on('p1', 'Anna')]);
     await pumpLoomia(tester, size: _phone, people: people);

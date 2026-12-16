@@ -1089,8 +1089,9 @@ class _TodayViewState extends State<TodayView> {
       ];
       // The list runs under the floating bar, padded by its room.
       final padding = EdgeInsets.only(bottom: AppSpacing.md + bottom);
+      // All done keeps its full bar too: what is left is empty.
       final progress = switch ((branch, widget.due)) {
-        ('due', AsyncData(:final value)) => _progress(value, tasks),
+        ('due' || 'done', AsyncData(:final value)) => _progress(value, tasks),
         _ => null,
       };
       list = context.screenSize.isMobile
