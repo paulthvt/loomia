@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/rendering.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 /// gives way to [collapsed], [below] slides away under [pinned], and the
 /// collapsed hero stays on screen with [pinned] in it. Every step follows
 /// the scroll position. Without [pinned] (Today), [collapsed] is all that
-/// stays.
+/// stays. Collapsed, the gradient turns translucent over a blur of the
+/// list scrolling under it (#657).
 ///
 /// Heights come from the widgets themselves, measured each layout, so a
 /// French label or a large text size changes nothing.
@@ -108,68 +110,80 @@ class _CollapsingHeroState extends State<CollapsingHero> {
           final top = lerpDouble(_expandedHeight, _collapsedHeight, t)!;
           return SizedBox(
             height: height,
-            child: HeroPanel(
-              gap: 0,
-              children: [
-                SizedBox(
-                  height: math.max(0, height - padding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // One of the two at a time, each faded out by the
-                      // middle: the swap there is invisible.
-                      SizedBox(
-                        height: top,
-                        child: Stack(
-                          clipBehavior: Clip.hardEdge,
-                          children: [
-                            if (t < .5)
-                              Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                child: Opacity(
-                                  opacity: 1 - t * 2,
-                                  child: widget.expanded,
+            // Frosted once fully collapsed only, the gradient eased in: no
+            // blur while the hero resizes, either way (off from the first
+            // frame of an expand), and a blur whose strength never changes
+            // frame by frame with the scroll (#657, laggy that way).
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: t == 1 ? 1 : 0),
+              duration: context.motion(AppMotion.quick),
+              builder: (context, frost, _) => HeroPanel(
+                gap: 0,
+                frost: frost,
+                blur: t == 1,
+                children: [
+                  SizedBox(
+                    height: math.max(0, height - padding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // One of the two at a time, each faded out by the
+                        // middle: the swap there is invisible.
+                        SizedBox(
+                          height: top,
+                          child: Stack(
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              if (t < .5)
+                                Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Opacity(
+                                    opacity: 1 - t * 2,
+                                    child: widget.expanded,
+                                  ),
+                                )
+                              else
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Opacity(
+                                    opacity: t * 2 - 1,
+                                    child: widget.collapsed,
+                                  ),
                                 ),
-                              )
-                            else
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                child: Opacity(
-                                  opacity: t * 2 - 1,
-                                  child: widget.collapsed,
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      ...pinned,
-                      if (below != null)
-                        // What is left of the hero's height: [below] slides
-                        // under the pinned part, cut at the hero's edge.
-                        Expanded(
-                          child: ClipRect(
-                            clipper: const _BelowClip(),
-                            child: OverflowBox(
-                              alignment: Alignment.topCenter,
-                              minHeight: 0,
-                              maxHeight: double.infinity,
-                              child: Padding(
-                                padding: EdgeInsets.only(top: widget.belowGap),
-                                child: t == 1
-                                    ? const SizedBox.shrink()
-                                    : Opacity(opacity: 1 - t, child: below),
+                        ...pinned,
+                        if (below != null)
+                          // What is left of the hero's height: [below] slides
+                          // under the pinned part, cut at the hero's edge.
+                          Expanded(
+                            child: ClipRect(
+                              clipper: const _BelowClip(),
+                              child: OverflowBox(
+                                alignment: Alignment.topCenter,
+                                minHeight: 0,
+                                maxHeight: double.infinity,
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    top: widget.belowGap,
+                                  ),
+                                  child: t == 1
+                                      ? const SizedBox.shrink()
+                                      : Opacity(opacity: 1 - t, child: below),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

@@ -19,7 +19,7 @@ Future<void> _pump(WidgetTester tester) async {
             const CollapsingHero(
               expanded: SizedBox(height: 120, child: Text('Big title')),
               collapsed: SizedBox(height: 40, child: Text('Small title')),
-              pinned: SizedBox(key: _pinned, height: 48),
+              pinned: SizedBox(key: _pinned, height: 48, child: TextField()),
               below: SizedBox(height: 90, child: Text('Filters')),
             ),
             SliverList.list(
@@ -81,4 +81,62 @@ void main() {
     expect(tester.getSize(find.byType(HeroPanel)).height, expanded);
     expect(find.text('Big title'), findsOneWidget);
   });
+
+  testWidgets('blurs the list under it once collapsed, not while resizing', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(_blurs(tester), isFalse);
+
+    // Still resizing: no blur yet.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(_blurs(tester), isFalse);
+
+    // Just collapsed (range: expanded - collapsed), then back.
+    await tester.drag(
+      find.byType(CustomScrollView),
+      Offset(0, -(expanded - collapsed + 20).toDouble()),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(HeroPanel)).height, collapsed);
+    expect(_blurs(tester), isTrue);
+
+    // Expanding again, finger still down: off from the first frame, not
+    // once the frost has faded.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(CustomScrollView)),
+    );
+    for (var i = 0; i < 6; i++) {
+      await gesture.moveBy(const Offset(0, 20));
+    }
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(HeroPanel)).height,
+      greaterThan(collapsed),
+    );
+    expect(_blurs(tester), isFalse);
+    await gesture.up();
+  });
+
+  testWidgets('the pinned search keeps its focus as the frost comes in', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(_focused(tester), isTrue);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(_blurs(tester), isTrue);
+    expect(_focused(tester), isTrue);
+  });
 }
+
+bool _blurs(WidgetTester tester) => tester
+    .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+    .any((filter) => filter.enabled);
+
+bool _focused(WidgetTester tester) =>
+    tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;

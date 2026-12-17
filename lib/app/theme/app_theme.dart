@@ -715,6 +715,10 @@ abstract final class AppElevation {
   /// sigma, under the background colour at [frostOpacity].
   static const double frostBlur = 12;
   static const double frostOpacity = 0.5;
+
+  /// A collapsed hero's gradient over the list scrolling under it, blurred
+  /// by [frostBlur]: mostly opaque, so its white text keeps its contrast.
+  static const double heroFrostOpacity = 0.88;
 }
 
 /// Motion (§7). Motion explains what moved; it never celebrates.
