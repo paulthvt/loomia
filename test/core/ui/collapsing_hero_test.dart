@@ -174,6 +174,37 @@ void main() {
     expect(_mounts, atRest);
   });
 
+  testWidgets(
+    "Android: no frost at the list's end, where it stretches (#668)",
+    (tester) async {
+      await _pump(tester);
+      final list = find.byType(CustomScrollView);
+      await tester.drag(list, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(_blurs(tester), isTrue);
+
+      await tester.fling(list, const Offset(0, -20000), 5000);
+      await tester.pumpAndSettle();
+      expect(_blurs(tester), isFalse);
+
+      await tester.drag(list, const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(_blurs(tester), isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets("iOS: the frost stays at the list's end", (tester) async {
+    await _pump(tester);
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, -20000),
+      5000,
+    );
+    await tester.pumpAndSettle();
+    expect(_blurs(tester), isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a list too short to scroll it closed still collapses it', (
     tester,
   ) async {

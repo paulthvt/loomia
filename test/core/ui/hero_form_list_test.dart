@@ -38,7 +38,8 @@ void main() {
     await _pump(tester);
     expect(find.byKey(_footer), findsOneWidget);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    // Short of the end, where Android's stretch takes the frost (#668).
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
     expect(find.byKey(_footer), findsNothing);

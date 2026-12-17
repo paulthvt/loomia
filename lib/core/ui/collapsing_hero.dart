@@ -74,6 +74,39 @@ class _CollapsingHeroState extends State<CollapsingHero> {
   double _maxExtent = 0;
   double _minExtent = 0;
 
+  // Android stretches an overscroll through a shader filter around the whole
+  // list, hero included, and the hero's blur doesn't work inside it: the
+  // gradient would show what's under it, sharp (#668). The stretch under a
+  // collapsed hero only comes at the list's end, so there the frost goes.
+  ScrollPosition? _position;
+  final _atEnd = ValueNotifier(false);
+
+  void _onScroll() {
+    final position = _position!;
+    _atEnd.value =
+        position.hasContentDimensions &&
+        position.pixels >= position.maxScrollExtent;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Theme.of(context).platform == TargetPlatform.android
+        ? Scrollable.maybeOf(context)?.position
+        : null;
+    if (position == _position) return;
+    _position?.removeListener(_onScroll);
+    _position = position?..addListener(_onScroll);
+    _atEnd.value = false;
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    _atEnd.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final below = widget.below;
@@ -134,89 +167,92 @@ class _CollapsingHeroState extends State<CollapsingHero> {
               // blur while the hero resizes, either way (off from the first
               // frame of an expand), and a blur whose strength never changes
               // frame by frame with the scroll (#657, laggy that way).
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: t == 1 ? 1 : 0),
-                duration: context.motion(AppMotion.quick),
-                builder: (context, frost, _) => HeroPanel(
-                  gap: 0,
-                  frost: frost,
-                  blur: t == 1,
-                  children: [
-                    SizedBox(
-                      height: math.max(0, height - padding),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // One of the two at a time, each faded out by the
-                          // middle: the swap there is invisible.
-                          SizedBox(
-                            height: top,
-                            child: Stack(
-                              clipBehavior: Clip.hardEdge,
-                              children: [
-                                // Both stay mounted, the hidden one
-                                // offstage: a pending photo save keeps its
-                                // lock through a collapse (#660).
-                                Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: Visibility(
-                                    visible: t < .5,
-                                    maintainState: true,
-                                    child: Opacity(
-                                      opacity: math.max(0, 1 - t * 2),
-                                      child: widget.expanded,
+              child: ValueListenableBuilder(
+                valueListenable: _atEnd,
+                builder: (context, atEnd, _) => TweenAnimationBuilder<double>(
+                  tween: Tween(end: t == 1 && !atEnd ? 1 : 0),
+                  duration: context.motion(AppMotion.quick),
+                  builder: (context, frost, _) => HeroPanel(
+                    gap: 0,
+                    frost: frost,
+                    blur: t == 1 && !atEnd,
+                    children: [
+                      SizedBox(
+                        height: math.max(0, height - padding),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // One of the two at a time, each faded out by the
+                            // middle: the swap there is invisible.
+                            SizedBox(
+                              height: top,
+                              child: Stack(
+                                clipBehavior: Clip.hardEdge,
+                                children: [
+                                  // Both stay mounted, the hidden one
+                                  // offstage: a pending photo save keeps its
+                                  // lock through a collapse (#660).
+                                  Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Visibility(
+                                      visible: t < .5,
+                                      maintainState: true,
+                                      child: Opacity(
+                                        opacity: math.max(0, 1 - t * 2),
+                                        child: widget.expanded,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                Positioned(
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: Visibility(
-                                    visible: t >= .5,
-                                    maintainState: true,
-                                    child: Opacity(
-                                      opacity: math.max(0, t * 2 - 1),
-                                      child: widget.collapsed,
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Visibility(
+                                      visible: t >= .5,
+                                      maintainState: true,
+                                      child: Opacity(
+                                        opacity: math.max(0, t * 2 - 1),
+                                        child: widget.collapsed,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          ...pinned,
-                          if (below != null)
-                            // What is left of the hero's height: [below] slides
-                            // under the pinned part, cut at the hero's edge
-                            // (the clip around the panel). Gone by the middle,
-                            // as [expanded]: a tall card never lingers half
-                            // seen (#662).
-                            Expanded(
-                              child: OverflowBox(
-                                alignment: Alignment.topCenter,
-                                minHeight: 0,
-                                maxHeight: double.infinity,
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    top: widget.belowGap,
-                                  ),
-                                  child: Visibility(
-                                    visible: t < .5,
-                                    maintainState: true,
-                                    child: Opacity(
-                                      opacity: math.max(0, 1 - t * 2),
-                                      child: below,
+                            ...pinned,
+                            if (below != null)
+                              // What is left of the hero's height: [below] slides
+                              // under the pinned part, cut at the hero's edge
+                              // (the clip around the panel). Gone by the middle,
+                              // as [expanded]: a tall card never lingers half
+                              // seen (#662).
+                              Expanded(
+                                child: OverflowBox(
+                                  alignment: Alignment.topCenter,
+                                  minHeight: 0,
+                                  maxHeight: double.infinity,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      top: widget.belowGap,
+                                    ),
+                                    child: Visibility(
+                                      visible: t < .5,
+                                      maintainState: true,
+                                      child: Opacity(
+                                        opacity: math.max(0, 1 - t * 2),
+                                        child: below,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
