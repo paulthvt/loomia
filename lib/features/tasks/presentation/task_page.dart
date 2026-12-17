@@ -308,59 +308,61 @@ class TaskView extends StatelessWidget {
       ],
     );
 
+    final rest = <Widget>[
+      Padding(
+        padding: EdgeInsets.fromLTRB(
+          desktop ? 0 : AppSpacing.md,
+          AppSpacing.md,
+          desktop ? 0 : AppSpacing.md,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            if (failure != null) FormError(peopleFailureCopy(l10n, failure)),
+            if (time != null && !task.done && alertNear(task, now))
+              _Postpone(
+                task: task,
+                now: now,
+                busy: busy,
+                onPostpone: onPostpone,
+              ),
+            if (note != null)
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: AppTheme.card(context),
+                child: Text(
+                  note,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            if (task.done)
+              FilledButton.tonalIcon(
+                style: AppTheme.tonal(context),
+                onPressed: busy ? null : onTick,
+                icon: const Icon(Icons.undo_rounded),
+                label: Text(l10n.taskMarkNotDone),
+              )
+            else
+              FilledButton.icon(
+                onPressed: busy ? null : onTick,
+                icon: const Icon(Icons.check_rounded),
+                label: Text(l10n.taskMarkDone),
+              ),
+          ],
+        ),
+      ),
+    ];
+    // A phone's hero collapses to a bar as the page scrolls (#664).
+    if (context.screenSize.isMobile) return hero.collapsing(rest);
     return ListView(
       padding: desktop
           ? const EdgeInsets.all(AppSpacing.lg)
           : const EdgeInsets.only(bottom: AppSpacing.lg),
-      children: [
-        hero,
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            desktop ? 0 : AppSpacing.md,
-            AppSpacing.md,
-            desktop ? 0 : AppSpacing.md,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.md,
-            children: [
-              if (failure != null) FormError(peopleFailureCopy(l10n, failure)),
-              if (time != null && !task.done && alertNear(task, now))
-                _Postpone(
-                  task: task,
-                  now: now,
-                  busy: busy,
-                  onPostpone: onPostpone,
-                ),
-              if (note != null)
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: AppTheme.card(context),
-                  child: Text(
-                    note,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-              if (task.done)
-                FilledButton.tonalIcon(
-                  style: AppTheme.tonal(context),
-                  onPressed: busy ? null : onTick,
-                  icon: const Icon(Icons.undo_rounded),
-                  label: Text(l10n.taskMarkNotDone),
-                )
-              else
-                FilledButton.icon(
-                  onPressed: busy ? null : onTick,
-                  icon: const Icon(Icons.check_rounded),
-                  label: Text(l10n.taskMarkDone),
-                ),
-            ],
-          ),
-        ),
-      ],
+      children: [hero, ...rest],
     );
   }
 }

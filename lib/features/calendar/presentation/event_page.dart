@@ -641,197 +641,193 @@ class EventView extends StatelessWidget {
       ],
     );
 
+    final rest = <Widget>[
+      const SizedBox(height: AppSpacing.md),
+      // Each its own child of the list, which stays lazy: a report
+      // scrolled away is let go (its editor keeps what was typed).
+      for (final child in <Widget>[
+        if (notes != null && report.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          SectionHeader(title: l10n.eventPrepNotes),
+        ],
+        if (notes != null)
+          LoomiaCard(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(
+                notes,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        if (previousReport case final previous?) ...[
+          const SizedBox(height: AppSpacing.md),
+          _PreviousReportRow(
+            day: previous.day,
+            onTap: () => unawaited(
+              showReportSheet(
+                context,
+                title: l10n.eventPreviousReport,
+                report: previous.report ?? const [],
+                day: previous.day,
+                followUps: previousFollowUps,
+                sent: previousSent,
+                onOpenEvent: () => openEvent(context, previous.id),
+              ),
+            ),
+          ),
+        ],
+        if (report.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          ReportEditor(
+            key: reportEditorKey(event, report),
+            event: event,
+            entries: report,
+          ),
+        ],
+        if (onAddFollowUp case final onAdd?
+            when report.isNotEmpty ||
+                followUps.isNotEmpty ||
+                sent.isNotEmpty) ...[
+          SizedBox(height: report.isEmpty ? AppSpacing.lg : AppSpacing.sm),
+          FollowUpsBlock(
+            tasks: followUps,
+            onAdd: onAdd,
+            onOpen: (task) => onOpenTask?.call(task),
+            onToggle: (task) => onToggleTask?.call(task),
+            sent: sent,
+            onRemoveSent: onRemoveSent,
+          ),
+        ],
+        if (steps.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          SectionHeader(title: l10n.eventChecklist),
+          LoomiaCard(
+            child: Column(
+              children: [
+                for (final (i, step) in steps.indexed) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: AppSpacing.md,
+                      endIndent: AppSpacing.md,
+                    ),
+                  ListTile(
+                    onTap: switch (onEditStep) {
+                      final edit? => () => edit(step),
+                      null => null,
+                    },
+                    title: Text(stepLabel(event, step)),
+                    subtitle: Text(
+                      l10n.eventStepDue(
+                        stepTiming(l10n, step.days),
+                        stepDue(event, step),
+                      ),
+                    ),
+                    trailing: TickRing(
+                      onPressed: () =>
+                          onTick(step, !event.stepsDone.containsKey(step.id)),
+                      selected: event.stepsDone.containsKey(step.id),
+                      tooltip: event.stepsDone.containsKey(step.id)
+                          ? l10n.eventStepUntick(stepLabel(event, step))
+                          : l10n.eventStepTick(stepLabel(event, step)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (event.done) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _DoneBanner(
+            text: l10n.eventDoneBanner(event.cameCount, event.attendees.length),
+          ),
+        ] else if (event.canMarkDone(now)) ...[
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            onPressed: onMarkDone,
+            child: Text(l10n.eventMarkWhoWasThere),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        SectionHeader(
+          title: !event.done && event.goingCount < event.attendees.length
+              ? l10n.eventPeopleGoing(event.attendees.length, event.goingCount)
+              : l10n.eventPeople,
+          actionLabel: event.done ? null : l10n.peoplePickerTitle,
+          onAction: event.done ? null : onAddPeople,
+        ),
+        if (people.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Text(
+              l10n.eventNoPeople,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.textMuted,
+              ),
+            ),
+          )
+        else
+          LoomiaCard(
+            child: Column(
+              children: [
+                for (final (i, (:person, :attendee)) in people.indexed) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: AppSpacing.md,
+                      endIndent: AppSpacing.md,
+                    ),
+                  ContactRow(
+                    name: person.name,
+                    photoPath: person.photoPath,
+                    subtitle: _status(l10n, person, attendee),
+                    onTap: () => onOpenPerson(person),
+                    trailing: event.done
+                        ? null
+                        : PopupMenuButton<VoidCallback>(
+                            tooltip: l10n.eventPersonMore(person.name),
+                            onSelected: (action) => action(),
+                            itemBuilder: (context) => [
+                              if (!attendee.going) ...[
+                                PopupMenuItem(
+                                  value: () => onGoing(person),
+                                  child: Text(l10n.eventGoing),
+                                ),
+                                PopupMenuItem(
+                                  value: () => onFollowedUp(person),
+                                  child: Text(l10n.eventFollowedUp),
+                                ),
+                              ],
+                              PopupMenuItem(
+                                value: () => onRemove(person),
+                                child: Text(l10n.eventRemoveFromEvent),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ])
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: desktop ? 0 : AppSpacing.md,
+          ),
+          child: child,
+        ),
+    ];
+    // A phone's hero collapses to a bar as the page scrolls (#664).
+    if (context.screenSize.isMobile) return hero.collapsing(rest);
     return ListView(
       padding: desktop
           ? const EdgeInsets.all(AppSpacing.lg)
           : const EdgeInsets.only(bottom: AppSpacing.lg),
-      children: [
-        hero,
-        const SizedBox(height: AppSpacing.md),
-        // Each its own child of the list, which stays lazy: a report
-        // scrolled away is let go (its editor keeps what was typed).
-        for (final child in <Widget>[
-          if (notes != null && report.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            SectionHeader(title: l10n.eventPrepNotes),
-          ],
-          if (notes != null)
-            LoomiaCard(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(
-                  notes,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          if (previousReport case final previous?) ...[
-            const SizedBox(height: AppSpacing.md),
-            _PreviousReportRow(
-              day: previous.day,
-              onTap: () => unawaited(
-                showReportSheet(
-                  context,
-                  title: l10n.eventPreviousReport,
-                  report: previous.report ?? const [],
-                  day: previous.day,
-                  followUps: previousFollowUps,
-                  sent: previousSent,
-                  onOpenEvent: () => openEvent(context, previous.id),
-                ),
-              ),
-            ),
-          ],
-          if (report.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            ReportEditor(
-              key: reportEditorKey(event, report),
-              event: event,
-              entries: report,
-            ),
-          ],
-          if (onAddFollowUp case final onAdd?
-              when report.isNotEmpty ||
-                  followUps.isNotEmpty ||
-                  sent.isNotEmpty) ...[
-            SizedBox(height: report.isEmpty ? AppSpacing.lg : AppSpacing.sm),
-            FollowUpsBlock(
-              tasks: followUps,
-              onAdd: onAdd,
-              onOpen: (task) => onOpenTask?.call(task),
-              onToggle: (task) => onToggleTask?.call(task),
-              sent: sent,
-              onRemoveSent: onRemoveSent,
-            ),
-          ],
-          if (steps.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SectionHeader(title: l10n.eventChecklist),
-            LoomiaCard(
-              child: Column(
-                children: [
-                  for (final (i, step) in steps.indexed) ...[
-                    if (i > 0)
-                      const Divider(
-                        height: 1,
-                        indent: AppSpacing.md,
-                        endIndent: AppSpacing.md,
-                      ),
-                    ListTile(
-                      onTap: switch (onEditStep) {
-                        final edit? => () => edit(step),
-                        null => null,
-                      },
-                      title: Text(stepLabel(event, step)),
-                      subtitle: Text(
-                        l10n.eventStepDue(
-                          stepTiming(l10n, step.days),
-                          stepDue(event, step),
-                        ),
-                      ),
-                      trailing: TickRing(
-                        onPressed: () =>
-                            onTick(step, !event.stepsDone.containsKey(step.id)),
-                        selected: event.stepsDone.containsKey(step.id),
-                        tooltip: event.stepsDone.containsKey(step.id)
-                            ? l10n.eventStepUntick(stepLabel(event, step))
-                            : l10n.eventStepTick(stepLabel(event, step)),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (event.done) ...[
-            const SizedBox(height: AppSpacing.lg),
-            _DoneBanner(
-              text: l10n.eventDoneBanner(
-                event.cameCount,
-                event.attendees.length,
-              ),
-            ),
-          ] else if (event.canMarkDone(now)) ...[
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: onMarkDone,
-              child: Text(l10n.eventMarkWhoWasThere),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          SectionHeader(
-            title: !event.done && event.goingCount < event.attendees.length
-                ? l10n.eventPeopleGoing(
-                    event.attendees.length,
-                    event.goingCount,
-                  )
-                : l10n.eventPeople,
-            actionLabel: event.done ? null : l10n.peoplePickerTitle,
-            onAction: event.done ? null : onAddPeople,
-          ),
-          if (people.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Text(
-                l10n.eventNoPeople,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.textMuted,
-                ),
-              ),
-            )
-          else
-            LoomiaCard(
-              child: Column(
-                children: [
-                  for (final (i, (:person, :attendee)) in people.indexed) ...[
-                    if (i > 0)
-                      const Divider(
-                        height: 1,
-                        indent: AppSpacing.md,
-                        endIndent: AppSpacing.md,
-                      ),
-                    ContactRow(
-                      name: person.name,
-                      photoPath: person.photoPath,
-                      subtitle: _status(l10n, person, attendee),
-                      onTap: () => onOpenPerson(person),
-                      trailing: event.done
-                          ? null
-                          : PopupMenuButton<VoidCallback>(
-                              tooltip: l10n.eventPersonMore(person.name),
-                              onSelected: (action) => action(),
-                              itemBuilder: (context) => [
-                                if (!attendee.going) ...[
-                                  PopupMenuItem(
-                                    value: () => onGoing(person),
-                                    child: Text(l10n.eventGoing),
-                                  ),
-                                  PopupMenuItem(
-                                    value: () => onFollowedUp(person),
-                                    child: Text(l10n.eventFollowedUp),
-                                  ),
-                                ],
-                                PopupMenuItem(
-                                  value: () => onRemove(person),
-                                  child: Text(l10n.eventRemoveFromEvent),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-        ])
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: desktop ? 0 : AppSpacing.md,
-            ),
-            child: child,
-          ),
-      ],
+      children: [hero, ...rest],
     );
   }
 
