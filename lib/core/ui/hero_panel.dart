@@ -236,17 +236,21 @@ class DetailHero extends StatelessWidget {
     ),
   );
 
-  /// A phone's page: this hero over [children], shrinking to one bar as
-  /// they scroll (#664), back, the title, edit and delete; the lines slide
-  /// away under it.
+  /// A phone's or a tablet's page: this hero over [children]. On a phone
+  /// it shrinks to one bar as they scroll (#664), back, the title, edit and
+  /// delete; the lines slide away under it. A tablet's scrolls away whole,
+  /// in the same tree: a rotation keeps what [children] hold.
   Widget collapsing(List<Widget> children) => Builder(
     builder: (context) => NotificationListener<Notification>(
-      // The bar covers the status bar itself: a StatusBarScrim around the
-      // screen would frost the gradient.
-      onNotification: StatusBarScrim.hidesScroll,
+      // A phone's bar covers the status bar itself: a StatusBarScrim
+      // around the screen would frost the gradient.
+      onNotification: context.screenSize.isMobile
+          ? StatusBarScrim.hidesScroll
+          : (_) => false,
       child: CustomScrollView(
         slivers: [
           CollapsingHero(
+            collapses: context.screenSize.isMobile,
             expanded: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.md,

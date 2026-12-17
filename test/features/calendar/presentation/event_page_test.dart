@@ -1346,6 +1346,27 @@ void main() {
       }
     });
 
+    testWidgets('a rotation to a phone keeps what is being typed (#664)', (
+      tester,
+    ) async {
+      final events = await open(tester, [call()], size: const Size(700, 1600));
+
+      await tester.enterText(field('Topics covered'), 'Her kit');
+      await tester.pump(const Duration(milliseconds: 300));
+      tester.view.physicalSize = const Size(390, 1600);
+      await tester.pump();
+
+      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(find.text('Her kit'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(
+        events.calls.where((call) => call == 'saveReport(e1)'),
+        hasLength(1),
+      );
+      expect(events.store.last.report?.first.text, 'Her kit');
+    });
+
     testWidgets('leaving before the second is up still saves', (tester) async {
       final events = await open(tester, [call()]);
 

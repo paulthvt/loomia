@@ -821,8 +821,9 @@ class EventView extends StatelessWidget {
           child: child,
         ),
     ];
-    // A phone's hero collapses to a bar as the page scrolls (#664).
-    if (context.screenSize.isMobile) return hero.collapsing(rest);
+    // A phone's hero collapses to a bar as the page scrolls (#664); a
+    // tablet's shares its tree, so a rotation keeps what is typed.
+    if (!desktop) return hero.collapsing(rest);
     return ListView(
       padding: desktop
           ? const EdgeInsets.all(AppSpacing.lg)

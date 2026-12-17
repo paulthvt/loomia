@@ -30,8 +30,14 @@ class CollapsingHero extends StatefulWidget {
     this.below,
     this.gap = AppSpacing.md,
     this.belowGap = AppSpacing.sm,
+    this.collapses = true,
     super.key,
   });
+
+  /// Off (a tablet): the whole hero scrolls away with [body], as a plain
+  /// box. The page keeps the same tree either way, so a rotation keeps the
+  /// state of what is in [body] (a report being typed, #664).
+  final bool collapses;
 
   /// The top of the hero at rest: the full title and its actions.
   final Widget expanded;
@@ -220,19 +226,36 @@ class _CollapsingHeroState extends State<CollapsingHero> {
     );
     return SliverMainAxisGroup(
       slivers: [
-        header,
+        if (widget.collapses)
+          header
+        else
+          SliverToBoxAdapter(
+            child: HeroPanel(
+              gap: 0,
+              children: [
+                widget.expanded,
+                ...pinned,
+                if (below != null) ...[
+                  SizedBox(height: widget.belowGap),
+                  below,
+                ],
+              ],
+            ),
+          ),
         widget.body,
         // Room for the rest of the collapse, read after the header has
         // measured itself in this same layout.
         SliverLayoutBuilder(
           builder: (context, constraints) => SliverToBoxAdapter(
             child: SizedBox(
-              height: math.max(
-                0,
-                constraints.viewportMainAxisExtent +
-                    (_maxExtent - _minExtent) -
-                    constraints.precedingScrollExtent,
-              ),
+              height: !widget.collapses
+                  ? 0
+                  : math.max(
+                      0,
+                      constraints.viewportMainAxisExtent +
+                          (_maxExtent - _minExtent) -
+                          constraints.precedingScrollExtent,
+                    ),
             ),
           ),
         ),
