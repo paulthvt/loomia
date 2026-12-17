@@ -542,11 +542,11 @@ class _ContactListState extends State<ContactList> {
                         ),
                     pinned: search,
                     below: filters,
+                    body: SliverPadding(
+                      padding: bottomPadding,
+                      sliver: SliverList.list(children: pieces),
+                    ),
                   ),
-                SliverPadding(
-                  padding: bottomPadding,
-                  sliver: SliverList.list(children: pieces),
-                ),
               ],
             )
           // Its hero paints under the status bar; frosted once scrolled.

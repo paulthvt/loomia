@@ -12,6 +12,7 @@ import 'package:loomia/app/theme/app_typography.dart';
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/layout/content_columns.dart';
+import 'package:loomia/core/ui/collapsing_hero.dart';
 import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/load_failed.dart';
@@ -182,6 +183,8 @@ class GoalsView extends StatelessWidget {
       },
     ];
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final mobile = context.screenSize.isMobile;
+    final number = NumberFormat.decimalPattern(l10n.localeName);
 
     final list = desktop
         ? ListView(
@@ -217,6 +220,52 @@ class GoalsView extends StatelessWidget {
                 Semantics(container: true, child: piece),
             ],
           )
+        : mobile
+        // The title and the volume card shrink to a compact bar that keeps
+        // the month's volume on screen (#662), as on Today.
+        ? CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              CollapsingHero(
+                expanded: topBar,
+                collapsed: CollapsedHeroBar(
+                  title: l10n.goalsTitle,
+                  subtitle: l10n.goalsDaysLeft(daysLeft, today),
+                  progress: switch (month) {
+                    AsyncData(
+                      value: GoalsMonth(
+                        plan: MonthPlan(ownVolumeTarget: final target?),
+                        :final progress,
+                      ),
+                    )
+                        when target > 0 =>
+                      (
+                        value: progress.ownVolume / target,
+                        label: l10n.goalsVolumeProgress(
+                          model.name,
+                          number.format(progress.ownVolume),
+                          number.format(target),
+                        ),
+                      ),
+                    _ => null,
+                  },
+                  account: accountAction,
+                ),
+                below: heroCard,
+                belowGap: AppSpacing.md,
+                body: SliverPadding(
+                  // The list runs under the floating bar, padded by its room.
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.md + bottom,
+                  ),
+                  sliver: SliverList.list(children: content),
+                ),
+              ),
+            ],
+          )
         : ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // The list runs under the floating bar, padded by its room.
@@ -248,10 +297,17 @@ class GoalsView extends StatelessWidget {
               maxWidth: desktop ? double.infinity : _column,
             ),
             child: StatusBarScrim(
-              child: RefreshIndicator(
-                onRefresh: onRefresh,
-                edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-                child: list,
+              // A phone's collapsed hero covers the status bar itself; kept
+              // either way, so a rotation keeps the list's state.
+              child: NotificationListener<Notification>(
+                onNotification: mobile
+                    ? StatusBarScrim.hidesScroll
+                    : (_) => false,
+                child: RefreshIndicator(
+                  onRefresh: onRefresh,
+                  edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
+                  child: list,
+                ),
               ),
             ),
           ),

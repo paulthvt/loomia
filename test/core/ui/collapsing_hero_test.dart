@@ -27,7 +27,7 @@ class _MountedState extends State<_Mounted> {
   Widget build(BuildContext context) => const Text('Big title');
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {int rows = 40}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -37,17 +37,21 @@ Future<void> _pump(WidgetTester tester) async {
       home: Scaffold(
         body: CustomScrollView(
           slivers: [
-            const CollapsingHero(
-              expanded: SizedBox(height: 120, child: _Mounted()),
-              collapsed: SizedBox(height: 40, child: Text('Small title')),
-              pinned: SizedBox(key: _pinned, height: 48, child: TextField()),
-              below: SizedBox(height: 90, child: Text('Filters')),
-            ),
-            SliverList.list(
-              children: [
-                for (var i = 0; i < 40; i++)
-                  SizedBox(height: 60, child: Text('Row $i')),
-              ],
+            CollapsingHero(
+              expanded: const SizedBox(height: 120, child: _Mounted()),
+              collapsed: const SizedBox(height: 40, child: Text('Small title')),
+              pinned: const SizedBox(
+                key: _pinned,
+                height: 48,
+                child: TextField(),
+              ),
+              below: const SizedBox(height: 90, child: Text('Filters')),
+              body: SliverList.list(
+                children: [
+                  for (var i = 0; i < rows; i++)
+                    SizedBox(height: 60, child: Text('Row $i')),
+                ],
+              ),
             ),
           ],
         ),
@@ -168,6 +172,17 @@ void main() {
     expect(find.text('Big title'), findsOneWidget);
     // Its pending work (a photo save's lock) is still there.
     expect(_mounts, atRest);
+  });
+
+  testWidgets('a list too short to scroll it closed still collapses it', (
+    tester,
+  ) async {
+    await _pump(tester, rows: 2);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(HeroPanel)).height, collapsed);
+    expect(find.text('Small title'), findsOneWidget);
+    expect(find.text('Row 1'), findsOneWidget);
   });
 }
 

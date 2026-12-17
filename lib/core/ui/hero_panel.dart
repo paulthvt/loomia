@@ -511,13 +511,13 @@ class HeroFormList extends StatelessWidget {
                       children: rest,
                     ),
               belowGap: AppSpacing.md,
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.only(
-                top: AppSpacing.lg,
-                bottom: AppSpacing.md,
+              body: SliverPadding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.lg,
+                  bottom: AppSpacing.md,
+                ),
+                sliver: SliverList.list(children: items),
               ),
-              sliver: SliverList.list(children: items),
             ),
           ],
         ),

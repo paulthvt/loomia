@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/rendering.dart';
+import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
+import 'package:loomia/core/ui/loomia_progress_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A phone's screen-top hero that shrinks as the list under it scrolls
@@ -23,6 +25,7 @@ class CollapsingHero extends StatefulWidget {
   const CollapsingHero({
     required this.expanded,
     required this.collapsed,
+    required this.body,
     this.pinned,
     this.below,
     this.gap = AppSpacing.md,
@@ -35,6 +38,11 @@ class CollapsingHero extends StatefulWidget {
 
   /// Its place once scrolled: a compact title bar.
   final Widget collapsed;
+
+  /// The screen's list, as a sliver, under the hero. A list too short to
+  /// scroll the hero closed gets room after it, so the hero never stops
+  /// halfway (#662).
+  final Widget body;
 
   /// Under either, never scrolled away: the search.
   final Widget? pinned;
@@ -71,7 +79,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
     ];
     final padding =
         HeroPanel.defaultPadding.vertical + MediaQuery.paddingOf(context).top;
-    return SliverResizingHeader(
+    final header = SliverResizingHeader(
       maxExtentPrototype: _Prototype(
         onHeight: (height) => _maxExtent = height,
         child: HeroPanel(
@@ -202,6 +210,100 @@ class _CollapsingHeroState extends State<CollapsingHero> {
           );
         },
       ),
+    );
+    return SliverMainAxisGroup(
+      slivers: [
+        header,
+        widget.body,
+        // Room for the rest of the collapse, read after the header has
+        // measured itself in this same layout.
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverToBoxAdapter(
+            child: SizedBox(
+              height: math.max(
+                0,
+                constraints.viewportMainAxisExtent +
+                    (_maxExtent - _minExtent) -
+                    constraints.precedingScrollExtent,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A [CollapsingHero.collapsed] for a tab's hero (Today, Goals): the title
+/// over a quiet line, the account at the end, and the screen's [progress]
+/// under them, kept on screen as a slim bar (#649).
+class CollapsedHeroBar extends StatelessWidget {
+  const CollapsedHeroBar({
+    required this.title,
+    required this.subtitle,
+    this.progress,
+    this.account,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+
+  /// From 0 to 1, with its label.
+  final ({double value, String label})? progress;
+  final Widget? account;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LoomiaColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final account = this.account;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: colors.onHero,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onHeroQuiet,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ?account,
+          ],
+        ),
+        if (progress case (:final value, :final label)) ...[
+          const SizedBox(height: AppSpacing.md),
+          LoomiaProgressBar(
+            tone: ProgressTone.onHero,
+            value: value,
+            leadingLabel: label,
+          ),
+        ],
+      ],
     );
   }
 }
