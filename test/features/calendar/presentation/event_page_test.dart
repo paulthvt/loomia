@@ -9,6 +9,7 @@ import 'package:loomia/core/ui/contact_row.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
@@ -115,6 +116,25 @@ Future<void> _pumpView(
   );
   await tester.pumpAndSettle();
 }
+
+// The status bar's own band, not a collapsed hero's frost.
+bool scrimFrosted(WidgetTester tester) =>
+    tester
+        .widgetList<BackdropFilter>(
+          find.descendant(
+            of: find.byType(StatusBarScrim),
+            matching: find.byType(BackdropFilter),
+          ),
+        )
+        .length >
+    tester
+        .widgetList<BackdropFilter>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(BackdropFilter),
+          ),
+        )
+        .length;
 
 void main() {
   testWidgets('what, when, where, the link and the notes', (tester) async {
@@ -1365,6 +1385,20 @@ void main() {
         hasLength(1),
       );
       expect(events.store.last.report?.first.text, 'Her kit');
+    });
+
+    testWidgets('tablet scrolled, then a phone: the status bar frost goes', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(top: 47);
+      await open(tester, [call()], size: const Size(700, 900));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(scrimFrosted(tester), isTrue);
+
+      tester.view.physicalSize = const Size(390, 900);
+      await tester.pumpAndSettle();
+      expect(scrimFrosted(tester), isFalse);
     });
 
     testWidgets('leaving before the second is up still saves', (tester) async {
