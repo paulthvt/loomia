@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _pinned = Key('pinned');
 
-Future<void> _pump(WidgetTester tester, {bool frosted = false}) async {
+Future<void> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -16,12 +16,11 @@ Future<void> _pump(WidgetTester tester, {bool frosted = false}) async {
       home: Scaffold(
         body: CustomScrollView(
           slivers: [
-            CollapsingHero(
-              frosted: frosted,
-              expanded: const SizedBox(height: 120, child: Text('Big title')),
-              collapsed: const SizedBox(height: 40, child: Text('Small title')),
-              pinned: const SizedBox(key: _pinned, height: 48),
-              below: const SizedBox(height: 90, child: Text('Filters')),
+            const CollapsingHero(
+              expanded: SizedBox(height: 120, child: Text('Big title')),
+              collapsed: SizedBox(height: 40, child: Text('Small title')),
+              pinned: SizedBox(key: _pinned, height: 48),
+              below: SizedBox(height: 90, child: Text('Filters')),
             ),
             SliverList.list(
               children: [
@@ -83,10 +82,10 @@ void main() {
     expect(find.text('Big title'), findsOneWidget);
   });
 
-  testWidgets('frosted: blurs the list under it once collapsed, not at rest', (
+  testWidgets('blurs the list under it once collapsed, not before', (
     tester,
   ) async {
-    await _pump(tester, frosted: true);
+    await _pump(tester);
     expect(find.byType(BackdropFilter), findsNothing);
 
     // Still resizing: no blur yet.

@@ -14,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 /// gives way to [collapsed], [below] slides away under [pinned], and the
 /// collapsed hero stays on screen with [pinned] in it. Every step follows
 /// the scroll position. Without [pinned] (Today), [collapsed] is all that
-/// stays.
+/// stays. Collapsed, the gradient turns translucent over a blur of the
+/// list scrolling under it (#657).
 ///
 /// Heights come from the widgets themselves, measured each layout, so a
 /// French label or a large text size changes nothing.
@@ -26,13 +27,8 @@ class CollapsingHero extends StatefulWidget {
     this.below,
     this.gap = AppSpacing.md,
     this.belowGap = AppSpacing.sm,
-    this.frosted = false,
     super.key,
   });
-
-  /// Collapsed, the gradient turns translucent over a blur of the list
-  /// scrolling under it (#657, a prototype on Contacts).
-  final bool frosted;
 
   /// The top of the hero at rest: the full title and its actions.
   final Widget expanded;
@@ -118,7 +114,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
             // the hero resizes, and a blur whose strength never changes
             // frame by frame with the scroll (#657, laggy that way).
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: widget.frosted && t == 1 ? 1 : 0),
+              tween: Tween(end: t == 1 ? 1 : 0),
               duration: context.motion(AppMotion.quick),
               builder: (context, frost, _) => HeroPanel(
                 gap: 0,

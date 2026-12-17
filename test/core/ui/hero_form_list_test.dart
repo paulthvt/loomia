@@ -46,7 +46,8 @@ void main() {
     final back = tester.getRect(find.byType(BackButton));
     expect(back.top, greaterThanOrEqualTo(47));
     expect(back.bottom, lessThan(150));
-    // The collapsed hero covers the status bar: no frost over its gradient.
-    expect(find.byType(BackdropFilter), findsNothing);
+    // The hero's own frost only: the status bar's band stays off its
+    // gradient.
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 }
