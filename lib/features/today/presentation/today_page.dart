@@ -1092,66 +1092,42 @@ class _TodayViewState extends State<TodayView> {
         ('due' || 'done', AsyncData(:final value)) => _progress(value, tasks),
         _ => null,
       };
-      list = context.screenSize.isMobile
-          // The greeting, the goal and the card shrink to a compact bar that
-          // keeps today's progress on screen (#649).
-          ? CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                CollapsingHero(
-                  expanded: topBar,
-                  collapsed: CollapsedHeroBar(
-                    title: l10n.todayTitle,
-                    subtitle: l10n.todayDate(widget.now),
-                    progress: switch (progress) {
-                      (:final done, :final total) => (
-                        value: total == 0 ? 0.0 : done / total,
-                        label: l10n.todayDone(done, total),
-                      ),
-                      null => null,
-                    },
-                    account: widget.accountAction,
-                  ),
-                  below: belowTop.isEmpty
-                      ? null
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: belowTop,
-                        ),
-                  belowGap: goalLine != null ? AppSpacing.xs : AppSpacing.md,
-                  body: SliverPadding(
-                    padding: padding.add(
-                      const EdgeInsets.only(top: AppSpacing.lg),
-                    ),
-                    sliver: SliverList.list(children: pieces),
-                  ),
+      // Phone and tablet share one tree, the hero collapsing on a phone
+      // only: a rotation keeps the list's state (#666). The greeting, the
+      // goal and the card shrink to a compact bar that keeps today's
+      // progress on screen (#649).
+      list = CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          CollapsingHero(
+            collapses: context.screenSize.isMobile,
+            expanded: topBar,
+            collapsed: CollapsedHeroBar(
+              title: l10n.todayTitle,
+              subtitle: l10n.todayDate(widget.now),
+              progress: switch (progress) {
+                (:final done, :final total) => (
+                  value: total == 0 ? 0.0 : done / total,
+                  label: l10n.todayDone(done, total),
                 ),
-              ],
-            )
-          : StatusBarScrim(
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: padding,
-                children: [
-                  HeroPanel(
-                    gap: 0,
-                    children: [
-                      topBar,
-                      if (goalLine != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        goalLine,
-                      ],
-                      if (heroCard != null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        heroCard,
-                      ],
-                    ],
+                null => null,
+              },
+              account: widget.accountAction,
+            ),
+            below: belowTop.isEmpty
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: belowTop,
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  ...pieces,
-                ],
-              ),
-            );
+            belowGap: goalLine != null ? AppSpacing.xs : AppSpacing.md,
+            body: SliverPadding(
+              padding: padding.add(const EdgeInsets.only(top: AppSpacing.lg)),
+              sliver: SliverList.list(children: pieces),
+            ),
+          ),
+        ],
+      );
     }
 
     return Scaffold(
@@ -1166,10 +1142,19 @@ class _TodayViewState extends State<TodayView> {
             constraints: BoxConstraints(
               maxWidth: desktop ? double.infinity : _column,
             ),
-            child: RefreshIndicator(
-              onRefresh: widget.onRefresh,
-              edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-              child: list,
+            // The status bar's frost, for a tablet's list; a phone's collapsed
+            // hero covers the status bar itself.
+            child: StatusBarScrim(
+              child: NotificationListener<Notification>(
+                onNotification: context.screenSize.isMobile
+                    ? StatusBarScrim.hidesScroll
+                    : (_) => false,
+                child: RefreshIndicator(
+                  onRefresh: widget.onRefresh,
+                  edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
+                  child: list,
+                ),
+              ),
             ),
           ),
         ),

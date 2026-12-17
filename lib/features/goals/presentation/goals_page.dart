@@ -220,13 +220,15 @@ class GoalsView extends StatelessWidget {
                 Semantics(container: true, child: piece),
             ],
           )
-        : mobile
-        // The title and the volume card shrink to a compact bar that keeps
-        // the month's volume on screen (#662), as on Today.
-        ? CustomScrollView(
+        // Phone and tablet share one tree, the hero collapsing on a phone
+        // only: a rotation keeps the list's state (#666). The title and the
+        // volume card shrink to a compact bar that keeps the month's volume
+        // on screen (#662), as on Today.
+        : CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               CollapsingHero(
+                collapses: mobile,
                 expanded: topBar,
                 collapsed: CollapsedHeroBar(
                   title: l10n.goalsTitle,
@@ -264,23 +266,6 @@ class GoalsView extends StatelessWidget {
                   sliver: SliverList.list(children: content),
                 ),
               ),
-            ],
-          )
-        : ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            // The list runs under the floating bar, padded by its room.
-            padding: EdgeInsets.only(bottom: AppSpacing.md + bottom),
-            children: [
-              // From the screen's top edge, under the status bar.
-              HeroPanel(gap: AppSpacing.md, children: [topBar, ?heroCard]),
-              const SizedBox(height: AppSpacing.lg),
-              for (final piece in content)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: piece,
-                ),
             ],
           );
 

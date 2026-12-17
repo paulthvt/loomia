@@ -55,4 +55,30 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets('a rotation from a tablet keeps what a field holds (#666)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: HeroFormList(
+            title: 'Plan',
+            onBack: () {},
+            children: const [TextField()],
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '2 800');
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 800'), findsOneWidget);
+  });
 }

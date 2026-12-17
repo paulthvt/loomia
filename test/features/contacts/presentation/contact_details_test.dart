@@ -1081,7 +1081,7 @@ void main() {
         size: const Size(700, 600),
         scrim: true,
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
       expect(_frosted(tester), isTrue);
 
