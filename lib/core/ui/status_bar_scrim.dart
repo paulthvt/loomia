@@ -14,6 +14,19 @@ class StatusBarScrim extends StatefulWidget {
   /// Holds the list; only its outermost vertical scrollable counts.
   final Widget child;
 
+  /// For a [NotificationListener] around a list whose hero covers the status
+  /// bar itself (a phone's collapsing hero): stops every scroll away from the
+  /// top, so a scrim around the screen never frosts the gradient. "At the
+  /// top" still goes through: a scrim left on by the list it replaces (a
+  /// tablet's, before a rotation) turns off with the new list's first layout.
+  static bool hidesScroll(Notification notification) => switch (notification) {
+    ScrollNotification(:final metrics) ||
+    ScrollMetricsNotification(
+      :final metrics,
+    ) => metrics.pixels > metrics.minScrollExtent,
+    _ => false,
+  };
+
   @override
   State<StatusBarScrim> createState() => _StatusBarScrimState();
 }

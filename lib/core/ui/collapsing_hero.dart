@@ -134,26 +134,35 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                           child: Stack(
                             clipBehavior: Clip.hardEdge,
                             children: [
-                              if (t < .5)
-                                Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
+                              // Both stay mounted, the hidden one
+                              // offstage: a pending photo save keeps its
+                              // lock through a collapse (#660).
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: Visibility(
+                                  visible: t < .5,
+                                  maintainState: true,
                                   child: Opacity(
-                                    opacity: 1 - t * 2,
+                                    opacity: math.max(0, 1 - t * 2),
                                     child: widget.expanded,
                                   ),
-                                )
-                              else
-                                Positioned(
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                child: Visibility(
+                                  visible: t >= .5,
+                                  maintainState: true,
                                   child: Opacity(
-                                    opacity: t * 2 - 1,
+                                    opacity: math.max(0, t * 2 - 1),
                                     child: widget.collapsed,
                                   ),
                                 ),
+                              ),
                             ],
                           ),
                         ),
@@ -172,9 +181,14 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                                   padding: EdgeInsets.only(
                                     top: widget.belowGap,
                                   ),
-                                  child: t == 1
-                                      ? const SizedBox.shrink()
-                                      : Opacity(opacity: 1 - t, child: below),
+                                  child: Visibility(
+                                    visible: t < 1,
+                                    maintainState: true,
+                                    child: Opacity(
+                                      opacity: 1 - t,
+                                      child: below,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
