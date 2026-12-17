@@ -206,40 +206,95 @@ class DetailHero extends StatelessWidget {
   final VoidCallback? onBack;
   final bool band;
 
+  /// Back, then edit and delete; with [title] between them once collapsed.
+  Widget _bar(BuildContext context, {Widget? title}) {
+    final back = onBack;
+    return Row(
+      spacing: AppSpacing.sm,
+      children: [
+        if (back != null)
+          BackButton(onPressed: back, style: HeroIconButton.styleOf(context)),
+        if (title != null) Expanded(child: title) else const Spacer(),
+        HeroIconButton(
+          icon: Icons.edit_rounded,
+          tooltip: editTooltip,
+          onPressed: onEdit,
+        ),
+        HeroIconButton(
+          icon: Icons.delete_rounded,
+          tooltip: deleteTooltip,
+          onPressed: onDelete,
+        ),
+      ],
+    );
+  }
+
+  Widget _title(BuildContext context) => Text(
+    title,
+    style: AppTypography.headline.copyWith(
+      color: LoomiaColors.of(context).onHero,
+    ),
+  );
+
+  /// A phone's or a tablet's page: this hero over [children]. On a phone
+  /// it shrinks to one bar as they scroll (#664), back, the title, edit and
+  /// delete; the lines slide away under it. A tablet's scrolls away whole,
+  /// in the same tree: a rotation keeps what [children] hold.
+  Widget collapsing(List<Widget> children) => Builder(
+    builder: (context) => NotificationListener<Notification>(
+      // A phone's bar covers the status bar itself: a StatusBarScrim
+      // around the screen would frost the gradient.
+      onNotification: context.screenSize.isMobile
+          ? StatusBarScrim.hidesScroll
+          : (_) => false,
+      child: CustomScrollView(
+        slivers: [
+          CollapsingHero(
+            collapses: context.screenSize.isMobile,
+            expanded: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.md,
+              children: [_bar(context), _title(context)],
+            ),
+            collapsed: _bar(
+              context,
+              title: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleLarge.copyWith(
+                    color: LoomiaColors.of(context).onHero,
+                  ),
+                ),
+              ),
+            ),
+            below: lines.isEmpty
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: lines,
+                  ),
+            belowGap: AppSpacing.md,
+            body: SliverPadding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              sliver: SliverList.list(children: children),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final back = onBack;
     return HeroPanel(
       shape: band ? HeroShape.band : HeroShape.screenTop,
       gap: AppSpacing.md,
       children: [
-        Row(
-          spacing: AppSpacing.sm,
-          children: [
-            if (back != null)
-              BackButton(
-                onPressed: back,
-                style: HeroIconButton.styleOf(context),
-              ),
-            const Spacer(),
-            HeroIconButton(
-              icon: Icons.edit_rounded,
-              tooltip: editTooltip,
-              onPressed: onEdit,
-            ),
-            HeroIconButton(
-              icon: Icons.delete_rounded,
-              tooltip: deleteTooltip,
-              onPressed: onDelete,
-            ),
-          ],
-        ),
-        Text(
-          title,
-          style: AppTypography.headline.copyWith(
-            color: LoomiaColors.of(context).onHero,
-          ),
-        ),
+        _bar(context),
+        _title(context),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: lines),
       ],
     );

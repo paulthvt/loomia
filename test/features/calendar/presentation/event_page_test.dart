@@ -9,6 +9,7 @@ import 'package:loomia/core/ui/contact_row.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/calendar/domain/sent_follow_up.dart';
@@ -115,6 +116,25 @@ Future<void> _pumpView(
   );
   await tester.pumpAndSettle();
 }
+
+// The status bar's own band, not a collapsed hero's frost.
+bool scrimFrosted(WidgetTester tester) =>
+    tester
+        .widgetList<BackdropFilter>(
+          find.descendant(
+            of: find.byType(StatusBarScrim),
+            matching: find.byType(BackdropFilter),
+          ),
+        )
+        .length >
+    tester
+        .widgetList<BackdropFilter>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(BackdropFilter),
+          ),
+        )
+        .length;
 
 void main() {
   testWidgets('what, when, where, the link and the notes', (tester) async {
@@ -1344,6 +1364,41 @@ void main() {
       for (final label in mentorat.reportFields) {
         expect(field(label), findsOneWidget);
       }
+    });
+
+    testWidgets('a rotation to a phone keeps what is being typed (#664)', (
+      tester,
+    ) async {
+      final events = await open(tester, [call()], size: const Size(700, 1600));
+
+      await tester.enterText(field('Topics covered'), 'Her kit');
+      await tester.pump(const Duration(milliseconds: 300));
+      tester.view.physicalSize = const Size(390, 1600);
+      await tester.pump();
+
+      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(find.text('Her kit'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(
+        events.calls.where((call) => call == 'saveReport(e1)'),
+        hasLength(1),
+      );
+      expect(events.store.last.report?.first.text, 'Her kit');
+    });
+
+    testWidgets('tablet scrolled, then a phone: the status bar frost goes', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(top: 47);
+      await open(tester, [call()], size: const Size(700, 900));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(scrimFrosted(tester), isTrue);
+
+      tester.view.physicalSize = const Size(390, 900);
+      await tester.pumpAndSettle();
+      expect(scrimFrosted(tester), isFalse);
     });
 
     testWidgets('leaving before the second is up still saves', (tester) async {
