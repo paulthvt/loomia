@@ -118,69 +118,76 @@ class _CollapsingHeroState extends State<CollapsingHero> {
           final top = lerpDouble(_expandedHeight, _collapsedHeight, t)!;
           return SizedBox(
             height: height,
-            // Frosted once fully collapsed only, the gradient eased in: no
-            // blur while the hero resizes, either way (off from the first
-            // frame of an expand), and a blur whose strength never changes
-            // frame by frame with the scroll (#657, laggy that way).
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: t == 1 ? 1 : 0),
-              duration: context.motion(AppMotion.quick),
-              builder: (context, frost, _) => HeroPanel(
-                gap: 0,
-                frost: frost,
-                blur: t == 1,
-                children: [
-                  SizedBox(
-                    height: math.max(0, height - padding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // One of the two at a time, each faded out by the
-                        // middle: the swap there is invisible.
-                        SizedBox(
-                          height: top,
-                          child: Stack(
-                            clipBehavior: Clip.hardEdge,
-                            children: [
-                              // Both stay mounted, the hidden one
-                              // offstage: a pending photo save keeps its
-                              // lock through a collapse (#660).
-                              Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                child: Visibility(
-                                  visible: t < .5,
-                                  maintainState: true,
-                                  child: Opacity(
-                                    opacity: math.max(0, 1 - t * 2),
-                                    child: widget.expanded,
+            // Cut to the panel's own shape: what slides under it never shows
+            // past its edge, and a card's shadow keeps the panel's padding.
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(AppRadii.hero),
+              ),
+              // Frosted once fully collapsed only, the gradient eased in: no
+              // blur while the hero resizes, either way (off from the first
+              // frame of an expand), and a blur whose strength never changes
+              // frame by frame with the scroll (#657, laggy that way).
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: t == 1 ? 1 : 0),
+                duration: context.motion(AppMotion.quick),
+                builder: (context, frost, _) => HeroPanel(
+                  gap: 0,
+                  frost: frost,
+                  blur: t == 1,
+                  children: [
+                    SizedBox(
+                      height: math.max(0, height - padding),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // One of the two at a time, each faded out by the
+                          // middle: the swap there is invisible.
+                          SizedBox(
+                            height: top,
+                            child: Stack(
+                              clipBehavior: Clip.hardEdge,
+                              children: [
+                                // Both stay mounted, the hidden one
+                                // offstage: a pending photo save keeps its
+                                // lock through a collapse (#660).
+                                Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Visibility(
+                                    visible: t < .5,
+                                    maintainState: true,
+                                    child: Opacity(
+                                      opacity: math.max(0, 1 - t * 2),
+                                      child: widget.expanded,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                child: Visibility(
-                                  visible: t >= .5,
-                                  maintainState: true,
-                                  child: Opacity(
-                                    opacity: math.max(0, t * 2 - 1),
-                                    child: widget.collapsed,
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Visibility(
+                                    visible: t >= .5,
+                                    maintainState: true,
+                                    child: Opacity(
+                                      opacity: math.max(0, t * 2 - 1),
+                                      child: widget.collapsed,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        ...pinned,
-                        if (below != null)
-                          // What is left of the hero's height: [below] slides
-                          // under the pinned part, cut at the hero's edge.
-                          Expanded(
-                            child: ClipRect(
-                              clipper: const _BelowClip(),
+                          ...pinned,
+                          if (below != null)
+                            // What is left of the hero's height: [below] slides
+                            // under the pinned part, cut at the hero's edge
+                            // (the clip around the panel). Gone by the middle,
+                            // as [expanded]: a tall card never lingers half
+                            // seen (#662).
+                            Expanded(
                               child: OverflowBox(
                                 alignment: Alignment.topCenter,
                                 minHeight: 0,
@@ -190,21 +197,21 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                                     top: widget.belowGap,
                                   ),
                                   child: Visibility(
-                                    visible: t < 1,
+                                    visible: t < .5,
                                     maintainState: true,
                                     child: Opacity(
-                                      opacity: 1 - t,
+                                      opacity: math.max(0, 1 - t * 2),
                                       child: below,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -306,27 +313,6 @@ class CollapsedHeroBar extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Cuts [CollapsingHero.below] where it slides under the hero's edge: at
-/// its bottom, and no closer than the panel's own bottom padding, so a
-/// card's shadow keeps the room it has at rest. Not at the sides or top.
-class _BelowClip extends CustomClipper<Rect> {
-  const _BelowClip();
-
-  // Wider than any shadow; only the bottom edge matters.
-  static const double _free = 1000;
-
-  @override
-  Rect getClip(Size size) => Rect.fromLTRB(
-    -_free,
-    -_free,
-    size.width + _free,
-    size.height + HeroPanel.defaultPadding.bottom,
-  );
-
-  @override
-  bool shouldReclip(_BelowClip oldClipper) => false;
 }
 
 /// A copy laid out for its height only: never painted, tapped or read out,
