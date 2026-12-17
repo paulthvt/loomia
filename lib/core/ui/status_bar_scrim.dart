@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:loomia/app/theme/app_theme.dart';
+import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The status bar's band, frosted: the screen's background colour over a blur, over a list
@@ -33,6 +34,18 @@ class StatusBarScrim extends StatefulWidget {
 
 class _StatusBarScrimState extends State<StatusBarScrim> {
   var _scrolled = false;
+  ScreenSize? _size;
+
+  // A rotation keeps the list, so no first layout at its top turns the band
+  // off: a tablet's frost would stay over a phone's hero, whose listener
+  // lets no later scroll through.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = context.screenSize;
+    if (_size != null && size != _size) _scrolled = false;
+    _size = size;
+  }
 
   // Scrolls, and a new list's first layout: a step that replaces a scrolled
   // one starts at its top and sends no scroll.
