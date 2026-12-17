@@ -110,8 +110,9 @@ class _CollapsingHeroState extends State<CollapsingHero> {
           final top = lerpDouble(_expandedHeight, _collapsedHeight, t)!;
           return SizedBox(
             height: height,
-            // Frosted once fully collapsed only, eased in: no blur while
-            // the hero resizes, and a blur whose strength never changes
+            // Frosted once fully collapsed only, the gradient eased in: no
+            // blur while the hero resizes, either way (off from the first
+            // frame of an expand), and a blur whose strength never changes
             // frame by frame with the scroll (#657, laggy that way).
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: t == 1 ? 1 : 0),
@@ -119,6 +120,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
               builder: (context, frost, _) => HeroPanel(
                 gap: 0,
                 frost: frost,
+                blur: t == 1,
                 children: [
                   SizedBox(
                     height: math.max(0, height - padding),

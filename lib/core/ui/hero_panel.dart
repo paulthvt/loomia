@@ -28,13 +28,17 @@ class HeroPanel extends StatelessWidget {
     this.gap = AppSpacing.lg,
     this.padding = defaultPadding,
     this.frost = 0,
+    this.blur = false,
     super.key,
   });
 
   /// From 0, opaque, to 1: the gradient turns translucent over a blur of
-  /// what is under it (a collapsed hero over its list, #657). The blur is
-  /// the same strength whenever [frost] is above 0: only the gradient fades.
+  /// what is under it (a collapsed hero over its list, #657), with [blur].
   final double frost;
+
+  /// The blur under [frost], on or off, never inserted: the panel's
+  /// widgets stay mounted (a focused search keeps its keyboard).
+  final bool blur;
 
   /// Around the children; a screen-top panel adds the status bar's height.
   static const EdgeInsets defaultPadding = EdgeInsets.fromLTRB(
@@ -96,10 +100,11 @@ class HeroPanel extends StatelessWidget {
         ),
       ),
     );
-    if (frost == 0) return panel;
     return ClipRRect(
       borderRadius: borderRadius,
+      clipBehavior: blur ? Clip.antiAlias : Clip.none,
       child: BackdropFilter(
+        enabled: blur,
         filter: ImageFilter.blur(
           sigmaX: AppElevation.frostBlur,
           sigmaY: AppElevation.frostBlur,

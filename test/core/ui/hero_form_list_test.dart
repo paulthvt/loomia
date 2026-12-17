@@ -48,6 +48,11 @@ void main() {
     expect(back.bottom, lessThan(150));
     // The hero's own frost only: the status bar's band stays off its
     // gradient.
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(
+      tester
+          .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+          .where((filter) => filter.enabled),
+      hasLength(1),
+    );
   });
 }
