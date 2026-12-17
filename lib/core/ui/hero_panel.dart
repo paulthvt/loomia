@@ -7,6 +7,7 @@ import 'package:loomia/app/theme/app_typography.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/ui/collapsing_hero.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hero panel shape: screen-top paints under the status bar with bottom-only
@@ -466,10 +467,8 @@ class HeroFormList extends StatelessWidget {
       // bar; the subtitle and the footer slide away (#656).
       return NotificationListener<Notification>(
         // The bar covers the status bar itself: a StatusBarScrim around
-        // the screen would frost the gradient, so it never hears a scroll.
-        onNotification: (notification) =>
-            notification is ScrollNotification ||
-            notification is ScrollMetricsNotification,
+        // the screen would frost the gradient.
+        onNotification: StatusBarScrim.hidesScroll,
         child: CustomScrollView(
           slivers: [
             CollapsingHero(

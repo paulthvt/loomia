@@ -6,6 +6,27 @@ import 'package:material_ui/material_ui.dart';
 
 const _pinned = Key('pinned');
 
+var _mounts = 0;
+
+/// The expanded title, counting how often it is built from scratch.
+class _Mounted extends StatefulWidget {
+  const _Mounted();
+
+  @override
+  State<_Mounted> createState() => _MountedState();
+}
+
+class _MountedState extends State<_Mounted> {
+  @override
+  void initState() {
+    super.initState();
+    _mounts++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('Big title');
+}
+
 Future<void> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -17,7 +38,7 @@ Future<void> _pump(WidgetTester tester) async {
         body: CustomScrollView(
           slivers: [
             const CollapsingHero(
-              expanded: SizedBox(height: 120, child: Text('Big title')),
+              expanded: SizedBox(height: 120, child: _Mounted()),
               collapsed: SizedBox(height: 40, child: Text('Small title')),
               pinned: SizedBox(key: _pinned, height: 48, child: TextField()),
               below: SizedBox(height: 90, child: Text('Filters')),
@@ -131,6 +152,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(_blurs(tester), isTrue);
     expect(_focused(tester), isTrue);
+  });
+
+  testWidgets('a part keeps its state through a collapse (#660)', (
+    tester,
+  ) async {
+    await _pump(tester);
+    // The measuring copy has one of its own.
+    final atRest = _mounts;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(find.text('Big title'), findsNothing);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.text('Big title'), findsOneWidget);
+    // Its pending work (a photo save's lock) is still there.
+    expect(_mounts, atRest);
   });
 }
 

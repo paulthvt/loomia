@@ -15,6 +15,7 @@ import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/loomia_progress_bar.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
@@ -768,10 +769,8 @@ class ContactDetails extends StatelessWidget {
       // compact bar; tags, LRP and the buttons slide away (#660).
       return NotificationListener<Notification>(
         // The bar covers the status bar itself: the page's StatusBarScrim
-        // would frost the gradient, so it never hears a scroll.
-        onNotification: (notification) =>
-            notification is ScrollNotification ||
-            notification is ScrollMetricsNotification,
+        // would frost the gradient.
+        onNotification: StatusBarScrim.hidesScroll,
         child: RefreshIndicator(
           onRefresh: onRefresh,
           child: CustomScrollView(

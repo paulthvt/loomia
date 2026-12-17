@@ -5,6 +5,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
@@ -80,6 +81,7 @@ Future<_Calls> _pump(
   BusinessModel model = BusinessModel.other,
   List<Tag> tags = const [],
   ContactSharing? sharing,
+  bool scrim = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -92,29 +94,32 @@ Future<_Calls> _pump(
       supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light,
       home: Scaffold(
-        body: ContactDetails(
-          person: person,
-          model: model,
-          onStatus: calls.statuses.add,
-          onEdit: calls.edits.add,
-          onDelete: () => calls.deletes++,
-          onLog: () => calls.logs++,
-          onMove: calls.moves.add,
-          onLaunch: calls.launched.add,
-          onMessage: () => calls.messages++,
-          onRefresh: () async {},
-          onChangeWorkflow: () => calls.workflowChanges++,
-          onPause: () => calls.pauses++,
-          onResume: () => calls.resumes++,
-          onChoosePhoto: () async => calls.photoChoices++,
-          onRemovePhoto: () async => calls.photoRemovals++,
-          onLoyalty: () => calls.loyalty++,
-          tags: tags,
-          onTags: () => calls.tagSheets++,
-          workflowName: workflowName,
-          sharing: sharing,
-          onInvite: () => calls.invites++,
-          onStopSharing: () => calls.stops++,
+        body: _MaybeScrim(
+          scrim: scrim,
+          child: ContactDetails(
+            person: person,
+            model: model,
+            onStatus: calls.statuses.add,
+            onEdit: calls.edits.add,
+            onDelete: () => calls.deletes++,
+            onLog: () => calls.logs++,
+            onMove: calls.moves.add,
+            onLaunch: calls.launched.add,
+            onMessage: () => calls.messages++,
+            onRefresh: () async {},
+            onChangeWorkflow: () => calls.workflowChanges++,
+            onPause: () => calls.pauses++,
+            onResume: () => calls.resumes++,
+            onChoosePhoto: () async => calls.photoChoices++,
+            onRemovePhoto: () async => calls.photoRemovals++,
+            onLoyalty: () => calls.loyalty++,
+            tags: tags,
+            onTags: () => calls.tagSheets++,
+            workflowName: workflowName,
+            sharing: sharing,
+            onInvite: () => calls.invites++,
+            onStopSharing: () => calls.stops++,
+          ),
         ),
       ),
     ),
@@ -122,6 +127,22 @@ Future<_Calls> _pump(
   await tester.pumpAndSettle();
   return calls;
 }
+
+/// The page's StatusBarScrim, when the test asks for it.
+class _MaybeScrim extends StatelessWidget {
+  const _MaybeScrim({required this.scrim, required this.child});
+
+  final bool scrim;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      scrim ? StatusBarScrim(child: child) : child;
+}
+
+bool _frosted(WidgetTester tester) => tester
+    .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+    .any((filter) => filter.enabled);
 
 void main() {
   group('tags', () {
@@ -1038,6 +1059,36 @@ void main() {
       expect(find.byTooltip('More'), findsOneWidget);
       await tester.tap(find.byTooltip('Message'));
       expect(calls.messages, 1);
+    },
+  );
+
+  testWidgets(
+    'tablet scrolled, then a phone: the status bar frost does not stay on',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 47);
+      await _pump(
+        tester,
+        _person(
+          stage: Stage.team,
+          phone: '0612345678',
+          email: 'marie@example.com',
+          instagram: '@marie',
+          needs: 'Sleep',
+          bio: 'Met at the fair',
+          ownGoal: 'Two customers a month',
+          stuckOn: 'Finding time',
+        ),
+        size: const Size(700, 600),
+        scrim: true,
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(_frosted(tester), isTrue);
+
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(_frosted(tester), isFalse);
     },
   );
 }
