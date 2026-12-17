@@ -291,6 +291,15 @@ void main() {
     expect(adds, 1);
   });
 
+  testWidgets('phone: an empty book still shows its empty state', (
+    tester,
+  ) async {
+    await _pump(tester, people: const [], size: _phone);
+
+    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Add someone'), findsOneWidget);
+  });
+
   testWidgets('tapping a row opens that person', (tester) async {
     Person? opened;
     await _pump(tester, onOpen: (person) => opened = person);
