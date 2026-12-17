@@ -7,6 +7,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/layout/content_columns.dart';
 import 'package:loomia/core/ui/avatar_control.dart';
+import 'package:loomia/core/ui/collapsing_hero.dart';
 import 'package:loomia/core/ui/fact_row.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
@@ -395,60 +396,56 @@ class ContactDetails extends StatelessWidget {
     final backButton = back == null
         ? null
         : BackButton(onPressed: back, style: HeroIconButton.styleOf(context));
+    // Phones and tablets: back and ⋯ on a row of their own; the desktop
+    // pane puts ⋯ beside the name.
+    final topRow = Row(children: [?backButton, const Spacer(), more]);
+    final personRow = Row(
+      spacing: AppSpacing.md,
+      children: [if (desktop) ?backButton, avatar, identity, if (desktop) more],
+    );
+    final heroRest = [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _StageChip(label: stageLabel(l10n, person.stage)),
+              for (final tag in tags)
+                TagChip(
+                  label: tag.name,
+                  color: tag.color,
+                  onTap: onTags,
+                  onHero: true,
+                ),
+              TagAction(empty: tags.isEmpty, onTap: onTags, onHero: true),
+            ],
+          ),
+          if (person.stage != Stage.prospect) loyalty(),
+        ],
+      ),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          // Halves on a phone, at their own width in the desktop pane;
+          // stacked when a large text size or a longer translation would
+          // not fit, so a label never breaks mid-word.
+          final half = desktop
+              ? 0.0
+              : (constraints.maxWidth - AppSpacing.sm) / 2;
+          return OverflowBar(
+            spacing: AppSpacing.sm,
+            overflowSpacing: AppSpacing.sm,
+            children: buttons(half),
+          );
+        },
+      ),
+    ];
     final hero = HeroPanel(
       shape: desktop ? HeroShape.band : HeroShape.screenTop,
       gap: AppSpacing.md,
-      children: [
-        // Phones and tablets: back and ⋯ on a row of their own; the desktop
-        // pane puts ⋯ beside the name.
-        if (!desktop) Row(children: [?backButton, const Spacer(), more]),
-        Row(
-          spacing: AppSpacing.md,
-          children: [
-            if (desktop) ?backButton,
-            avatar,
-            identity,
-            if (desktop) more,
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _StageChip(label: stageLabel(l10n, person.stage)),
-                for (final tag in tags)
-                  TagChip(
-                    label: tag.name,
-                    color: tag.color,
-                    onTap: onTags,
-                    onHero: true,
-                  ),
-                TagAction(empty: tags.isEmpty, onTap: onTags, onHero: true),
-              ],
-            ),
-            if (person.stage != Stage.prospect) loyalty(),
-          ],
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            // Halves on a phone, at their own width in the desktop pane;
-            // stacked when a large text size or a longer translation would
-            // not fit, so a label never breaks mid-word.
-            final half = desktop
-                ? 0.0
-                : (constraints.maxWidth - AppSpacing.sm) / 2;
-            return OverflowBar(
-              spacing: AppSpacing.sm,
-              overflowSpacing: AppSpacing.sm,
-              children: buttons(half),
-            );
-          },
-        ),
-      ],
+      children: [if (!desktop) topRow, personRow, ...heroRest],
     );
 
     final whereItStands = [
@@ -758,6 +755,92 @@ class ContactDetails extends StatelessWidget {
       ],
     ];
 
+    final phoneSections = spaced([
+      whereItStands,
+      [?nextStep],
+      sharedGoals,
+      aimingFor,
+      whatYouKnow,
+      [?history],
+    ]);
+    if (context.screenSize.isMobile) {
+      // Scrolled, the hero keeps back, who it is, Message and ⋯ in a
+      // compact bar; tags, LRP and the buttons slide away (#660).
+      return NotificationListener<Notification>(
+        // The bar covers the status bar itself: the page's StatusBarScrim
+        // would frost the gradient, so it never hears a scroll.
+        onNotification: (notification) =>
+            notification is ScrollNotification ||
+            notification is ScrollMetricsNotification,
+        child: RefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              CollapsingHero(
+                expanded: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.md,
+                  children: [topRow, personRow],
+                ),
+                collapsed: Row(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    ?backButton,
+                    LoomiaAvatar(
+                      name: person.name,
+                      photo: photo,
+                      size: AvatarSize.dense,
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          person.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleLarge.copyWith(
+                            color: colors.onHero,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // White with the primary icon, as the Message button.
+                    IconButton(
+                      tooltip: l10n.contactMessage,
+                      onPressed: onMessage,
+                      icon: const Icon(Icons.chat_bubble_rounded),
+                      style: HeroIconButton.styleOf(context).copyWith(
+                        backgroundColor: WidgetStatePropertyAll(colors.onHero),
+                        foregroundColor: WidgetStatePropertyAll(
+                          theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    more,
+                  ],
+                ),
+                below: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.md,
+                  children: heroRest,
+                ),
+                belowGap: AppSpacing.md,
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                ),
+                sliver: SliverList.list(children: phoneSections),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
@@ -786,14 +869,7 @@ class ContactDetails extends StatelessWidget {
             : [
                 hero,
                 const SizedBox(height: AppSpacing.lg),
-                for (final child in spaced([
-                  whereItStands,
-                  [?nextStep],
-                  sharedGoals,
-                  aimingFor,
-                  whatYouKnow,
-                  [?history],
-                ]))
+                for (final child in phoneSections)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,

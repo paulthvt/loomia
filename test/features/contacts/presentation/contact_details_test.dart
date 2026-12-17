@@ -1009,4 +1009,35 @@ void main() {
       expect(calls.stops, 1);
     });
   });
+
+  testWidgets(
+    'phone, scrolled: back, the name, Message and ⋯ stay; the rest goes',
+    (tester) async {
+      final calls = await _pump(
+        tester,
+        _person(
+          stage: Stage.team,
+          phone: '0612345678',
+          email: 'marie@example.com',
+          instagram: '@marie',
+          needs: 'Sleep',
+          bio: 'Met at the fair',
+          ownGoal: 'Two customers a month',
+          stuckOn: 'Finding time',
+        ),
+        size: const Size(390, 700),
+      );
+      expect(find.text('Call'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Marie Dupont'), findsOneWidget);
+      expect(find.text('Team since March 2026'), findsNothing);
+      expect(find.text('Call'), findsNothing);
+      expect(find.byTooltip('More'), findsOneWidget);
+      await tester.tap(find.byTooltip('Message'));
+      expect(calls.messages, 1);
+    },
+  );
 }
