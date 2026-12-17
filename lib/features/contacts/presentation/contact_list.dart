@@ -509,6 +509,10 @@ class _ContactListState extends State<ContactList> {
           child: piece,
         ),
     ];
+    final body = SliverPadding(
+      padding: bottomPadding,
+      sliver: SliverList.list(children: pieces),
+    );
     final list = RefreshIndicator(
       onRefresh: widget.onRefresh,
       edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
@@ -519,9 +523,12 @@ class _ContactListState extends State<ContactList> {
               controller: _scroll,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                if (people.isEmpty)
-                  SliverToBoxAdapter(child: hero)
-                else
+                // An empty book has nothing to collapse over: the hero, then
+                // the empty state.
+                if (people.isEmpty) ...[
+                  SliverToBoxAdapter(child: hero),
+                  body,
+                ] else
                   CollapsingHero(
                     expanded: topBar,
                     collapsed:
@@ -542,11 +549,8 @@ class _ContactListState extends State<ContactList> {
                         ),
                     pinned: search,
                     below: filters,
+                    body: body,
                   ),
-                SliverPadding(
-                  padding: bottomPadding,
-                  sliver: SliverList.list(children: pieces),
-                ),
               ],
             )
           // Its hero paints under the status bar; frosted once scrolled.

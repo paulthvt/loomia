@@ -825,15 +825,15 @@ class ContactDetails extends StatelessWidget {
                   children: heroRest,
                 ),
                 belowGap: AppSpacing.md,
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
+                body: SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                  ),
+                  sliver: SliverList.list(children: phoneSections),
                 ),
-                sliver: SliverList.list(children: phoneSections),
               ),
             ],
           ),

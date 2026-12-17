@@ -361,4 +361,32 @@ void main() {
     // Closed, October not planned yet: the card offers October alone.
     expect(find.text('Plan October'), findsOneWidget);
   });
+
+  testWidgets(
+    'phone, scrolled: Goals, the days left and the volume bar stay (#662)',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 520)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpGoals(
+        tester,
+        AsyncData(month(plan: full, progress: progress, forecast: 1)),
+      );
+      expect(find.text('1,840 of 2,800 PV'), findsNothing);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HeroCard), findsNothing);
+      expect(find.text('Goals'), findsOneWidget);
+      expect(find.text('11 days left in September'), findsOneWidget);
+      expect(find.text('1,840 of 2,800 PV'), findsOneWidget);
+      final bar = tester.widget<LoomiaProgressBar>(
+        find.byType(LoomiaProgressBar),
+      );
+      expect(bar.tone, ProgressTone.onHero);
+      expect(bar.value, closeTo(1840 / 2800, 0.001));
+    },
+  );
 }

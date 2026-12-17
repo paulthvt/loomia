@@ -2176,6 +2176,15 @@
     "description": "After this month's volume when there is no target, e.g. '1 840 PV this month'.",
     "placeholders": { "model": { "type": "String" } }
   },
+  "goalsVolumeProgress": "{model, select, doterra{{done} of {target} PV} other{{done} of {target}}}",
+  "@goalsVolumeProgress": {
+    "description": "Goals on a phone, its hero collapsed: the month's own volume so far against the plan, beside a slim bar. dōTERRA names the unit (PV); other companies have none.",
+    "placeholders": {
+      "model": {"type": "String"},
+      "done": {"type": "String"},
+      "target": {"type": "String"}
+    }
+  },
   "goalPercentPlanned": "{percent}% of what you planned",
   "@goalPercentPlanned": {
     "description": "Under the volume bar: how far the month is, against the user's own target.",

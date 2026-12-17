@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/app/shell/app_shell.dart';
-import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
@@ -19,7 +18,6 @@ import 'package:loomia/core/ui/fade_swap.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
-import 'package:loomia/core/ui/loomia_progress_bar.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -1102,10 +1100,16 @@ class _TodayViewState extends State<TodayView> {
               slivers: [
                 CollapsingHero(
                   expanded: topBar,
-                  collapsed: _CollapsedToday(
+                  collapsed: CollapsedHeroBar(
                     title: l10n.todayTitle,
-                    date: l10n.todayDate(widget.now),
-                    progress: progress,
+                    subtitle: l10n.todayDate(widget.now),
+                    progress: switch (progress) {
+                      (:final done, :final total) => (
+                        value: total == 0 ? 0.0 : done / total,
+                        label: l10n.todayDone(done, total),
+                      ),
+                      null => null,
+                    },
                     account: widget.accountAction,
                   ),
                   below: belowTop.isEmpty
@@ -1115,12 +1119,12 @@ class _TodayViewState extends State<TodayView> {
                           children: belowTop,
                         ),
                   belowGap: goalLine != null ? AppSpacing.xs : AppSpacing.md,
-                ),
-                SliverPadding(
-                  padding: padding.add(
-                    const EdgeInsets.only(top: AppSpacing.lg),
+                  body: SliverPadding(
+                    padding: padding.add(
+                      const EdgeInsets.only(top: AppSpacing.lg),
+                    ),
+                    sliver: SliverList.list(children: pieces),
                   ),
-                  sliver: SliverList.list(children: pieces),
                 ),
               ],
             )
@@ -1555,75 +1559,3 @@ String loyaltyRenewsText(
   l10n.loyaltyLabel(model.name),
   renewal,
 );
-
-/// Today's hero once its list has scrolled, on a phone (#649): "Today", the
-/// date under it, the account; then today's progress, the one thing kept on
-/// screen from the card.
-class _CollapsedToday extends StatelessWidget {
-  const _CollapsedToday({
-    required this.title,
-    required this.date,
-    required this.progress,
-    required this.account,
-  });
-
-  final String title;
-  final String date;
-  final ({int done, int total})? progress;
-  final Widget? account;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = LoomiaColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final account = this.account;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          spacing: AppSpacing.sm,
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleLarge?.copyWith(
-                        color: colors.onHero,
-                      ),
-                    ),
-                    Text(
-                      date,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onHeroQuiet,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            ?account,
-          ],
-        ),
-        if (progress case (:final done, :final total)) ...[
-          const SizedBox(height: AppSpacing.md),
-          LoomiaProgressBar(
-            tone: ProgressTone.onHero,
-            value: total == 0 ? 0 : done / total,
-            leadingLabel: l10n.todayDone(done, total),
-          ),
-        ],
-      ],
-    );
-  }
-}

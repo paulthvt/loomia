@@ -259,14 +259,16 @@ void main() {
     expect(find.byType(StageFilter), findsOneWidget);
     expect(find.text('Contacts'), findsOneWidget);
 
-    // Collapsed again, the pinned search still searches: one row is too
-    // short to scroll, so the hero opens back up.
+    // Collapsed again, the pinned search still searches. One row is short,
+    // but the hero keeps its room (#662): it stays collapsed, the search
+    // where it was.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Person 28');
     await tester.pumpAndSettle();
     expect(find.byType(ContactRow), findsOneWidget);
-    expect(find.byType(StageFilter), findsOneWidget);
+    expect(find.byType(StageFilter), findsNothing);
+    expect(tester.getRect(find.byType(TextField)).bottom, lessThan(200));
   });
 
   testWidgets('nothing matching says so in one line', (tester) async {
@@ -287,6 +289,15 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Add someone'));
     expect(adds, 1);
+  });
+
+  testWidgets('phone: an empty book still shows its empty state', (
+    tester,
+  ) async {
+    await _pump(tester, people: const [], size: _phone);
+
+    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Add someone'), findsOneWidget);
   });
 
   testWidgets('tapping a row opens that person', (tester) async {
