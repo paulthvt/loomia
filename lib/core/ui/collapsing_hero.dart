@@ -74,6 +74,13 @@ class _CollapsingHeroState extends State<CollapsingHero> {
   double _maxExtent = 0;
   double _minExtent = 0;
 
+  // The live parts move between a phone's resizing header and a tablet's
+  // plain panel, kept by these: a rotation keeps their state, a pending
+  // photo save its lock (#666).
+  final _expandedKey = GlobalKey();
+  final _pinnedKey = GlobalKey();
+  final _belowKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final below = widget.below;
@@ -83,6 +90,16 @@ class _CollapsingHeroState extends State<CollapsingHero> {
         pinned,
       ],
     ];
+    final expanded = KeyedSubtree(key: _expandedKey, child: widget.expanded);
+    final livePinned = [
+      if (widget.pinned case final pinned?) ...[
+        SizedBox(height: widget.gap),
+        KeyedSubtree(key: _pinnedKey, child: pinned),
+      ],
+    ];
+    final liveBelow = below == null
+        ? null
+        : KeyedSubtree(key: _belowKey, child: below);
     final padding =
         HeroPanel.defaultPadding.vertical + MediaQuery.paddingOf(context).top;
     final header = SliverResizingHeader(
@@ -166,7 +183,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                                     maintainState: true,
                                     child: Opacity(
                                       opacity: math.max(0, 1 - t * 2),
-                                      child: widget.expanded,
+                                      child: expanded,
                                     ),
                                   ),
                                 ),
@@ -186,8 +203,8 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                               ],
                             ),
                           ),
-                          ...pinned,
-                          if (below != null)
+                          ...livePinned,
+                          if (liveBelow != null)
                             // What is left of the hero's height: [below] slides
                             // under the pinned part, cut at the hero's edge
                             // (the clip around the panel). Gone by the middle,
@@ -207,7 +224,7 @@ class _CollapsingHeroState extends State<CollapsingHero> {
                                     maintainState: true,
                                     child: Opacity(
                                       opacity: math.max(0, 1 - t * 2),
-                                      child: below,
+                                      child: liveBelow,
                                     ),
                                   ),
                                 ),
@@ -233,11 +250,11 @@ class _CollapsingHeroState extends State<CollapsingHero> {
             child: HeroPanel(
               gap: 0,
               children: [
-                widget.expanded,
-                ...pinned,
-                if (below != null) ...[
+                expanded,
+                ...livePinned,
+                if (liveBelow != null) ...[
                   SizedBox(height: widget.belowGap),
-                  below,
+                  liveBelow,
                 ],
               ],
             ),
