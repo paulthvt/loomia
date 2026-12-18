@@ -2496,5 +2496,41 @@
   "messageMore": "Autres modes d’envoi",
   "@messageMore": {
     "description": "Tooltip of the arrow beside the main send button; it opens SMS, Other app… and Copy."
+  },
+  "contactsShownOf": "{shown} sur {total}",
+  "@contactsShownOf": {
+    "description": "Under the Contacts title once the header has collapsed on scroll, while a filter or a search hides some people: how many show out of the whole book.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contactsShowFilters": "{count, plural, =0{Afficher les filtres} =1{Afficher les filtres, 1 actif} other{Afficher les filtres, {count} actifs}}",
+  "@contactsShowFilters": {
+    "description": "Tooltip and screen reader label of the filters button in the collapsed Contacts header; it scrolls back to the filters. count: how many filters are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalsVolumeProgress": "{model, select, doterra{{done} sur {target} PV} other{{done} sur {target}}}",
+  "@goalsVolumeProgress": {
+    "description": "Goals on a phone, its hero collapsed: the month's own volume so far against the plan, beside a slim bar. dōTERRA names the unit (PV); other companies have none.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
   }
 }
