@@ -27,7 +27,11 @@ class _MountedState extends State<_Mounted> {
   Widget build(BuildContext context) => const Text('Big title');
 }
 
-Future<void> _pump(WidgetTester tester, {int rows = 40}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  int rows = 40,
+  bool collapses = true,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -38,6 +42,7 @@ Future<void> _pump(WidgetTester tester, {int rows = 40}) async {
         body: CustomScrollView(
           slivers: [
             CollapsingHero(
+              collapses: collapses,
               expanded: const SizedBox(height: 120, child: _Mounted()),
               collapsed: const SizedBox(height: 40, child: Text('Small title')),
               pinned: const SizedBox(
@@ -172,6 +177,17 @@ void main() {
     expect(find.text('Big title'), findsOneWidget);
     // Its pending work (a photo save's lock) is still there.
     expect(_mounts, atRest);
+  });
+
+  testWidgets('a part keeps its state when the hero stops collapsing (#666)', (
+    tester,
+  ) async {
+    await _pump(tester, collapses: false);
+    final mounts = _mounts;
+    await _pump(tester);
+    await _pump(tester, collapses: false);
+    // The measuring copies are the phone's own; the live part moved.
+    expect(_mounts, mounts + 1);
   });
 
   testWidgets('a list too short to scroll it closed still collapses it', (

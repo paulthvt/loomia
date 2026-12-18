@@ -517,16 +517,21 @@ class HeroFormList extends StatelessWidget {
           child: child,
         ),
     ];
-    if (context.screenSize.isMobile) {
+    // Phone and tablet share one tree, the hero collapsing on a phone only:
+    // a rotation keeps what the form holds (#666).
+    if (!desktop) {
       // Scrolled, the hero keeps back or close and the title, in a compact
       // bar; the subtitle and the footer slide away (#656).
       return NotificationListener<Notification>(
         // The bar covers the status bar itself: a StatusBarScrim around
         // the screen would frost the gradient.
-        onNotification: StatusBarScrim.hidesScroll,
+        onNotification: context.screenSize.isMobile
+            ? StatusBarScrim.hidesScroll
+            : (_) => false,
         child: CustomScrollView(
           slivers: [
             CollapsingHero(
+              collapses: context.screenSize.isMobile,
               expanded: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.md,

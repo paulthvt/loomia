@@ -764,19 +764,24 @@ class ContactDetails extends StatelessWidget {
       whatYouKnow,
       [?history],
     ]);
-    if (context.screenSize.isMobile) {
+    // Phone and tablet share one tree, the hero collapsing on a phone only:
+    // a rotation keeps what the page holds (#666).
+    if (!desktop) {
       // Scrolled, the hero keeps back, who it is, Message and ⋯ in a
       // compact bar; tags, LRP and the buttons slide away (#660).
       return NotificationListener<Notification>(
         // The bar covers the status bar itself: the page's StatusBarScrim
         // would frost the gradient.
-        onNotification: StatusBarScrim.hidesScroll,
+        onNotification: context.screenSize.isMobile
+            ? StatusBarScrim.hidesScroll
+            : (_) => false,
         child: RefreshIndicator(
           onRefresh: onRefresh,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               CollapsingHero(
+                collapses: context.screenSize.isMobile,
                 expanded: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.md,
@@ -840,42 +845,29 @@ class ContactDetails extends StatelessWidget {
         ),
       );
     }
+    // Desktop: a pane beside the list.
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: desktop
-            ? const EdgeInsets.all(AppSpacing.lg)
-            : const EdgeInsets.only(bottom: AppSpacing.lg),
-        children: desktop
-            ? [
-                hero,
-                const SizedBox(height: AppSpacing.lg),
-                ContentColumns(
-                  sideWidth: _factsWidth,
-                  main: spaced([
-                    whereItStands,
-                    [?nextStep],
-                    [?history],
-                  ]),
-                  side: [
-                    ?report,
-                    if (report == null)
-                      ...spaced([sharedGoals, aimingFor, whatYouKnow]),
-                  ],
-                ),
-              ]
-            : [
-                hero,
-                const SizedBox(height: AppSpacing.lg),
-                for (final child in phoneSections)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: child,
-                  ),
-              ],
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          hero,
+          const SizedBox(height: AppSpacing.lg),
+          ContentColumns(
+            sideWidth: _factsWidth,
+            main: spaced([
+              whereItStands,
+              [?nextStep],
+              [?history],
+            ]),
+            side: [
+              ?report,
+              if (report == null)
+                ...spaced([sharedGoals, aimingFor, whatYouKnow]),
+            ],
+          ),
+        ],
       ),
     );
   }

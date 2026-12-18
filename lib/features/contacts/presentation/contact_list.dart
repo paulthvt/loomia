@@ -513,48 +513,13 @@ class _ContactListState extends State<ContactList> {
       padding: bottomPadding,
       sliver: SliverList.list(children: pieces),
     );
-    final list = RefreshIndicator(
-      onRefresh: widget.onRefresh,
-      edgeOffset: desktop ? 0 : MediaQuery.paddingOf(context).top,
-      child: phone
-          // The hero shrinks to its title and the search, which stay on
-          // screen; the filters slide away under them (#648).
-          ? CustomScrollView(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                // An empty book has nothing to collapse over: the hero, then
-                // the empty state.
-                if (people.isEmpty) ...[
-                  SliverToBoxAdapter(child: hero),
-                  body,
-                ] else
-                  CollapsingHero(
-                    expanded: topBar,
-                    collapsed:
-                        pickingHeader ??
-                        _CollapsedBar(
-                          title: l10n.contactsTitle,
-                          // "2 of 14" once a filter or a search hides
-                          // anyone: the chips saying so are scrolled away.
-                          count: filtered
-                              ? l10n.contactsShownOf(
-                                  shown.length,
-                                  people.length,
-                                )
-                              : null,
-                          activeFilters: activeFilters,
-                          onFilters: _toTop,
-                          account: account,
-                        ),
-                    pinned: search,
-                    below: filters,
-                    body: body,
-                  ),
-              ],
-            )
-          // Its hero paints under the status bar; frosted once scrolled.
-          : StatusBarScrim(
+    // Phone and tablet share one tree, the hero collapsing on a phone only:
+    // a rotation keeps the list's state (#666).
+    final list = desktop
+        ? RefreshIndicator(
+            onRefresh: widget.onRefresh,
+            edgeOffset: 0,
+            child: StatusBarScrim(
               child: ListView(
                 // Pull to refresh works on a short list too.
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -562,7 +527,54 @@ class _ContactListState extends State<ContactList> {
                 children: [hero, ...pieces],
               ),
             ),
-    );
+          )
+        : StatusBarScrim(
+            child: NotificationListener<Notification>(
+              // A phone's collapsed hero covers the status bar itself.
+              onNotification: phone ? StatusBarScrim.hidesScroll : (_) => false,
+              child: RefreshIndicator(
+                onRefresh: widget.onRefresh,
+                edgeOffset: MediaQuery.paddingOf(context).top,
+                // The hero shrinks to its title and the search, which stay
+                // on screen; the filters slide away under them (#648).
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // An empty book has nothing to collapse over: the hero, then
+                    // the empty state.
+                    if (people.isEmpty) ...[
+                      SliverToBoxAdapter(child: hero),
+                      body,
+                    ] else
+                      CollapsingHero(
+                        collapses: phone,
+                        expanded: topBar,
+                        collapsed:
+                            pickingHeader ??
+                            _CollapsedBar(
+                              title: l10n.contactsTitle,
+                              // "2 of 14" once a filter or a search hides
+                              // anyone: the chips saying so are scrolled away.
+                              count: filtered
+                                  ? l10n.contactsShownOf(
+                                      shown.length,
+                                      people.length,
+                                    )
+                                  : null,
+                              activeFilters: activeFilters,
+                              onFilters: _toTop,
+                              account: account,
+                            ),
+                        pinned: search,
+                        below: filters,
+                        body: body,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
 
     return PopScope(
       // Back ends the picking first.
