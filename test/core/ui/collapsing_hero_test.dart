@@ -199,6 +199,27 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
+  testWidgets(
+    'Android: a body shrunk to the offset takes the frost too (#668)',
+    (tester) async {
+      await _pump(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      expect(_blurs(tester), isTrue);
+
+      // Fewer rows, no drag: the offset is corrected to the new end.
+      await _pump(tester, rows: 12);
+      await tester.pumpAndSettle();
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      expect(position.pixels, position.maxScrollExtent);
+      expect(tester.getSize(find.byType(HeroPanel)).height, collapsed);
+      expect(_blurs(tester), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   testWidgets("iOS: the frost stays at the list's end", (tester) async {
     await _pump(tester);
     await tester.fling(

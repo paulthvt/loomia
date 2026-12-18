@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
@@ -89,6 +90,15 @@ class _CollapsingHeroState extends State<CollapsingHero> {
   final _atEnd = ValueNotifier(false);
 
   void _onScroll() {
+    // Mid-layout (a correction, a drag ending during layout): read it once
+    // the frame is done, never rebuild the tree while it is built.
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) {
+        if (mounted && _position != null) _onScroll();
+      });
+      return;
+    }
     final position = _position!;
     _atEnd.value =
         position.hasContentDimensions &&
@@ -103,13 +113,17 @@ class _CollapsingHeroState extends State<CollapsingHero> {
         : null;
     if (position == _position) return;
     _position?.removeListener(_onScroll);
+    _position?.isScrollingNotifier.removeListener(_onScroll);
     _position = position?..addListener(_onScroll);
+    // A drag starting: the end may have moved without a scroll.
+    position?.isScrollingNotifier.addListener(_onScroll);
     _atEnd.value = false;
   }
 
   @override
   void dispose() {
     _position?.removeListener(_onScroll);
+    _position?.isScrollingNotifier.removeListener(_onScroll);
     _atEnd.dispose();
     super.dispose();
   }
@@ -299,18 +313,24 @@ class _CollapsingHeroState extends State<CollapsingHero> {
         // Room for the rest of the collapse, read after the header has
         // measured itself in this same layout.
         SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(
-              height: !widget.collapses
-                  ? 0
-                  : math.max(
-                      0,
-                      constraints.viewportMainAxisExtent +
-                          (_maxExtent - _minExtent) -
-                          constraints.precedingScrollExtent,
-                    ),
-            ),
-          ),
+          builder: (context, constraints) {
+            // The body changed size (a search narrowing the list): the
+            // offset may now sit at the new end with no scroll to say so,
+            // only a correction during layout (#668).
+            if (_position != null) _onScroll();
+            return SliverToBoxAdapter(
+              child: SizedBox(
+                height: !widget.collapses
+                    ? 0
+                    : math.max(
+                        0,
+                        constraints.viewportMainAxisExtent +
+                            (_maxExtent - _minExtent) -
+                            constraints.precedingScrollExtent,
+                      ),
+              ),
+            );
+          },
         ),
       ],
     );
