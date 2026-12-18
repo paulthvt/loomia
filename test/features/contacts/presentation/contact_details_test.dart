@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_theme.dart';
@@ -82,6 +84,7 @@ Future<_Calls> _pump(
   List<Tag> tags = const [],
   ContactSharing? sharing,
   bool scrim = false,
+  Future<void> Function()? onChoosePhoto,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -110,7 +113,7 @@ Future<_Calls> _pump(
             onChangeWorkflow: () => calls.workflowChanges++,
             onPause: () => calls.pauses++,
             onResume: () => calls.resumes++,
-            onChoosePhoto: () async => calls.photoChoices++,
+            onChoosePhoto: onChoosePhoto ?? () async => calls.photoChoices++,
             onRemovePhoto: () async => calls.photoRemovals++,
             onLoyalty: () => calls.loyalty++,
             tags: tags,
@@ -244,6 +247,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls.photoChoices, 1);
+  });
+
+  testWidgets('a rotation keeps a pending photo save locked (#666)', (
+    tester,
+  ) async {
+    final save = Completer<void>();
+    await _pump(
+      tester,
+      _person(),
+      size: const Size(700, 900),
+      onChoosePhoto: () => save.future,
+    );
+    await tester.tap(find.byType(AvatarControl));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose photo'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    tester.view.physicalSize = const Size(390, 900);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byType(AvatarControl), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Choose photo'), findsNothing);
+
+    save.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a photo: Remove photo too', (tester) async {
