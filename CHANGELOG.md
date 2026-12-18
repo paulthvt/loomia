@@ -1,5 +1,31 @@
 # Changelog
 
+## [v2026.12.5](https://github.com/paulthvt/loomia/compare/v2026.12.4...v2026.12.5) (2026-12-18)
+
+### ✨ Features
+
+- **calendar:** event and task heroes collapse on scroll (#665) ([03755de](https://github.com/paulthvt/loomia/commit/03755deb4251261369bd2469829aa61324df87c9))
+- **goals:** the hero collapses on scroll, the month's volume stays on screen (#663) ([e866469](https://github.com/paulthvt/loomia/commit/e866469fa2731c69fe143a5a52c985c10038ff6a))
+- **contacts:** the contact's hero collapses on scroll, Message stays on screen (#661) ([b879d8b](https://github.com/paulthvt/loomia/commit/b879d8b148c9ca02683ac560baa61fa09fcf52cf))
+- **ui:** frosted collapsed hero (#659) ([5b433dd](https://github.com/paulthvt/loomia/commit/5b433dd3cf8c5c6a414de4b22eb1a9253e7bd87f))
+- **settings:** hero collapses on scroll, back stays on screen (#658) ([04de4fa](https://github.com/paulthvt/loomia/commit/04de4fa371d5ef592e3cdee5aac1699fecefaf52))
+- **today:** hero collapses on scroll, today's progress stays on screen (#655) ([b90e052](https://github.com/paulthvt/loomia/commit/b90e05254f319adc9d5c979bb3043be408f84314))
+- **contacts:** hero collapses on scroll, search stays on screen (#653) ([28f3e0c](https://github.com/paulthvt/loomia/commit/28f3e0cdc06b3f5022a6ce689f44718bf24313f9))
+- **contacts:** pick several stages in the filter, no Everyone chip (#651) ([a2bb866](https://github.com/paulthvt/loomia/commit/a2bb8662a7df49c5bbf0acdfb96d4b0d928f08df))
+
+### 🐛 Bug Fixes
+
+- **ui:** a rotation keeps what the collapsing-hero screens hold (#667) ([0c98474](https://github.com/paulthvt/loomia/commit/0c984743c1772096e98d0fc5cf64b6bbf9eb6574))
+- **contacts:** clear button in search, tag chip ripple matches the chip (#650) ([5a2faec](https://github.com/paulthvt/loomia/commit/5a2faecee36e489dc3d5d649fb259d0b49c9c3eb))
+
+### 🔄 CI/CD
+
+- **l10n:** fail pull requests that edit translated ARB files (#645) ([a51de9a](https://github.com/paulthvt/loomia/commit/a51de9a247a34deebf74434f275141e1c7e3a81e))
+
+### 🔧 Miscellaneous
+
+- **l10n:** sync translations (#654) ([18306f4](https://github.com/paulthvt/loomia/commit/18306f4bdf6f0fc968762110e00e6a285f75fef8))
+
 ## [v2026.12.4](https://github.com/paulthvt/loomia/compare/v2026.12.3...v2026.12.4) (2026-12-13)
 
 ### ✨ Features
