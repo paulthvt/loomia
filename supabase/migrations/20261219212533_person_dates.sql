@@ -78,7 +78,7 @@ declare
 begin
   -- Leap year: divisible by 4, except centuries unless divisible by 400
   is_leap := (p_year % 4 = 0 and p_year % 100 <> 0) or (p_year % 400 = 0);
-  
+
   if p.month = 2 and p.day = 29 and not is_leap then
     return make_date(p_year, 2, 28);
   else
@@ -103,11 +103,11 @@ create function public.person_date_on(
 language sql stable security invoker set search_path = '' as $$
   select case
     when p.remind_ahead is null then null
-    when p.checked_for is not distinct from occurrence.this_year 
+    when p.checked_for is not distinct from occurrence.this_year
          and p_on < occurrence.next_year - p.remind_ahead then null
     when p.checked_for is not distinct from occurrence.next_year then null
     when p.later_until is not null and p_on < p.later_until then null
-    when p_on >= occurrence.this_year - p.remind_ahead 
+    when p_on >= occurrence.this_year - p.remind_ahead
          and p_on <= occurrence.this_year then occurrence.this_year
     when p_on >= occurrence.next_year - p.remind_ahead then occurrence.next_year
     else null
@@ -160,10 +160,10 @@ revoke execute on function public.check_person_date(uuid, date, date, text)
 grant execute on function public.check_person_date(uuid, date, date, text)
   to authenticated;
 
--- Undo a date check: delete the reminder entry and restore checked_for.
+-- Undo a date check: delete the reminder entry and restore checked_for and later_until.
 -- As undo_loyalty_check (20261024202500_undo_tick.sql).
 create function public.undo_check_person_date(
-  p_date uuid, p_occurrence date, p_previous date, p_updated_at timestamptz
+  p_date uuid, p_occurrence date, p_previous date, p_previous_later date, p_updated_at timestamptz
 ) returns public.person
 language plpgsql security invoker set search_path = '' as $$
 declare
@@ -184,24 +184,21 @@ begin
   end if;
   delete from public.activity where id = entry;
   update public.person_date
-    set checked_for = p_previous
+    set checked_for = p_previous, later_until = p_previous_later
     where id = p_date;
   select * into result from public.person where id = target.person_id;
   return result;
 end;
 $$;
 
-revoke execute on function public.undo_check_person_date(uuid, date, date, timestamptz)
+revoke execute on function public.undo_check_person_date(uuid, date, date, date, timestamptz)
   from public, anon;
-grant execute on function public.undo_check_person_date(uuid, date, date, timestamptz)
+grant execute on function public.undo_check_person_date(uuid, date, date, date, timestamptz)
   to authenticated;
 
 -- Replace due_people_count to include dates.
 -- From 20261205142834_rule_later.sql, plus date check.
--- Drop first because return type stays int (can't change with replace).
-drop function if exists public.due_people_count(uuid, date);
-
-create function public.due_people_count(
+create or replace function public.due_people_count(
   p_owner uuid, p_on date
 ) returns int
 language sql stable security invoker set search_path = '' as $$

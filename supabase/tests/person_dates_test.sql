@@ -2,7 +2,7 @@
 -- and later. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -217,6 +217,7 @@ select public.undo_check_person_date(
   '00000000-0000-0000-0000-00000000d001',
   '2027-03-12'::date,
   null::date,
+  null::date,
   d.updated_at
 ) from public.person_date d where id = '00000000-0000-0000-0000-00000000d001';
 
@@ -246,12 +247,11 @@ update public.person_date set remind_ahead = 7
   where id = '00000000-0000-0000-0000-00000000d001';
 
 select throws_ok(
-  format('select public.undo_check_person_date(%L, %L, %L, %L)',
+  format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
     '00000000-0000-0000-0000-00000000d001',
     '2027-03-12'::date,
     null::date,
-    (select updated_at from public.person_date where id = '00000000-0000-0000-0000-00000000d001') - interval '1 second'
-  ),
+    null::date, (select updated_at from public.person_date where id = '00000000-0000-0000-0000-00000000d001') - interval '1 second'),
   'P0002',
   null,
   'undo refused when updated_at differs'
@@ -261,9 +261,10 @@ select throws_ok(
 delete from public.person_date where id = '00000000-0000-0000-0000-00000000d001';
 
 select throws_ok(
-  format('select public.undo_check_person_date(%L, %L, %L, %L)',
+  format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
     '00000000-0000-0000-0000-00000000d001',
     '2027-03-12'::date,
+    null::date,
     null::date,
     now()
   ),
@@ -308,7 +309,7 @@ select throws_ok(
     '2027-05-20'::date,
     'Attempt'
   ),
-  null,
+  'P0002',
   null,
   'another owner: check_person_date raises for other user date'
 );
@@ -375,6 +376,98 @@ select is(
   1,
   'due_people_count: counts person with due date'
 );
+
+
+-- undo restores later_until
+delete from public.activity where person_id = '00000000-0000-0000-0000-0000000000a1';
+-- Recreate d001 since it was deleted earlier
+insert into public.person_date (id, person_id, kind, month, day, remind_ahead, later_until) values
+  ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-0000000000a1',
+   'birthday', 3, 12, 3, '2027-03-15'::date);
+
+select public.check_person_date(
+  '00000000-0000-0000-0000-00000000d001',
+  '2027-03-12'::date,
+  '2027-03-12'::date,
+  'Check with later'
+);
+
+select public.undo_check_person_date(
+  '00000000-0000-0000-0000-00000000d001',
+  '2027-03-12'::date,
+  null::date,
+  '2027-03-15'::date,
+  d.updated_at
+) from public.person_date d where id = '00000000-0000-0000-0000-00000000d001';
+
+select is(
+  d.later_until,
+  '2027-03-15'::date,
+  'undo: restores later_until'
+) from public.person_date d where id = '00000000-0000-0000-0000-00000000d001';
+
+-- undo refused after an update of the row (simulate with explicit update)
+update public.person_date set checked_for = null, later_until = null
+  where id = '00000000-0000-0000-0000-00000000d001';
+
+select public.check_person_date(
+  '00000000-0000-0000-0000-00000000d001',
+  '2027-03-12'::date,
+  '2027-03-12'::date,
+  'Check before simulated update'
+);
+
+-- Simulate an edit by updating the row (triggers set_updated_at)
+update public.person_date
+  set remind_ahead = 7
+  where id = '00000000-0000-0000-0000-00000000d001';
+
+select throws_ok(
+  format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
+    '00000000-0000-0000-0000-00000000d001',
+    '2027-03-12'::date,
+    null::date,
+    null::date,
+    (select updated_at from public.person_date where id = '00000000-0000-0000-0000-00000000d001') - interval '1 second'
+  ),
+  'P0002',
+  null,
+  'undo refused when updated_at differs after real edit'
+);
+
+-- other owner: cannot update (user a tries to update user b's date)
+update public.person_date set month = 6
+  where id = '00000000-0000-0000-0000-00000000d004';
+
+-- User b can still see their own date unchanged
+set local request.jwt.claims =
+  '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
+
+select is(
+  (select month from public.person_date where id = '00000000-0000-0000-0000-00000000d004'),
+  5::smallint,
+  'other owner: user a cannot update user b date (RLS: 0 rows affected)'
+);
+
+set local request.jwt.claims =
+  '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+
+-- due_people_count counts once: person with two due dates
+delete from public.person_date;
+insert into public.person_date (id, person_id, kind, month, day, remind_ahead) values
+  ('00000000-0000-0000-0000-00000000d006', '00000000-0000-0000-0000-0000000000a2',
+   'birthday', 3, 15, 3);
+insert into public.person_date (id, person_id, kind, label, month, day, remind_ahead) values
+  ('00000000-0000-0000-0000-00000000d007', '00000000-0000-0000-0000-0000000000a2',
+   'custom', 'Anniversary', 3, 20, 7);
+
+select is(
+  public.due_people_count((select auth.uid()), '2027-03-13'::date),
+  1,
+  'due_people_count: counts person once with two due dates'
+);
+
+-- Fix the other owner check to use 'P0002'
 
 select * from finish();
 rollback;
