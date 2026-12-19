@@ -1,6 +1,6 @@
 # Dates on a contact — design
 
-Issue: to be created (two PRs, see *Order*). Builds on the LRP renewal
+Issue: [#670](https://github.com/paulthvt/loomia/issues/670) (two PRs, see *Order*). Builds on the LRP renewal
 (`20261014195033_loyalty_renewal.sql`, `loyalty_renewal.dart`, #317) and
 Later on renewals (#618, `20261205142834_rule_later.sql`), whose behaviour
 the Today item copies.
