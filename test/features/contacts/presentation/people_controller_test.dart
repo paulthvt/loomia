@@ -1247,4 +1247,77 @@ void main() {
       '2026-12-19T12:00:00+00:00',
     );
   });
+
+  group('a date write is one request (#672)', () {
+    const PersonDateDraft birthday = (
+      kind: DateKind.birthday,
+      label: null,
+      month: 3,
+      day: 25,
+      year: null,
+      remindAhead: 3,
+    );
+
+    test('a failed write leaves the book as it was', () async {
+      final world = _world([_person('1', 'Anne')]);
+      final book = _book(world.container);
+      await world.container.read(book.future);
+      world.people.failWith = PeopleFailure.network;
+
+      await expectLater(
+        world.container
+            .read(book.notifier)
+            .addDate(world.container.read(book).value!.single, birthday),
+        throwsA(PeopleFailure.network),
+      );
+      expect(world.container.read(book).value!.single.dates, isEmpty);
+    });
+
+    test('add, update, later and delete patch the book, no reload', () async {
+      final world = _world([_person('1', 'Anne')]);
+      final book = _book(world.container);
+      await world.container.read(book.future);
+      final notifier = world.container.read(book.notifier);
+      Person anne() => world.container.read(book).value!.single;
+      world.people.calls.clear();
+
+      await notifier.addDate(anne(), birthday);
+      await notifier.addDate(anne(), (
+        kind: DateKind.custom,
+        label: 'Wedding',
+        month: 1,
+        day: 9,
+        year: null,
+        remindAhead: null,
+      ));
+      expect(anne().dates.map((d) => d.month), [1, 3]);
+      final wedding = anne().dates.first;
+
+      await notifier.updateDate(anne(), wedding.id, (
+        kind: DateKind.custom,
+        label: 'Wedding',
+        month: 6,
+        day: 15,
+        year: 2015,
+        remindAhead: 7,
+      ));
+      expect(anne().dates.map((d) => d.month), [3, 6]);
+      await notifier.laterDate(
+        anne(),
+        anne().dates.last,
+        DateTime(2026, 6, 14),
+      );
+      expect(anne().dates.last.laterUntil, DateTime(2026, 6, 14));
+      await notifier.deleteDate(anne(), wedding.id);
+      expect(anne().dates.map((d) => d.kind), [DateKind.birthday]);
+
+      expect(world.people.calls, [
+        'addDate(1)',
+        'addDate(1)',
+        'updateDate(${wedding.id})',
+        'laterDate(${wedding.id})',
+        'deleteDate(${wedding.id})',
+      ]);
+    });
+  });
 }

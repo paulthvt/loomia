@@ -631,4 +631,61 @@ void main() {
       );
     },
   );
+
+  test('a date write is one request, the row it returns (#672)', () async {
+    final requests = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen((request) async {
+      requests.add('${request.method} ${request.uri.path}');
+      await request.drain<void>();
+      request.response.headers.contentType = ContentType.json;
+      if (request.method != 'DELETE') {
+        request.response.write(
+          jsonEncode({
+            'id': 'd1',
+            'kind': 'birthday',
+            'label': null,
+            'month': 3,
+            'day': 25,
+            'year': null,
+            'remind_ahead': 3,
+            'checked_for': null,
+            'later_until': '2026-03-24',
+            'updated_at': '2026-12-19T10:00:00+00:00',
+          }),
+        );
+      }
+      await request.response.close();
+    });
+    final client = SupabaseClient(
+      'http://${server.address.host}:${server.port}',
+      'publishable',
+    );
+    addTearDown(client.dispose);
+    final repository = PeopleRepository(client);
+    const PersonDateDraft draft = (
+      kind: DateKind.birthday,
+      label: null,
+      month: 3,
+      day: 25,
+      year: null,
+      remindAhead: 3,
+    );
+
+    final added = await repository.addDate('p1', draft);
+    expect(added.id, 'd1');
+    expect(added.remindAhead, 3);
+    await repository.updateDate('d1', draft);
+    final later = await repository.laterDate('d1', DateTime(2026, 3, 24));
+    expect(later.laterUntil, DateTime(2026, 3, 24));
+    await repository.deleteDate('d1');
+
+    expect(requests, [
+      'POST /rest/v1/person_date',
+      'PATCH /rest/v1/person_date',
+      'PATCH /rest/v1/person_date',
+      'DELETE /rest/v1/person_date',
+    ]);
+  });
 }

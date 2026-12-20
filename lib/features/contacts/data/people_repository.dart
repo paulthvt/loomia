@@ -25,7 +25,11 @@ class PeopleRepository {
   static const String _columns =
       '*, current_step_id, due_on, planned_event_id, needs_next, '
       'last_contact_on, person_tag(tag_id), '
-      'person_date(id, kind, label, month, day, year, remind_ahead, checked_for, later_until, updated_at)';
+      'person_date($_dateColumns)';
+
+  static const String _dateColumns =
+      'id, kind, label, month, day, year, remind_ahead, checked_for, '
+      'later_until, updated_at';
 
   /// Unordered: the controller sorts by `searchKey`, which Postgres collation
   /// does not match.
@@ -307,52 +311,36 @@ class PeopleRepository {
     return personFromRow(row);
   });
 
-  Future<Person> addDate(String personId, PersonDateDraft draft) =>
-      guardPeople(() async {
-        await _client.from('person_date').insert({
+  /// One request: the date as the database left it, or a failure and
+  /// nothing written.
+  Future<PersonDate> addDate(String personId, PersonDateDraft draft) =>
+      _writeDate(
+        _client.from('person_date').insert({
           'person_id': personId,
-          'kind': draft.kind.name,
-          'label': draft.label,
-          'month': draft.month,
-          'day': draft.day,
-          'year': draft.year,
-          'remind_ahead': draft.remindAhead,
-        });
-        return _person(personId);
-      });
+          ..._draftToRow(draft),
+        }),
+      );
 
-  Future<Person> updateDate(
-    String personId,
-    String dateId,
-    PersonDateDraft draft,
-  ) => guardPeople(() async {
-    await _client
+  Future<PersonDate> updateDate(String dateId, PersonDateDraft draft) =>
+      _writeDate(
+        _client.from('person_date').update(_draftToRow(draft)).eq('id', dateId),
+      );
+
+  Future<void> deleteDate(String dateId) =>
+      guardPeople(() => _client.from('person_date').delete().eq('id', dateId));
+
+  Future<PersonDate> laterDate(String dateId, DateTime day) => _writeDate(
+    _client
         .from('person_date')
-        .update({
-          'kind': draft.kind.name,
-          'label': draft.label,
-          'month': draft.month,
-          'day': draft.day,
-          'year': draft.year,
-          'remind_ahead': draft.remindAhead,
-        })
-        .eq('id', dateId);
-    return _person(personId);
-  });
+        .update({'later_until': dayColumn(day)})
+        .eq('id', dateId),
+  );
 
-  Future<Person> deleteDate(String personId, String dateId) =>
+  Future<PersonDate> _writeDate(PostgrestFilterBuilder<dynamic> write) =>
       guardPeople(() async {
-        await _client.from('person_date').delete().eq('id', dateId);
-        return _person(personId);
-      });
-
-  Future<Person> laterDate(String personId, String dateId, DateTime day) =>
-      guardPeople(() async {
-        await _client
-            .from('person_date')
-            .update({'later_until': dayColumn(day)})
-            .eq('id', dateId);
-        return _person(personId);
+        final row = await write.select(_dateColumns).single();
+        // A row this app just wrote has a kind it knows.
+        return personDateFromRow(row) ?? (throw PeopleFailure.unknown);
       });
 
   Future<Person> checkDate(
@@ -397,15 +385,6 @@ class PeopleRepository {
           },
         )
         .select(_columns)
-        .single();
-    return personFromRow(row);
-  });
-
-  Future<Person> _person(String id) => guardPeople(() async {
-    final row = await _client
-        .from(_table)
-        .select(_columns)
-        .eq('id', id)
         .single();
     return personFromRow(row);
   });
@@ -612,39 +591,48 @@ Person personFromRow(Map<String, dynamic> row) {
       for (final link in (row['person_tag'] as List?) ?? const [])
         (link as Map<String, dynamic>)['tag_id'] as String,
     },
-    dates: () {
-      final rows = (row['person_date'] as List?) ?? const [];
-      final dates = [
-        // A kind from a newer app is skipped, not the whole people list.
-        for (final dateRow in rows.cast<Map<String, dynamic>>())
-          if (DateKind.values.asNameMap()[dateRow['kind']] case final kind?)
-            PersonDate(
-              id: dateRow['id'] as String,
-              kind: kind,
-              label: _text(dateRow['label']),
-              month: dateRow['month'] as int,
-              day: dateRow['day'] as int,
-              year: dateRow['year'] as int?,
-              remindAhead: dateRow['remind_ahead'] as int?,
-              checkedFor: switch (dateRow['checked_for']) {
-                final String day => DateTime.parse(day),
-                _ => null,
-              },
-              laterUntil: switch (dateRow['later_until']) {
-                final String day => DateTime.parse(day),
-                _ => null,
-              },
-              updatedAt: dateRow['updated_at'] as String,
-            ),
-      ];
-      dates.sort((a, b) {
-        final monthCmp = a.month.compareTo(b.month);
-        return monthCmp != 0 ? monthCmp : a.day.compareTo(b.day);
-      });
-      return dates;
-    }(),
+    dates: [
+      // A kind from a newer app is skipped, not the whole people list.
+      for (final dateRow
+          in ((row['person_date'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>())
+        ?personDateFromRow(dateRow),
+    ]..sort(byMonthDay),
   );
 }
+
+/// Null for a kind from a newer app.
+PersonDate? personDateFromRow(Map<String, dynamic> row) {
+  final kind = DateKind.values.asNameMap()[row['kind']];
+  if (kind == null) return null;
+  return PersonDate(
+    id: row['id'] as String,
+    kind: kind,
+    label: _text(row['label']),
+    month: row['month'] as int,
+    day: row['day'] as int,
+    year: row['year'] as int?,
+    remindAhead: row['remind_ahead'] as int?,
+    checkedFor: switch (row['checked_for']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    laterUntil: switch (row['later_until']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    updatedAt: row['updated_at'] as String,
+  );
+}
+
+Map<String, dynamic> _draftToRow(PersonDateDraft draft) => {
+  'kind': draft.kind.name,
+  'label': draft.label,
+  'month': draft.month,
+  'day': draft.day,
+  'year': draft.year,
+  'remind_ahead': draft.remindAhead,
+};
 
 /// What an update writes: everything the user can edit, except the stage and
 /// the workflow fields. Only [PeopleRepository.setStage] writes it, so a stale

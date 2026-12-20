@@ -207,9 +207,17 @@ class Person {
   Person withTagIds(Set<String> tagIds) =>
       _copy(prospectStatus: prospectStatus, tagIds: tagIds);
 
+  /// [dates] sorted by month then day, as [dates] always is.
+  Person withDates(List<PersonDate> dates) => _copy(
+    prospectStatus: prospectStatus,
+    tagIds: tagIds,
+    dates: [...dates]..sort(byMonthDay),
+  );
+
   Person _copy({
     required ProspectStatus? prospectStatus,
     required Set<String> tagIds,
+    List<PersonDate>? dates,
   }) => Person(
     id: id,
     name: name,
@@ -251,7 +259,7 @@ class Person {
     nextLaterUntil: nextLaterUntil,
     catchUpDismissedOn: catchUpDismissedOn,
     tagIds: tagIds,
-    dates: dates,
+    dates: dates ?? this.dates,
     updatedAt: updatedAt,
   );
 }

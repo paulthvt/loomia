@@ -197,8 +197,11 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     if (ref.mounted) ref.invalidate(historyProvider(before.id));
   }
 
+  // Each write is one request; the person is patched here, not reloaded, so
+  // a saved date is never reported as failed.
   Future<void> addDate(Person person, PersonDateDraft draft) async {
-    _replace(await _repository.addDate(person.id, draft));
+    final added = await _repository.addDate(person.id, draft);
+    _changeDates(person.id, (dates) => [...dates, added]);
   }
 
   Future<void> updateDate(
@@ -206,16 +209,38 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     String dateId,
     PersonDateDraft draft,
   ) async {
-    _replace(await _repository.updateDate(person.id, dateId, draft));
+    _putDate(person.id, await _repository.updateDate(dateId, draft));
   }
 
   Future<void> deleteDate(Person person, String dateId) async {
-    _replace(await _repository.deleteDate(person.id, dateId));
+    await _repository.deleteDate(dateId);
+    _changeDates(
+      person.id,
+      (dates) => [
+        for (final date in dates)
+          if (date.id != dateId) date,
+      ],
+    );
   }
 
   Future<void> laterDate(Person person, PersonDate date, DateTime day) async {
-    _replace(await _repository.laterDate(person.id, date.id, day));
+    _putDate(person.id, await _repository.laterDate(date.id, day));
   }
+
+  void _putDate(String personId, PersonDate saved) => _changeDates(
+    personId,
+    (dates) => [for (final date in dates) date.id == saved.id ? saved : date],
+  );
+
+  void _changeDates(
+    String personId,
+    List<PersonDate> Function(List<PersonDate> dates) change,
+  ) => _change(
+    (people) => [
+      for (final other in people)
+        other.id == personId ? other.withDates(change(other.dates)) : other,
+    ],
+  );
 
   Future<Person> checkDate(
     Person person,

@@ -38,6 +38,12 @@ typedef PersonDateDraft = ({
   int? remindAhead,
 });
 
+/// How a person's dates are sorted: by month, then day.
+int byMonthDay(PersonDate a, PersonDate b) {
+  final monthCmp = a.month.compareTo(b.month);
+  return monthCmp != 0 ? monthCmp : a.day.compareTo(b.day);
+}
+
 /// The occurrence of a date in a given year, clamping Feb 29 to Feb 28 in
 /// non-leap years.
 DateTime occurrenceIn(PersonDate date, int year) {
