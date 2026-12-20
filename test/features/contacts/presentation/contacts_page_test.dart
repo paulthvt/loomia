@@ -14,6 +14,7 @@ import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
@@ -1243,6 +1244,42 @@ void main() {
       people.calls.where((call) => call.startsWith('completeStep')),
       hasLength(1),
     );
+  });
+
+  testWidgets('Later in flight leaves the ring empty; its tick fills it', (
+    tester,
+  ) async {
+    people.store['p1'] = _marieOn(1);
+    await openMarie(tester);
+    final ring = find.ancestor(
+      of: find.byTooltip(markFirst),
+      matching: find.byType(TickRing),
+    );
+    people.gate = Completer<void>();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NextStepCard),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    expect(tester.widget<TickRing>(ring).selected, isFalse);
+    expect(tester.widget<TickRing>(ring).onPressed, isNull);
+    people.gate!.complete();
+    await tester.pumpAndSettle();
+
+    people.gate = Completer<void>();
+    await tester.tap(find.byTooltip(markFirst));
+    await tester.pump();
+    expect(tester.widget<TickRing>(ring).selected, isTrue);
+    people.gate!.complete();
+    people.gate = null;
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a failed tick says so and keeps the step', (tester) async {

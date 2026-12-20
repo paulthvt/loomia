@@ -90,6 +90,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   /// takes no tap, so a second tap can't tick the next step too.
   final Set<String> _busy = {};
 
+  /// The rows among [_busy] whose own ring is in flight: theirs fills.
+  final Set<String> _ticking = {};
+
   /// The [TodayPage.openTask] already handled, so a rebuild doesn't open it
   /// twice.
   String? _opened;
@@ -146,18 +149,24 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Future<void> _tickTask(Task task) async {
     final key = task.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() => _ticking.add(key));
     try {
       await toggleTask(context, ref, task);
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
+  }
+
+  /// [key]'s write landed: its card takes taps again.
+  void _done(String key) {
+    _busy.remove(key);
+    _ticking.remove(key);
   }
 
   Future<void> _tick(Due due) async {
     final key = due.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() => _ticking.add(key));
     // A task about someone (#607) ticks as any task, its Undo included; the
     // history entry and the count follow the server's tick.
     if (due case DueTask(:final task)) {
@@ -165,7 +174,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         await toggleTask(context, ref, task);
         ref.invalidate(doneTodayProvider);
       } finally {
-        if (mounted) setState(() => _busy.remove(key));
+        if (mounted) setState(() => _done(key));
       }
       return;
     }
@@ -236,7 +245,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         container.invalidate(doneTodayProvider);
       });
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
   }
 
@@ -265,14 +274,18 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   }
 
   /// Going, Followed up or Remove on a follow-up row: the row leaves once
-  /// the events reload; a failure keeps it and says so.
+  /// the events reload; a failure keeps it and says so. [ring]: Followed up,
+  /// the ring's own write.
   Future<void> _invite(
     DueFollowUp due,
-    Future<void> Function(EventsController events) write,
-  ) async {
+    Future<void> Function(EventsController events) write, {
+    bool ring = false,
+  }) async {
     final key = due.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() {
+      if (ring) _ticking.add(key);
+    });
     final events = ref.read(
       eventsProvider(ref.read(accountProvider)?.email).notifier,
     );
@@ -285,7 +298,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         SnackBar(content: Text(peopleFailureCopy(l10n, failure))),
       );
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
   }
 
@@ -480,6 +493,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             )
           : const AccountButton(),
       busy: _busy,
+      ticking: _ticking,
       onTick: (due) => unawaited(_tick(due)),
       onGoing: (due) => unawaited(
         _invite(due, (events) => events.setGoing(due.event.id, due.person.id)),
@@ -488,6 +502,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         _invite(
           due,
           (events) => events.followedUp(due.event.id, due.person.id, today()),
+          ring: true,
         ),
       ),
       onPlan: switch (eventWorkflows.value) {
@@ -660,6 +675,7 @@ class TodayView extends StatefulWidget {
     required this.onRefresh,
     this.done,
     this.busy = const {},
+    this.ticking = const {},
     this.onGoing,
     this.onFollowedUp,
     this.onRemoveInvite,
@@ -707,8 +723,11 @@ class TodayView extends StatefulWidget {
   /// Empty when the account has none: the greeting goes without.
   final String firstName;
 
-  /// [Due.key]s whose tick is in flight.
+  /// [Due.key]s with a write in flight: their card takes no tap.
   final Set<String> busy;
+
+  /// Those of [busy] whose write is their ring's own: the ring fills.
+  final Set<String> ticking;
 
   final void Function(Due due) onTick;
 
@@ -1222,7 +1241,8 @@ class _TodayViewState extends State<TodayView> {
                     final tick? => () => tick(task),
                     null => null,
                   },
-                  resolved: widget.busy.contains(task.key),
+                  resolved: widget.ticking.contains(task.key),
+                  busy: widget.busy.contains(task.key),
                   resolveLabel: l10n.nextStepMarkDone(task.title),
                 ),
             ],
@@ -1383,7 +1403,8 @@ class _TodayViewState extends State<TodayView> {
       chip: DateChip(dateDueLabel(l10n, due.date, due.occurrence, day)),
       onOpen: () => widget.onOpen(due.person),
       onResolve: () => widget.onTick(due),
-      resolved: busy,
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
       resolveLabel: l10n.actionMarkAsDone,
       helpers: [
         messageButton(
@@ -1423,9 +1444,11 @@ class _TodayViewState extends State<TodayView> {
           ? DateChip(dueLabel(l10n, due.day, day))
           : null,
       onOpen: () => widget.onOpen(due.person),
-      // Not on(): busy keeps the ring, filled and inert, as on every card.
+      // Not on(): busy keeps the ring, inert, as on every card; filled only
+      // for Followed up.
       onResolve: followedUp == null ? null : () => followedUp(due),
-      resolved: busy,
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
       resolveLabel: l10n.eventFollowedUp,
       helpers: [
         FilledButton.tonal(
@@ -1496,7 +1519,8 @@ class _TodayViewState extends State<TodayView> {
         _ => () => widget.onOpen(due.person),
       },
       onResolve: () => widget.onTick(due),
-      resolved: busy,
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
       resolveLabel: l10n.nextStepMarkDone(reason),
       helpers: switch (due) {
         DueStep() => [

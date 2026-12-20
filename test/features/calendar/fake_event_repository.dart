@@ -29,7 +29,8 @@ class FakeEventRepository implements EventRepository {
   /// `invite(`.
   String? failOnly;
 
-  /// A [tick] started while set waits on it.
+  /// A [tick], [setGoing], [followedUp] or [uninvite] started while set
+  /// waits on it.
   Completer<void>? gate;
 
   /// Each [saveReport] takes the first one left and lands once it completes.
@@ -386,12 +387,14 @@ class FakeEventRepository implements EventRepository {
   @override
   Future<void> setGoing(String eventId, String personId) async {
     _record('setGoing($eventId:$personId)');
+    if (gate case final wait?) await wait.future;
     _change(eventId, personId, (a) => _copy(a, going: true));
   }
 
   @override
   Future<void> followedUp(String eventId, String personId, DateTime on) async {
     _record('followedUp($eventId:$personId)');
+    if (gate case final wait?) await wait.future;
     _change(eventId, personId, (a) => _copy(a, followedUpOn: on));
   }
 
@@ -435,6 +438,7 @@ class FakeEventRepository implements EventRepository {
   @override
   Future<void> uninvite(String eventId, String personId) async {
     _record('uninvite($eventId:$personId)');
+    if (gate case final wait?) await wait.future;
     _with(
       eventId,
       (attendees) => [

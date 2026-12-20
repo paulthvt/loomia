@@ -68,6 +68,7 @@ Future<_Calls> _pump(
   Person? person,
   List<Task> tasks = const [],
   bool busy = false,
+  bool ticking = false,
   bool waiting = false,
   bool failed = false,
   List<CalendarEvent> events = const [],
@@ -87,6 +88,7 @@ Future<_Calls> _pump(
           progress: progress,
           today: _today,
           busy: busy,
+          ticking: ticking,
           onTick: calls.ticks.add,
           onResume: () => calls.resumes++,
           onNotNow: () => calls.notNows++,
@@ -141,6 +143,29 @@ void main() {
   }
 
   final more = find.byTooltip('More');
+
+  testWidgets('busy with Plan or Later: the ring stays empty and inert', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      withTemplate(eventWorkflowId: 'unboxing'),
+      busy: true,
+      templates: const [offer],
+    );
+
+    final ring = tester.widget<TickRing>(find.byType(TickRing));
+    expect(ring.selected, isFalse);
+    expect(ring.onPressed, isNull);
+  });
+
+  testWidgets('its own tick in flight: the ring fills', (tester) async {
+    await _pump(tester, onStep(2, _today), busy: true, ticking: true);
+
+    final ring = tester.widget<TickRing>(find.byType(TickRing));
+    expect(ring.selected, isTrue);
+    expect(ring.onPressed, isNull);
+  });
 
   testWidgets('plain step: ring, Later in menu', (tester) async {
     final on = onStep(2, _today);
@@ -285,10 +310,10 @@ void main() {
     expect(tone('Due in 5 days'), ChipTone.neutral);
   });
 
-  testWidgets('busy: the ring stays filled and takes no second tap', (
+  testWidgets('ticking: the ring stays filled and takes no second tap', (
     tester,
   ) async {
-    await _pump(tester, onStep(2, _today), busy: true);
+    await _pump(tester, onStep(2, _today), busy: true, ticking: true);
 
     final ring = tester.widget<IconButton>(
       find.descendant(

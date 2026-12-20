@@ -33,7 +33,9 @@ enum AvatarSize {
 
 /// A small sign on an avatar's bottom right — a stage — and the word it
 /// stands for, read with the name and shown on long press or hover.
-typedef AvatarBadge = ({IconData icon, String label});
+/// [icon] is sized and coloured through an [IconTheme]: an [Icon], or a
+/// drawn glyph such as `SproutIcon`.
+typedef AvatarBadge = ({Widget icon, String label});
 
 /// A person. Circular at every size, initials never a generic glyph
 /// (design principle #2). A [photo] covers the initials once it loads; while
@@ -124,16 +126,19 @@ class LoomiaAvatar extends StatelessWidget {
               child: Container(
                 width: circle,
                 height: circle,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: colors.surfaceSunken,
                   shape: BoxShape.circle,
                   // In the card's colour, apart from the avatar.
                   border: Border.all(color: colors.surfaceDefault, width: 2),
                 ),
-                child: Icon(
-                  badge.icon,
-                  size: circle * 2 / 3,
-                  color: colors.textMuted,
+                child: IconTheme(
+                  data: IconThemeData(
+                    size: circle * 2 / 3,
+                    color: colors.textMuted,
+                  ),
+                  child: badge.icon,
                 ),
               ),
             ),

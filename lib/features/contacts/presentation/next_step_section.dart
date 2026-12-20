@@ -63,6 +63,9 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
   /// can't tick the next step too.
   bool _busy = false;
 
+  /// The write in flight is the step's own tick: its ring fills.
+  bool _ticking = false;
+
   /// Tasks whose tick is in flight.
   final Set<String> _busyTasks = {};
 
@@ -75,9 +78,9 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
 
   Future<void> _tickStep(OnStep step) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() => _busy = _ticking = true);
     await tickStep(context, ref, widget.person, step);
-    if (mounted) setState(() => _busy = false);
+    if (mounted) setState(() => _busy = _ticking = false);
   }
 
   Future<void> _run(
@@ -153,6 +156,7 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
       ),
       today: today(),
       busy: _busy,
+      ticking: _ticking,
       onTick: (step) => unawaited(_tickStep(step)),
       events: events,
       // Until the types load, Plan has nothing to plan.
@@ -215,6 +219,7 @@ class NextStepCard extends StatelessWidget {
     this.onOpenEvent,
     this.onWhatsNext,
     this.busy = false,
+    this.ticking = false,
     this.waiting = false,
     this.onRetry,
     this.offline = false,
@@ -265,6 +270,9 @@ class NextStepCard extends StatelessWidget {
 
   /// A write is in flight: no tick, buttons disabled.
   final bool busy;
+
+  /// The write in flight is the step's tick: its ring fills.
+  final bool ticking;
 
   /// The workflows are loading, or failed to when [onRetry] is set: the
   /// card says so, the reminders are there already.
@@ -484,7 +492,8 @@ class NextStepCard extends StatelessWidget {
           _ => onOpen,
         },
         onResolve: () => onTick(on),
-        resolved: busy,
+        resolved: ticking,
+        busy: busy,
         resolveLabel: l10n.nextStepMarkDone(on.label),
         helpers: _helpers(context, l10n, on),
         menu: [

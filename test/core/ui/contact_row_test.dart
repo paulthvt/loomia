@@ -42,7 +42,10 @@ void main() {
       tester,
       ContactRow(
         name: 'Marie Dupont',
-        badge: (icon: Icons.shopping_bag_outlined, label: 'Customer'),
+        badge: (
+          icon: const Icon(Icons.shopping_bag_outlined),
+          label: 'Customer',
+        ),
         onTap: () => taps++,
       ),
     );
@@ -58,7 +61,10 @@ void main() {
       ContactRow(
         name: 'Marie Dupont',
         photo: MemoryImage(previewPhoto),
-        badge: (icon: Icons.shopping_bag_outlined, label: 'Customer'),
+        badge: (
+          icon: const Icon(Icons.shopping_bag_outlined),
+          label: 'Customer',
+        ),
         onTap: () => taps++,
       ),
     );

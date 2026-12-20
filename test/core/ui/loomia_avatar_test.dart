@@ -5,6 +5,7 @@ import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/preview_photo.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -111,7 +112,7 @@ void main() {
   });
 
   group('badge', () {
-    const badge = (icon: Icons.shopping_bag_outlined, label: 'Customer');
+    const badge = (icon: Icon(Icons.shopping_bag_outlined), label: 'Customer');
 
     testWidgets('shows its icon at the bottom right', (tester) async {
       await _pump(
@@ -124,6 +125,23 @@ void main() {
       final centre = tester.getCenter(find.text('MD'));
       expect(tester.getCenter(icon).dx, greaterThan(centre.dx));
       expect(tester.getCenter(icon).dy, greaterThan(centre.dy));
+    });
+
+    testWidgets('a drawn glyph takes the badge size, from its IconTheme', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const LoomiaAvatar(
+          name: 'Marie Dupont',
+          badge: (icon: SproutIcon(), label: 'Prospect'),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(SproutIcon)),
+        Size.square(AvatarSize.row.badge * 2 / 3),
+      );
     });
 
     testWidgets('semantics read name and stage', (tester) async {

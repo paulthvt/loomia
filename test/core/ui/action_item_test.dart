@@ -227,7 +227,7 @@ void main() {
       const ActionItem(
         name: 'Marie Dupont',
         reason: 'Say hi',
-        badge: (icon: Icons.star_rounded, label: 'Customer'),
+        badge: (icon: Icon(Icons.star_rounded), label: 'Customer'),
       ),
     );
     expect(find.bySemanticsLabel('Marie Dupont, Customer'), findsOneWidget);

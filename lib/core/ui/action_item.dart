@@ -31,6 +31,7 @@ class ActionItem extends StatelessWidget {
     this.onResolve,
     this.resolveLabel,
     this.resolved = false,
+    this.busy = false,
     this.done = false,
     this.maxLines,
     this.menu,
@@ -75,8 +76,13 @@ class ActionItem extends StatelessWidget {
   /// Label of the resolve button. Defaults to the localized "Mark as done".
   final String? resolveLabel;
 
-  /// The tick is in flight: the ring stays filled and takes no second tap.
+  /// The ring's own tick is in flight: it stays filled and takes no second
+  /// tap.
   final bool resolved;
+
+  /// Something else on the card is in flight (Plan, Later, Going): the ring
+  /// takes no tap, and stays as it was.
+  final bool busy;
 
   /// Already resolved, and it stays on screen: the title struck through and
   /// muted, the ring filled; [onResolve] still takes a tap, to undo it.
@@ -90,7 +96,8 @@ class ActionItem extends StatelessWidget {
   /// Remove). Empty or null shows no ⋯.
   final List<ActionMenuEntry>? menu;
 
-  /// The helping actions under the text, natural width (Message, Plan).
+  /// The helping actions under the text, natural width (Message, Plan),
+  /// from the text's left edge to the card's right one, under the controls.
   /// Empty or null shows none, and no gap for them.
   final List<Widget>? helpers;
 
@@ -110,6 +117,73 @@ class ActionItem extends StatelessWidget {
     final entries = menu ?? const <ActionMenuEntry>[];
     final buttons = helpers ?? const <Widget>[];
     final showRing = onResolve != null;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: AppSpacing.sm,
+          children: [
+            // Flexible, not Expanded: the tag sits right after
+            // the name instead of floating at the line's end.
+            Flexible(
+              child: Text(
+                title ?? name,
+                maxLines: maxLines,
+                overflow: maxLines == null ? null : TextOverflow.ellipsis,
+                style: done
+                    ? theme.textTheme.titleMedium?.copyWith(
+                        color: colors.textMuted,
+                        decoration: TextDecoration.lineThrough,
+                      )
+                    : theme.textTheme.titleMedium,
+              ),
+            ),
+            ?tag,
+          ],
+        ),
+        if (reason case final text?) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            text,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            // Ink, so what to do stands apart from the
+            // muted [detail] under it (#572).
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ],
+        if (detail case final meta?) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            spacing: AppSpacing.xs,
+            children: [
+              if (detailIcon case final glyph?)
+                Icon(
+                  glyph,
+                  size: AppTypography.caption.fontSize,
+                  color: colors.textMuted,
+                ),
+              Flexible(
+                child: Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (chipWidget != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          chipWidget,
+        ],
+      ],
+    );
 
     // The card's own hover: a hairline, not a wash (#572).
     return LoomiaCard(
@@ -138,74 +212,53 @@ class ActionItem extends StatelessWidget {
             else
               PhotoAvatar(name: name, photoPath: photoPath, badge: badge),
             const SizedBox(width: AppSpacing.ms),
+            // The text beside the controls; the helpers under both, from the
+            // text's edge to the card's: Plan and Message keep one line on a
+            // phone, large text too.
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    spacing: AppSpacing.sm,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Flexible, not Expanded: the tag sits right after
-                      // the name instead of floating at the line's end.
-                      Flexible(
-                        child: Text(
-                          title ?? name,
-                          maxLines: maxLines,
-                          overflow: maxLines == null
-                              ? null
-                              : TextOverflow.ellipsis,
-                          style: done
-                              ? theme.textTheme.titleMedium?.copyWith(
-                                  color: colors.textMuted,
-                                  decoration: TextDecoration.lineThrough,
-                                )
-                              : theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      ?tag,
-                    ],
-                  ),
-                  if (reason case final text?) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      text,
-                      maxLines: maxLines,
-                      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-                      // Ink, so what to do stands apart from the
-                      // muted [detail] under it (#572).
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                  if (detail case final meta?) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      spacing: AppSpacing.xs,
-                      children: [
-                        if (detailIcon case final glyph?)
-                          Icon(
-                            glyph,
-                            size: AppTypography.caption.fontSize,
-                            color: colors.textMuted,
-                          ),
-                        Flexible(
-                          child: Text(
-                            meta,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.caption.copyWith(
-                              color: colors.textMuted,
-                            ),
-                          ),
+                      Expanded(child: body),
+                      if (showRing || entries.isNotEmpty) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        Row(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            if (entries.isNotEmpty)
+                              PopupMenuButton<VoidCallback?>(
+                                tooltip: AppLocalizations.of(context)
+                                    .contactMore,
+                                icon: const Icon(Icons.more_horiz_rounded),
+                                onSelected: (action) => action?.call(),
+                                itemBuilder: (context) => [
+                                  for (final entry in entries)
+                                    PopupMenuItem(
+                                      value: entry.onTap,
+                                      enabled: entry.onTap != null,
+                                      child: Text(entry.label),
+                                    ),
+                                ],
+                              ),
+                            if (showRing)
+                              TickRing(
+                                onPressed: resolved || busy ? null : onResolve,
+                                selected: resolved || done,
+                                tooltip: label,
+                                draws: tick,
+                              )
+                            else
+                              // The ring's padded slot stays, so the ⋯ buttons
+                              // line up down the list.
+                              const SizedBox(width: kMinInteractiveDimension),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
-                  if (chipWidget != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    chipWidget,
-                  ],
+                    ],
+                  ),
                   if (buttons.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.ms),
                     Wrap(
@@ -217,39 +270,6 @@ class ActionItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (showRing || entries.isNotEmpty) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  if (entries.isNotEmpty)
-                    PopupMenuButton<VoidCallback?>(
-                      tooltip: AppLocalizations.of(context).contactMore,
-                      icon: const Icon(Icons.more_horiz_rounded),
-                      onSelected: (action) => action?.call(),
-                      itemBuilder: (context) => [
-                        for (final entry in entries)
-                          PopupMenuItem(
-                            value: entry.onTap,
-                            enabled: entry.onTap != null,
-                            child: Text(entry.label),
-                          ),
-                      ],
-                    ),
-                  if (showRing)
-                    TickRing(
-                      onPressed: resolved ? null : onResolve,
-                      selected: resolved || done,
-                      tooltip: label,
-                      draws: tick,
-                    )
-                  else
-                    // The ring's padded slot stays, so the ⋯ buttons
-                    // line up down the list.
-                    const SizedBox(width: kMinInteractiveDimension),
-                ],
-              ),
-            ],
           ],
         ),
       ),

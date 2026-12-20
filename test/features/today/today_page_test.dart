@@ -8,6 +8,8 @@ import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/loomia_progress_bar.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
+import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
@@ -120,6 +122,10 @@ Future<void> _choose(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// The only card's ring.
+TickRing _ring(WidgetTester tester) =>
+    tester.widget<TickRing>(find.byType(TickRing));
+
 const _offer = MessageTemplate(
   id: 'offer',
   name: 'Samples offer',
@@ -218,7 +224,7 @@ void main() {
     expect(find.text('Due today'), findsNothing);
     // Who each person is: a badge on the avatar, no chip (#671).
     expect(find.text('Prospect'), findsNothing);
-    expect(find.byIcon(Icons.eco_outlined), findsNWidgets(2));
+    expect(find.byType(SproutIcon), findsNWidgets(2));
   });
 
   testWidgets('today hero sits on the gradient on a phone', (tester) async {
@@ -401,6 +407,8 @@ void main() {
 
     await tester.tap(find.byTooltip(_markFirst));
     await tester.pump();
+    // The ring's own tick: it fills.
+    expect(_ring(tester).selected, isTrue);
     await tester.tap(find.byTooltip(_markFirst));
     await tester.pump();
     people.gate!.complete();
@@ -1176,6 +1184,47 @@ void main() {
       expect(find.text('Book the unboxing call'), findsNothing);
     });
 
+    testWidgets('Later and Plan in flight leave the ring empty', (
+      tester,
+    ) async {
+      final workflows = FakeWorkflowRepository([flow]);
+      final people = FakePeopleRepository([julie()])
+        ..workflows = workflows.store;
+      await pumpLoomia(
+        tester,
+        size: _tallPhone,
+        people: people,
+        workflows: workflows,
+      );
+
+      people.gate = Completer<void>();
+      await _choose(tester, 'Later');
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      expect(_ring(tester).selected, isFalse);
+      expect(_ring(tester).onPressed, isNull);
+      people.gate!.complete();
+      people.gate = null;
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Plan open: the ring stays empty and inert', (tester) async {
+      final workflows = FakeWorkflowRepository([flow]);
+      final people = FakePeopleRepository([julie()])
+        ..workflows = workflows.store;
+      await pumpLoomia(
+        tester,
+        size: _tallPhone,
+        people: people,
+        workflows: workflows,
+      );
+
+      await tester.tap(find.text('Plan'));
+      await tester.pumpAndSettle();
+      expect(_ring(tester).selected, isFalse);
+      expect(_ring(tester).onPressed, isNull);
+    });
+
     testWidgets('Plan on a group type invites them to the event picked', (
       tester,
     ) async {
@@ -1261,6 +1310,35 @@ void main() {
 
         expect(events.calls.where((c) => c == call), hasLength(1));
         expect(row(), findsNothing);
+      });
+    }
+
+    for (final (button, fills, tap)
+        in <(String, bool, Future<void> Function(WidgetTester))>[
+          ('Going', false, (t) => t.tap(find.text('Going'))),
+          ('Remove', false, (t) => _choose(t, 'Remove')),
+          ('Followed up', true, (t) => t.tap(find.byTooltip('Followed up'))),
+        ]) {
+      testWidgets('$button in flight: the ring ${fills ? '' : 'never '}fills', (
+        tester,
+      ) async {
+        final events = FakeEventRepository([workshop()]);
+        await pumpLoomia(
+          tester,
+          size: _tallPhone,
+          people: FakePeopleRepository([marc]),
+          events: events,
+        );
+        events.gate = Completer<void>();
+
+        await tap(tester);
+        await tester.pump();
+
+        expect(_ring(tester).selected, fills);
+        expect(_ring(tester).onPressed, isNull);
+        events.gate!.complete();
+        events.gate = null;
+        await tester.pumpAndSettle();
       });
     }
 

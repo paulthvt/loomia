@@ -9,11 +9,11 @@ import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/contact_list.dart';
-import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/stage_filter.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
@@ -131,7 +131,11 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(FilterChip, label),
-          matching: find.byIcon(stageIcon(stage)),
+          matching: switch (stage) {
+            Stage.prospect => find.byType(SproutIcon),
+            Stage.customer => find.byIcon(Icons.shopping_bag_outlined),
+            Stage.team => find.byIcon(Icons.group_outlined),
+          },
         ),
         findsOneWidget,
       );

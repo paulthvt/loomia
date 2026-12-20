@@ -1,5 +1,6 @@
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -17,11 +18,11 @@ String stageLabel(AppLocalizations l10n, Stage stage) => switch (stage) {
 };
 
 /// A stage's sign, on avatars and the stage chips (#671): a sprout, a bag,
-/// a group. Neutral, never a rank.
-IconData stageIcon(Stage stage) => switch (stage) {
-  Stage.prospect => Icons.eco_outlined,
-  Stage.customer => Icons.shopping_bag_outlined,
-  Stage.team => Icons.group_outlined,
+/// a group. Neutral, never a rank. Sized and coloured by the [IconTheme].
+Widget stageIcon(Stage stage) => switch (stage) {
+  Stage.prospect => const SproutIcon(),
+  Stage.customer => const Icon(Icons.shopping_bag_outlined),
+  Stage.team => const Icon(Icons.group_outlined),
 };
 
 AvatarBadge stageBadge(AppLocalizations l10n, Stage stage) =>

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -15,6 +16,8 @@ import 'package:loomia/features/workflows/domain/workflow.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../load_fonts.dart';
 
 final _now = DateTime(2026, 10, 20, 9);
 final _today = DateTime(2026, 10, 20);
@@ -114,9 +117,12 @@ Future<List<String>> _pump(
   WidgetTester tester,
   Due due, {
   Set<String> busy = const {},
+  Set<String> ticking = const {},
+  double width = 390,
+  double textScale = 1,
 }) async {
   tester.view
-    ..physicalSize = const Size(390, 1400)
+    ..physicalSize = Size(width, 1400)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final calls = <String>[];
@@ -125,12 +131,18 @@ Future<List<String>> _pump(
       theme: AppTheme.light,
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: TodayView(
         due: AsyncData([due]),
         tasks: const AsyncData([]),
         now: _now,
         firstName: 'Pauline',
         busy: busy,
+        ticking: ticking,
         templates: const [_offer],
         onTick: (_) => calls.add('tick'),
         onGoing: (_) => calls.add('going'),
@@ -157,6 +169,9 @@ final _more = find.descendant(
 );
 
 void main() {
+  // Real glyph widths: the one-line helpers test measures them.
+  setUpAll(loadAppFonts);
+
   // What each card offers, and the controller call each control makes.
   final cards =
       <
@@ -293,7 +308,7 @@ void main() {
     await _pump(tester, _step());
 
     expect(find.text('Prospect'), findsNothing);
-    expect(find.byIcon(Icons.eco_outlined), findsOneWidget);
+    expect(find.byType(SproutIcon), findsOneWidget);
   });
 
   for (final due in [_step(template: 'offer', event: 'workshop'), _followUp]) {
@@ -302,7 +317,10 @@ void main() {
     ) async {
       await _pump(tester, due, busy: {due.key});
 
-      expect(tester.widget<TickRing>(find.byType(TickRing)).onPressed, isNull);
+      final ring = tester.widget<TickRing>(find.byType(TickRing));
+      expect(ring.onPressed, isNull);
+      // Busy with something else than the ring: it stays empty.
+      expect(ring.selected, isFalse);
       for (final button in tester.widgetList<FilledButton>(
         find.byType(FilledButton),
       )) {
@@ -319,4 +337,34 @@ void main() {
       }
     });
   }
+
+  for (final due in [_step(), _date, _followUp]) {
+    testWidgets('a ring in flight fills: ${due.runtimeType}', (tester) async {
+      await _pump(tester, due, busy: {due.key}, ticking: {due.key});
+
+      final ring = tester.widget<TickRing>(find.byType(TickRing));
+      expect(ring.selected, isTrue);
+      expect(ring.onPressed, isNull);
+    });
+  }
+
+  testWidgets('Plan and Message share one line on a phone, large text', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _step(template: 'offer', event: 'workshop'),
+      width: 360,
+      textScale: 1.3,
+    );
+
+    final plan = tester.getRect(find.widgetWithText(FilledButton, 'Plan'));
+    final message = tester.getRect(
+      find.widgetWithText(FilledButton, 'Message'),
+    );
+    expect(message.top, plan.top);
+    // Under the controls, not beside them.
+    expect(message.right, greaterThan(tester.getRect(_more).left));
+    expect(tester.takeException(), isNull);
+  });
 }
