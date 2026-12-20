@@ -5,6 +5,7 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/goals/presentation/goals_controller.dart';
 import 'package:loomia/features/messages/domain/message_template.dart';
@@ -22,8 +23,8 @@ import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Today in both modes and both layouts, for `flutter widget-preview start`,
-/// on a fixed morning so the goldens never follow the clock. Ten people
-/// are due: among them an LRP renewal (#317), an unboxing call to plan
+/// on a fixed morning so the goldens never follow the clock. Eleven people
+/// are due: among them a birthday (#670), an LRP renewal (#317), an unboxing call to plan
 /// (#315), a workshop follow-up (#314) and a finished Samples asking what's
 /// next (#316). A phone shows five rows and the rest behind "more", a
 /// desktop six.
@@ -303,8 +304,24 @@ Due _renewal(String name) => DueLoyalty(
   DateTime(2026, 10),
 );
 
+/// A birthday on October 1st, turning 41, asked a week ahead (#670).
+Due _birthday(String name) => DueDate(
+  _sample(name, stage: Stage.customer),
+  const PersonDate(
+    id: 'birthday',
+    kind: DateKind.birthday,
+    month: 10,
+    day: 1,
+    year: 1985,
+    remindAhead: 7,
+    updatedAt: '',
+  ),
+  DateTime(2026, 10),
+);
+
 /// Oldest first, then by name, as `dueToday` sorts.
 final _book = [
+  _birthday('Marie Dupont'),
   _due('Sarah Martin', 2, DateTime(2026, 9, 26)),
   _renewal('Anna Lopez'),
   _due('Claire Dubois', 1, DateTime(2026, 9, 28)),
@@ -497,6 +514,7 @@ Widget _app(
       onLater: (_) {},
       templates: _templates,
       onMessage: (_) {},
+      onMessageDate: (_) {},
       onNext: (_) {},
       onOpen: (_) {},
       onOpenTask: (_) {},

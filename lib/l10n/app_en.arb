@@ -286,6 +286,22 @@
       "day": { "type": "DateTime", "format": "MMMd" }
     }
   },
+  "todayDateDue": "{name} {days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@todayDateDue": {
+    "description": "Chip on a contact's date on Today, from its reminder day until the date (#670). name is the date's name (Birthday, or the one the user gave it), days how many days are left: 'Birthday in 2 days', 'Birthday today', 'Wedding tomorrow'. dateLine may add the age or the years after it.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "days": { "type": "int" }
+    }
+  },
+  "todayDateReminder": "{name}: {date}",
+  "@todayDateReminder": {
+    "description": "The history entry written when a contact's date is marked done on Today (#670). name is their first name, date the row's chip, e.g. 'Marie: Birthday in 2 days · turns 41'.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
   "todayFollowUp": "Follow up {name} about {event} · {day}",
   "@todayFollowUp": {
     "description": "Row on Today for someone invited to an event who has not said they are coming. name is their first name, event the event's title, day its short weekday, e.g. 'Follow up Marc about Huiles et sommeil · Tue'.",
@@ -3706,6 +3722,13 @@
       "name": { "type": "String" }
     }
   },
+  "tickDoneDate": "Done for {name}",
+  "@tickDoneDate": {
+    "description": "Snackbar after marking a contact's date (a birthday, an anniversary) done on Today, shown with an Undo action (#670). name is the person.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "tickDone": "Done: {task}",
   "@tickDone": {
     "description": "Snackbar after ticking an event's checklist step on Today, shown with an Undo action. task is the step.",
@@ -4172,7 +4195,7 @@
   },
   "dateLine": "{day} · {detail}",
   "@dateLine": {
-    "description": "A contact's date with the age or the years it counts: 'March 12 · turns 41' (#670).",
+    "description": "A contact's date with the age or the years it counts: 'March 12 · turns 41' on their Info, 'Birthday in 2 days · turns 41' on Today (#670).",
     "placeholders": {
       "day": { "type": "String" },
       "detail": { "type": "String" }

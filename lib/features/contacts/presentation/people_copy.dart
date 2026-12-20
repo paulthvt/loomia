@@ -141,17 +141,25 @@ String dateName(AppLocalizations l10n, PersonDate date) => switch (date.kind) {
 /// a year.
 String dateLine(AppLocalizations l10n, PersonDate date, DateTime today) {
   final next = nextOccurrence(date, today);
-  final day = l10n.dateDayValue(next);
-  return switch (yearsAt(date, next)) {
-    null => day,
-    final years => l10n.dateLine(
-      day,
-      date.kind == DateKind.birthday
-          ? l10n.dateTurns(years)
-          : l10n.dateYears(years),
-    ),
-  };
+  return dateWithYears(l10n, date, next, l10n.dateDayValue(next));
 }
+
+/// [head] followed by the age or the years [date] counts on [occurrence]:
+/// "Birthday in 2 days · turns 41"; [head] alone without a year.
+String dateWithYears(
+  AppLocalizations l10n,
+  PersonDate date,
+  DateTime occurrence,
+  String head,
+) => switch (yearsAt(date, occurrence)) {
+  null => head,
+  final years => l10n.dateLine(
+    head,
+    date.kind == DateKind.birthday
+        ? l10n.dateTurns(years)
+        : l10n.dateYears(years),
+  ),
+};
 
 /// A date's yearly reminder: "3 days before"; "No reminder" for none.
 String remindAheadLabel(AppLocalizations l10n, int? days) => switch (days) {
