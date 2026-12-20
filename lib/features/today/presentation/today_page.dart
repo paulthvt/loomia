@@ -33,6 +33,7 @@ import 'package:loomia/features/calendar/presentation/plan_sheet.dart';
 import 'package:loomia/features/calendar/presentation/who_was_there_sheet.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
 import 'package:loomia/features/contacts/presentation/log_activity_sheet.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
@@ -67,6 +68,7 @@ import 'package:loomia/features/today/presentation/done_today.dart';
 import 'package:loomia/features/today/presentation/today_event_items.dart';
 import 'package:loomia/features/today/presentation/today_hero.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
+import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/presentation/event_workflows_controller.dart';
 import 'package:loomia/features/workflows/presentation/workflows_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -197,6 +199,14 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               day,
               loyaltyRenewsText(l10n, model, person, renewal),
             );
+          case DueDate(:final person, :final date, :final occurrence):
+            after = await people.checkDate(
+              person,
+              date,
+              occurrence,
+              day,
+              dateReminderText(l10n, person, date, occurrence),
+            );
         }
       });
       // The book dropped the row in this same microtask: the bar moves in
@@ -214,6 +224,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           l10n.tickDoneLoyalty(person.name),
           (PeopleController people) =>
               people.undoLoyaltyCheck(person, after!, renewal),
+        ),
+        DueDate(:final person, :final date, :final occurrence) => (
+          l10n.tickDoneDate(person.name),
+          (PeopleController people) =>
+              people.undoDateCheck(person, after!, date, occurrence),
         ),
         DueFollowUp() || DueNext() => throw StateError('not a tick'),
       };
@@ -288,13 +303,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     }
   }
 
-  /// Later on an event step, a renewal, what comes next or a follow-up
-  /// (#607): back on the day picked.
+  /// Later on an event step, a renewal, a date, what comes next or a
+  /// follow-up (#607): back on the day picked.
   Future<void> _later(Due due) async {
-    // A renewal no later than its day: further would skip next month's too.
+    // A renewal or a date no later than its day: further would skip it.
     final day = await pickLater(
       context,
-      last: due is DueLoyalty ? due.renewal : null,
+      last: switch (due) {
+        DueLoyalty(:final renewal) => renewal,
+        DueDate(:final occurrence) => occurrence,
+        _ => null,
+      },
     );
     if (day == null || !mounted) return;
     if (due is DueFollowUp) {
@@ -317,6 +336,11 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             day,
           ),
           DueLoyalty(:final person) => people.laterLoyalty(person, day),
+          DueDate(:final person, :final date) => people.laterDate(
+            person,
+            date,
+            day,
+          ),
           DueNext(:final person) => people.laterNext(person, day),
           DueTask() ||
           DueFollowUp() => throw StateError('no Later on Today for this'),
@@ -487,6 +511,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           step: true,
         ),
       ),
+      onMessageDate: (due) => unawaited(showMessageSheet(context, due.person)),
       onNext: (due) => unawaited(
         showWhatsNext(
           context,
@@ -643,6 +668,7 @@ class TodayView extends StatefulWidget {
     this.onLater,
     this.templates = const [],
     this.onMessage,
+    this.onMessageDate,
     this.onNext,
     this.onTickTask,
     this.onOpenTask,
@@ -699,6 +725,9 @@ class TodayView extends StatefulWidget {
   /// A step with one of these templates offers Message (#628).
   final List<MessageTemplate> templates;
   final void Function(DueStep due)? onMessage;
+
+  /// A date's Message (#670): the sheet for the person, templates and all.
+  final void Function(DueDate due)? onMessageDate;
 
   /// "What's next for Sophie?": opens the sheet (#316).
   final void Function(DueNext due)? onNext;
@@ -1342,6 +1371,52 @@ class _TodayViewState extends State<TodayView> {
     );
   }
 
+  /// A contact's date (#670): the chip says it all; Message, Mark as done
+  /// and Later on one line under the whole card.
+  Widget _date(AppLocalizations l10n, DueDate due, DateTime day) {
+    final busy = widget.busy.contains(due.key);
+    final message = widget.onMessageDate;
+    final later = widget.onLater;
+    return ActionItem(
+      key: ValueKey(due.key),
+      name: due.person.name,
+      photoPath: due.person.photoPath,
+      tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
+      chip: DateChip(dateDueLabel(l10n, due.date, due.occurrence, day)),
+      onOpen: () => widget.onOpen(due.person),
+      footer: Row(
+        children: [
+          // Too narrow for both, Mark as done goes under Message; Later
+          // keeps the end.
+          Expanded(
+            // The text button's own padding is the gap.
+            child: Wrap(
+              runSpacing: AppSpacing.xs,
+              children: [
+                messageButton(
+                  context,
+                  onPressed: busy || message == null
+                      ? null
+                      : () => message(due),
+                ),
+                TextButton(
+                  onPressed: busy ? null : () => widget.onTick(due),
+                  child: Text(l10n.actionMarkAsDone),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.nextStepLater,
+            visualDensity: VisualDensity.compact,
+            onPressed: busy || later == null ? null : () => later(due),
+            icon: const Icon(Icons.schedule_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Later: a day picked, then the row leaves until it.
   Widget _laterButton(AppLocalizations l10n, Due due) {
     final later = widget.onLater;
@@ -1390,6 +1465,7 @@ class _TodayViewState extends State<TodayView> {
   Widget _row(AppLocalizations l10n, Due due, DateTime day) {
     if (due is DueFollowUp) return _followUp(l10n, due, day);
     if (due is DueNext) return _whatsNext(l10n, due);
+    if (due is DueDate) return _date(l10n, due, day);
     // A new step or reminder is a new card: it slides in.
     final reason = dueReason(l10n, widget.model, due);
     final (key, detail) = switch (due) {
@@ -1412,6 +1488,7 @@ class _TodayViewState extends State<TodayView> {
       ),
       DueFollowUp() => throw StateError('built by _followUp'),
       DueNext() => throw StateError('built by _whatsNext'),
+      DueDate() => throw StateError('built by _date'),
       DueLoyalty() => (due.key, null),
     };
     return ActionItem(
@@ -1530,6 +1607,8 @@ String dueReason(AppLocalizations l10n, BusinessModel model, Due due) =>
         event.startsAt.toLocal(),
       ),
       DueNext(:final person) => l10n.nextWhatTitle(firstName(person)),
+      // Today's alone: the Calendar shows the date itself.
+      DueDate() => throw StateError('built by _date'),
     };
 
 /// "Julie's LRP renews Oct 15": the Today row, and the history entry its
@@ -1543,4 +1622,31 @@ String loyaltyRenewsText(
   firstName(person),
   l10n.loyaltyLabel(model.name),
   renewal,
+);
+
+/// "Birthday in 2 days · turns 41": a date's chip on Today (#670).
+String dateDueLabel(
+  AppLocalizations l10n,
+  PersonDate date,
+  DateTime occurrence,
+  DateTime today,
+) => dateWithYears(
+  l10n,
+  date,
+  occurrence,
+  l10n.todayDateDue(dateName(l10n, date), daysBetween(today, occurrence)),
+);
+
+/// "Marie: Birthday · March 12 · turns 41": the history entry marking a
+/// date done on Today writes (#670), the occurrence's own day, so it reads
+/// true later.
+String dateReminderText(
+  AppLocalizations l10n,
+  Person person,
+  PersonDate date,
+  DateTime occurrence,
+) => l10n.todayDateReminder(
+  firstName(person),
+  dateName(l10n, date),
+  dateLine(l10n, date, occurrence),
 );

@@ -7,6 +7,7 @@ import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/search_key.dart';
 import 'package:loomia/features/contacts/presentation/history_controller.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -191,6 +192,84 @@ class PeopleController extends AsyncNotifier<List<Person>> {
         renewal,
         before.loyaltyCheckedFor,
         after.updatedAt!,
+      ),
+    );
+    if (ref.mounted) ref.invalidate(historyProvider(before.id));
+  }
+
+  // Each write is one request; the person is patched here, not reloaded, so
+  // a saved date is never reported as failed.
+  Future<void> addDate(Person person, PersonDateDraft draft) async {
+    final added = await _repository.addDate(person.id, draft);
+    _changeDates(person.id, (dates) => [...dates, added]);
+  }
+
+  Future<void> updateDate(
+    Person person,
+    String dateId,
+    PersonDateDraft draft,
+  ) async {
+    _putDate(person.id, await _repository.updateDate(dateId, draft));
+  }
+
+  Future<void> deleteDate(Person person, String dateId) async {
+    await _repository.deleteDate(dateId);
+    _changeDates(
+      person.id,
+      (dates) => [
+        for (final date in dates)
+          if (date.id != dateId) date,
+      ],
+    );
+  }
+
+  Future<void> laterDate(Person person, PersonDate date, DateTime day) async {
+    _putDate(person.id, await _repository.laterDate(date.id, day));
+  }
+
+  void _putDate(String personId, PersonDate saved) => _changeDates(
+    personId,
+    (dates) => [for (final date in dates) date.id == saved.id ? saved : date],
+  );
+
+  void _changeDates(
+    String personId,
+    List<PersonDate> Function(List<PersonDate> dates) change,
+  ) => _change(
+    (people) => [
+      for (final other in people)
+        other.id == personId ? other.withDates(change(other.dates)) : other,
+    ],
+  );
+
+  Future<Person> checkDate(
+    Person person,
+    PersonDate date,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) async {
+    final checked = await _repository.checkDate(date.id, occurrence, on, text);
+    _replace(checked);
+    if (ref.mounted) ref.invalidate(historyProvider(person.id));
+    return checked;
+  }
+
+  Future<void> undoDateCheck(
+    Person before,
+    Person after,
+    PersonDate date,
+    DateTime occurrence,
+  ) async {
+    final beforeDate = before.dates.firstWhere((d) => d.id == date.id);
+    final afterDate = after.dates.firstWhere((d) => d.id == date.id);
+    _replace(
+      await _repository.undoDateCheck(
+        date.id,
+        occurrence,
+        beforeDate.checkedFor,
+        beforeDate.laterUntil,
+        afterDate.updatedAt,
       ),
     );
     if (ref.mounted) ref.invalidate(historyProvider(before.id));

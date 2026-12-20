@@ -31,6 +31,7 @@ class ActionItem extends StatelessWidget {
     this.done = false,
     this.maxLines,
     this.actions,
+    this.footer,
     super.key,
   });
 
@@ -84,6 +85,10 @@ class ActionItem extends StatelessWidget {
   /// (Going, Followed up, Remove); replaces the ring.
   final List<Widget>? actions;
 
+  /// One line of buttons under the avatar and the text, the card's full
+  /// width (#670); replaces the ring too.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -97,125 +102,136 @@ class ActionItem extends StatelessWidget {
       semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        // Intrinsic height so the avatar (or icon) and the ring can centre
-        // on the card while the text stays top-aligned.
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (icon case final glyph?)
-                Center(
-                  child: Container(
-                    width: AvatarSize.row.diameter,
-                    height: AvatarSize.row.diameter,
-                    decoration: BoxDecoration(
-                      color: colors.avatar,
-                      shape: BoxShape.circle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Intrinsic height so the avatar (or icon) and the ring can
+            // centre on the card while the text stays top-aligned.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (icon case final glyph?)
+                    Center(
+                      child: Container(
+                        width: AvatarSize.row.diameter,
+                        height: AvatarSize.row.diameter,
+                        decoration: BoxDecoration(
+                          color: colors.avatar,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          glyph,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    )
+                  else
+                    Center(
+                      child: PhotoAvatar(name: name, photoPath: photoPath),
                     ),
-                    child: Icon(
-                      glyph,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                )
-              else
-                Center(
-                  child: PhotoAvatar(name: name, photoPath: photoPath),
-                ),
-              const SizedBox(width: AppSpacing.ms),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      spacing: AppSpacing.sm,
+                  const SizedBox(width: AppSpacing.ms),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Flexible, not Expanded: the tag sits right after
-                        // the name instead of floating at the line's end.
-                        Flexible(
-                          child: Text(
-                            title ?? name,
+                        Row(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            // Flexible, not Expanded: the tag sits right after
+                            // the name instead of floating at the line's end.
+                            Flexible(
+                              child: Text(
+                                title ?? name,
+                                maxLines: maxLines,
+                                overflow: maxLines == null
+                                    ? null
+                                    : TextOverflow.ellipsis,
+                                style: done
+                                    ? theme.textTheme.titleMedium?.copyWith(
+                                        color: colors.textMuted,
+                                        decoration: TextDecoration.lineThrough,
+                                      )
+                                    : theme.textTheme.titleMedium,
+                              ),
+                            ),
+                            ?tag,
+                          ],
+                        ),
+                        if (reason case final text?) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            text,
                             maxLines: maxLines,
                             overflow: maxLines == null
                                 ? null
                                 : TextOverflow.ellipsis,
-                            style: done
-                                ? theme.textTheme.titleMedium?.copyWith(
-                                    color: colors.textMuted,
-                                    decoration: TextDecoration.lineThrough,
-                                  )
-                                : theme.textTheme.titleMedium,
-                          ),
-                        ),
-                        ?tag,
-                      ],
-                    ),
-                    if (reason case final text?) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        text,
-                        maxLines: maxLines,
-                        overflow: maxLines == null
-                            ? null
-                            : TextOverflow.ellipsis,
-                        // Ink, so what to do stands apart from the
-                        // muted [detail] under it (#572).
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                    if (detail case final meta?) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Row(
-                        spacing: AppSpacing.xs,
-                        children: [
-                          if (detailIcon case final glyph?)
-                            Icon(
-                              glyph,
-                              size: AppTypography.caption.fontSize,
-                              color: colors.textMuted,
-                            ),
-                          Flexible(
-                            child: Text(
-                              meta,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.caption.copyWith(
-                                color: colors.textMuted,
-                              ),
+                            // Ink, so what to do stands apart from the
+                            // muted [detail] under it (#572).
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                         ],
-                      ),
-                    ],
-                    if (chipWidget != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      chipWidget,
-                    ],
-                    if (actions case final buttons?) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: buttons,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (onResolve != null && actions == null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Center(
-                  child: TickRing(
-                    onPressed: resolved ? null : onResolve,
-                    selected: resolved || done,
-                    tooltip: label,
+                        if (detail case final meta?) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            spacing: AppSpacing.xs,
+                            children: [
+                              if (detailIcon case final glyph?)
+                                Icon(
+                                  glyph,
+                                  size: AppTypography.caption.fontSize,
+                                  color: colors.textMuted,
+                                ),
+                              Flexible(
+                                child: Text(
+                                  meta,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    color: colors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (chipWidget != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          chipWidget,
+                        ],
+                        if (actions case final buttons?) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: buttons,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  if (onResolve != null &&
+                      actions == null &&
+                      footer == null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Center(
+                      child: TickRing(
+                        onPressed: resolved ? null : onResolve,
+                        selected: resolved || done,
+                        tooltip: label,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (footer case final buttons?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              buttons,
             ],
-          ),
+          ],
         ),
       ),
     );

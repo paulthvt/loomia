@@ -21,11 +21,13 @@ import 'package:loomia/features/calendar/presentation/follow_ups_controller.dart
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/change_stage_sheet.dart';
 import 'package:loomia/features/contacts/presentation/change_workflow_sheet.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/contacts_page.dart';
+import 'package:loomia/features/contacts/presentation/date_sheet.dart';
 import 'package:loomia/features/contacts/presentation/edit_person_form.dart';
 import 'package:loomia/features/contacts/presentation/history_controller.dart';
 import 'package:loomia/features/contacts/presentation/history_section.dart';
@@ -209,6 +211,8 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
         );
       },
       onLoyalty: () => unawaited(showLoyalty(context, person)),
+      onAddDate: () => unawaited(_editDate(context, ref, person)),
+      onEditDate: (date) => unawaited(_editDate(context, ref, person, date)),
       tags: tagsOf(person.tagIds, watchTags(ref)),
       onTags: () => unawaited(showTagSheet(context, [person])),
       onLaunch: (uri) => unawaited(openExternal(context, uri)),
@@ -266,6 +270,31 @@ class _ContactPaneState extends ConsumerState<ContactPane> {
                     context.go(Routes.eventLocation(report.eventId!)),
               ),
             ),
+    );
+  }
+
+  /// Adds a date to [person], or edits or deletes [date], from the sheet.
+  Future<void> _editDate(
+    BuildContext context,
+    WidgetRef ref,
+    Person person, [
+    PersonDate? date,
+  ]) async {
+    final result = await showDateSheet(context, editing: date);
+    if (result == null || !context.mounted) return;
+    await writePeople(
+      context,
+      ref,
+      (people) => switch ((result, date)) {
+        (DateSaved(:final draft), null) => people.addDate(person, draft),
+        (DateSaved(:final draft), final date?) => people.updateDate(
+          person,
+          date.id,
+          draft,
+        ),
+        (DateDeleted(), final date?) => people.deleteDate(person, date.id),
+        (DateDeleted(), null) => Future.value(),
+      },
     );
   }
 

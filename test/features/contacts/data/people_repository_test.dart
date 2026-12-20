@@ -8,6 +8,7 @@ import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Map<String, dynamic> _row([Map<String, dynamic> changes = const {}]) => {
@@ -44,6 +45,89 @@ void main() {
       expect(tagged.tagIds, {'t1', 't2'});
       expect(personFromRow(_row({'person_tag': <Object>[]})).tagIds, isEmpty);
       expect(personFromRow(_row()).tagIds, isEmpty);
+    });
+
+    test('maps person_date rows, sorted by month then day', () {
+      final person = personFromRow(
+        _row({
+          'person_date': [
+            {
+              'id': 'd2',
+              'kind': 'custom',
+              'label': 'Anniversary',
+              'month': 10,
+              'day': 15,
+              'year': null,
+              'remind_ahead': 7,
+              'checked_for': null,
+              'later_until': null,
+              'updated_at': '2026-12-19T10:00:00+00:00',
+            },
+            {
+              'id': 'd1',
+              'kind': 'birthday',
+              'label': null,
+              'month': 3,
+              'day': 25,
+              'year': 1990,
+              'remind_ahead': null,
+              'checked_for': '2026-03-25T00:00:00',
+              'later_until': null,
+              'updated_at': '2026-12-19T09:00:00+00:00',
+            },
+          ],
+        }),
+      );
+      expect(person.dates, hasLength(2));
+      // Sorted by month/day: March 25 before October 15
+      expect(person.dates[0].id, 'd1');
+      expect(person.dates[0].kind, DateKind.birthday);
+      expect(person.dates[0].label, isNull);
+      expect(person.dates[0].month, 3);
+      expect(person.dates[0].day, 25);
+      expect(person.dates[0].year, 1990);
+      expect(person.dates[0].remindAhead, isNull);
+      expect(person.dates[0].checkedFor, DateTime(2026, 3, 25));
+      expect(person.dates[0].laterUntil, isNull);
+      expect(person.dates[0].updatedAt, '2026-12-19T09:00:00+00:00');
+
+      expect(person.dates[1].id, 'd2');
+      expect(person.dates[1].kind, DateKind.custom);
+      expect(person.dates[1].label, 'Anniversary');
+      expect(person.dates[1].month, 10);
+      expect(person.dates[1].day, 15);
+      expect(person.dates[1].year, isNull);
+      expect(person.dates[1].remindAhead, 7);
+    });
+
+    test('an unknown date kind skips that date, not the person', () {
+      final person = personFromRow(
+        _row({
+          'person_date': [
+            {
+              'id': 'd1',
+              'kind': 'anniversary',
+              'label': 'Wedding',
+              'month': 6,
+              'day': 15,
+              'updated_at': '2026-12-19T10:00:00+00:00',
+            },
+            {
+              'id': 'd2',
+              'kind': 'birthday',
+              'month': 3,
+              'day': 25,
+              'updated_at': '2026-12-19T09:00:00+00:00',
+            },
+          ],
+        }),
+      );
+      expect(person.dates.map((d) => d.id), ['d2']);
+    });
+
+    test('person_date absent or empty: dates is empty', () {
+      expect(personFromRow(_row({'person_date': <Object>[]})).dates, isEmpty);
+      expect(personFromRow(_row()).dates, isEmpty);
     });
 
     test('reads her name for the step, none when absent', () {
@@ -547,4 +631,61 @@ void main() {
       );
     },
   );
+
+  test('a date write is one request, the row it returns (#672)', () async {
+    final requests = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen((request) async {
+      requests.add('${request.method} ${request.uri.path}');
+      await request.drain<void>();
+      request.response.headers.contentType = ContentType.json;
+      if (request.method != 'DELETE') {
+        request.response.write(
+          jsonEncode({
+            'id': 'd1',
+            'kind': 'birthday',
+            'label': null,
+            'month': 3,
+            'day': 25,
+            'year': null,
+            'remind_ahead': 3,
+            'checked_for': null,
+            'later_until': '2026-03-24',
+            'updated_at': '2026-12-19T10:00:00+00:00',
+          }),
+        );
+      }
+      await request.response.close();
+    });
+    final client = SupabaseClient(
+      'http://${server.address.host}:${server.port}',
+      'publishable',
+    );
+    addTearDown(client.dispose);
+    final repository = PeopleRepository(client);
+    const PersonDateDraft draft = (
+      kind: DateKind.birthday,
+      label: null,
+      month: 3,
+      day: 25,
+      year: null,
+      remindAhead: 3,
+    );
+
+    final added = await repository.addDate('p1', draft);
+    expect(added.id, 'd1');
+    expect(added.remindAhead, 3);
+    await repository.updateDate('d1', draft);
+    final later = await repository.laterDate('d1', DateTime(2026, 3, 24));
+    expect(later.laterUntil, DateTime(2026, 3, 24));
+    await repository.deleteDate('d1');
+
+    expect(requests, [
+      'POST /rest/v1/person_date',
+      'PATCH /rest/v1/person_date',
+      'PATCH /rest/v1/person_date',
+      'DELETE /rest/v1/person_date',
+    ]);
+  });
 }

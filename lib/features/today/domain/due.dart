@@ -2,6 +2,7 @@ import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/missed.dart';
 import 'package:loomia/features/contacts/domain/loyalty_renewal.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/search_key.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -75,6 +76,30 @@ final class DueLoyalty extends Due {
   String get key => 'lrp:${person.id}';
 }
 
+/// A contact's [date] comes back on [occurrence] (#670): from its reminder
+/// day, never late, as a renewal.
+final class DueDate extends Due {
+  const DueDate(super.person, this.date, this.occurrence);
+
+  final PersonDate date;
+  final DateTime occurrence;
+
+  /// [PersonDate.remindAhead] days before, or the day it was put off to.
+  @override
+  DateTime get day {
+    final from = DateTime(
+      occurrence.year,
+      occurrence.month,
+      occurrence.day - (date.remindAhead ?? 0),
+    );
+    final later = date.laterUntil;
+    return later != null && later.isAfter(from) ? later : from;
+  }
+
+  @override
+  String get key => 'date:${date.id}';
+}
+
 /// Done with [workflow], and asked what comes next (#316): on the day of
 /// the last tick, never late.
 final class DueNext extends Due {
@@ -126,6 +151,9 @@ List<Due> dueToday(
     for (final person in people) ...[
       if (loyaltyRenewal(person, today) case final renewal?)
         DueLoyalty(person, renewal),
+      for (final date in person.dates)
+        if (dateReminder(date, today) case final occurrence?)
+          DueDate(person, date, occurrence),
       if (progressOf(person, findWorkflow(workflows, person.place?.workflowId))
           case Done(:final workflow)
           when person.needsNext &&
@@ -153,7 +181,8 @@ List<Due> dueToday(
 /// What is due on exactly [day] (#378), for the Calendar to look ahead: the
 /// rules of [dueToday], but "on [day]" where it says "on or before", and
 /// its LRP check only on the first day Today asks about it. Never
-/// [DueNext], a reaction to a tick. Empty before [today]: the late ones
+/// [DueNext], a reaction to a tick, nor [DueDate]: the Calendar shows the
+/// date itself (#670). Empty before [today]: the late ones
 /// live on Today.
 List<Due> dueOn(
   List<Person> people,
@@ -215,13 +244,19 @@ int _compare(Due a, Due b) {
     ),
     (DueFollowUp(event: final x), DueFollowUp(event: final y)) =>
       x.startsAt.compareTo(y.startsAt),
+    // One rank, the renewal first.
+    (DueLoyalty(), DueDate()) => -1,
+    (DueDate(), DueLoyalty()) => 1,
+    (DueDate(occurrence: final x), DueDate(occurrence: final y)) => x.compareTo(
+      y,
+    ),
     _ => 0,
   };
 }
 
 int _rank(Due due) => switch (due) {
   DueTask() => 0,
-  DueLoyalty() => 1,
+  DueLoyalty() || DueDate() => 1,
   DueFollowUp() => 2,
   DueNext() => 3,
   DueStep() => 4,

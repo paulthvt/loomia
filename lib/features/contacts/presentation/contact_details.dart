@@ -14,10 +14,12 @@ import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/loomia_progress_bar.dart';
+import 'package:loomia/core/ui/pick_day.dart' as pick_day;
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/edit_person_form.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
@@ -69,6 +71,8 @@ class ContactDetails extends StatelessWidget {
     required this.onTags,
     required this.onInvite,
     required this.onStopSharing,
+    required this.onAddDate,
+    required this.onEditDate,
     this.sharing,
     this.photo,
     this.workflowName,
@@ -76,6 +80,7 @@ class ContactDetails extends StatelessWidget {
     this.history,
     this.report,
     this.onBack,
+    this.today,
     super.key,
   });
 
@@ -138,6 +143,13 @@ class ContactDetails extends StatelessWidget {
 
   /// Called once the user has confirmed.
   final VoidCallback onStopSharing;
+
+  /// Opens the date sheet to add one, or to edit the one tapped (#670).
+  final VoidCallback onAddDate;
+  final ValueChanged<PersonDate> onEditDate;
+
+  /// What their dates count from; the device's today when null.
+  final DateTime? today;
 
   /// The current workflow's name, shown beside Change workflow in ⋯.
   final String? workflowName;
@@ -292,8 +304,8 @@ class ContactDetails extends StatelessWidget {
     final call = callUri(person);
     final email = person.email;
     final status = person.prospectStatus;
+    final bio = (l10n.factBio, person.bio, null);
     final facts = [
-      (l10n.factBio, person.bio, null),
       (l10n.factConcerns, person.needs, null),
       (l10n.factFavouriteProducts, person.products, null),
       (l10n.factPhone, person.phone, null),
@@ -490,34 +502,35 @@ class ContactDetails extends StatelessWidget {
       ),
     );
 
-    // Facts with a value, under a header that edits them all.
-    List<Widget> factsSection(
-      String title,
-      EditPart part,
-      List<(String, String?, Uri?)> all,
-    ) {
-      final facts = all.where((fact) => fact.$2 != null);
-      return [
-        SectionHeader(
-          title: title,
-          actionLabel: l10n.contactEdit,
-          onAction: () => onEdit(part),
-        ),
-        card([
-          if (facts.isEmpty)
-            muted(l10n.contactNothingYet)
-          else
-            for (final (index, (label, value, link)) in facts.indexed) ...[
-              if (index > 0) const Divider(height: 1),
-              FactRow(
-                label: label,
-                value: value!,
-                onTap: link == null ? null : () => onLaunch(link),
-              ),
-            ],
-        ]),
-      ];
-    }
+    // The facts with a value.
+    List<Widget> known(List<(String, String?, Uri?)> all) => [
+      for (final (label, value, link) in all)
+        if (value != null)
+          FactRow(
+            label: label,
+            value: value,
+            onTap: link == null ? null : () => onLaunch(link),
+          ),
+    ];
+
+    // Rows under a header that edits them all.
+    List<Widget> factsSection(String title, EditPart part, List<Widget> rows) =>
+        [
+          SectionHeader(
+            title: title,
+            actionLabel: l10n.contactEdit,
+            onAction: () => onEdit(part),
+          ),
+          card([
+            if (rows.isEmpty)
+              muted(l10n.contactNothingYet)
+            else
+              for (final (index, row) in rows.indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                row,
+              ],
+          ]),
+        ];
 
     // Sharing shows only while they are on the team, like their aims.
     final sharing = person.stage == Stage.team ? this.sharing : null;
@@ -668,29 +681,37 @@ class ContactDetails extends StatelessWidget {
     // takes the place of the rows it covers; the rest stays yours.
     final aimingFor = person.stage == Stage.team
         ? [
-            ...factsSection(l10n.contactSectionAimingFor, EditPart.aims, [
-              if (!aboutMeShared) (l10n.factWhy, person.why, null),
-              if (shared == null || !shared.sharesGoals) ...[
-                (l10n.factLevelNow(model.name), person.currentLevel, null),
-                (l10n.factAimingFor, aimingForValue(person.targetLevel), null),
-                (
-                  l10n.factEachMonth,
-                  switch (person.monthlyVolumeTarget) {
-                    final double amount => l10n.factEachMonthValue(
-                      model.name,
-                      amount,
-                    ),
-                    null => null,
-                  },
-                  null,
-                ),
-              ],
-              if (!aboutMeShared) (l10n.factOwnGoal, person.ownGoal, null),
-              (l10n.factTimeAvailable, person.timeAvailable, null),
-              (l10n.factWouldLoveTo, person.wouldLoveTo, null),
-              (l10n.factStrengths, person.strengths, null),
-              (l10n.factStuckOn, person.stuckOn, null),
-            ]),
+            ...factsSection(
+              l10n.contactSectionAimingFor,
+              EditPart.aims,
+              known([
+                if (!aboutMeShared) (l10n.factWhy, person.why, null),
+                if (shared == null || !shared.sharesGoals) ...[
+                  (l10n.factLevelNow(model.name), person.currentLevel, null),
+                  (
+                    l10n.factAimingFor,
+                    aimingForValue(person.targetLevel),
+                    null,
+                  ),
+                  (
+                    l10n.factEachMonth,
+                    switch (person.monthlyVolumeTarget) {
+                      final double amount => l10n.factEachMonthValue(
+                        model.name,
+                        amount,
+                      ),
+                      null => null,
+                    },
+                    null,
+                  ),
+                ],
+                if (!aboutMeShared) (l10n.factOwnGoal, person.ownGoal, null),
+                (l10n.factTimeAvailable, person.timeAvailable, null),
+                (l10n.factWouldLoveTo, person.wouldLoveTo, null),
+                (l10n.factStrengths, person.strengths, null),
+                (l10n.factStuckOn, person.stuckOn, null),
+              ]),
+            ),
             if (sharing case (shared: null, invite: null)) ...[
               const SizedBox(height: AppSpacing.ms),
               FilledButton.tonal(
@@ -741,11 +762,22 @@ class ContactDetails extends StatelessWidget {
           ]
         : <Widget>[];
     final sharedGoals = shared == null ? <Widget>[] : sharedSection(shared);
-    final whatYouKnow = factsSection(
-      l10n.contactSectionInfo,
-      EditPart.facts,
-      facts,
-    );
+    // Bio, their dates and Add a date, then the rest (#670).
+    final day = today ?? pick_day.today();
+    final whatYouKnow = factsSection(l10n.contactSectionInfo, EditPart.facts, [
+      ...known([bio]),
+      for (final date in person.dates)
+        _DateRow(
+          name: dateName(l10n, date),
+          line: dateLine(l10n, date, day),
+          reminder: date.remindAhead == null
+              ? null
+              : remindAheadLabel(l10n, date.remindAhead),
+          onTap: () => onEditDate(date),
+        ),
+      _AddRow(label: l10n.dateAdd, onTap: onAddDate),
+      ...known(facts),
+    ]);
 
     // Sections with the same gap between each, none above the first.
     List<Widget> spaced(List<List<Widget>> sections) => [
@@ -868,6 +900,89 @@ class ContactDetails extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One of their dates in Info (#670): its name over the day and age, the
+/// reminder at the end when there is one. A tap edits it.
+class _DateRow extends StatelessWidget {
+  const _DateRow({
+    required this.name,
+    required this.line,
+    required this.reminder,
+    required this.onTap,
+  });
+
+  final String name;
+  final String line;
+  final String? reminder;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LoomiaColors.of(context);
+    final caption = AppTypography.caption.copyWith(color: colors.textMuted);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.xs,
+                children: [
+                  Text(name, style: caption),
+                  Text(line, style: Theme.of(context).textTheme.bodyLarge),
+                ],
+              ),
+            ),
+            if (reminder case final reminder?)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: [
+                  Icon(
+                    Icons.notifications_rounded,
+                    size: caption.fontSize,
+                    color: colors.textMuted,
+                  ),
+                  Text(reminder, style: caption),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "+ Add a date" at the end of the dates, in the SectionHeader action's
+/// style ("+ Add a reminder").
+class _AddRow extends StatelessWidget {
+  const _AddRow({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: onTap,
+        icon: const Icon(Icons.add_rounded),
+        // Flush with the rows' text; the row is the tap target's height.
+        style: AppTheme.sectionAction(context).copyWith(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+        ),
+        label: Text(label),
       ),
     );
   }

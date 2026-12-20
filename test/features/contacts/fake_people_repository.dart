@@ -4,6 +4,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 
@@ -41,6 +42,12 @@ class FakePeopleRepository implements PeopleRepository {
   /// Person id → an open event they attend, as `planned_event_id` would find
   /// it on their event step. Tests set it; the fake never plans.
   final Map<String, String> plannedEvents = {};
+
+  /// What checkDate returns.
+  Person? checkDateResult;
+
+  /// What undoDateCheck returns.
+  Person? undoDateCheckResult;
 
   Person _served(Person person) {
     final served = withServerFields(
@@ -670,5 +677,250 @@ class FakePeopleRepository implements PeopleRepository {
   ) async {
     await _record('undoLoyaltyCheck($personId)');
     return _undoTo(personId, updatedAt);
+  }
+
+  @override
+  Future<Person> checkDate(
+    String dateId,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) async {
+    await _record('checkDate($dateId)');
+    if (checkDateResult != null) return checkDateResult!;
+    final person = store.values.firstWhere(
+      (p) => p.dates.any((d) => d.id == dateId),
+      orElse: () => throw PeopleFailure.network,
+    );
+    final updatedDates = [
+      for (final date in person.dates)
+        if (date.id == dateId)
+          PersonDate(
+            id: date.id,
+            kind: date.kind,
+            label: date.label,
+            month: date.month,
+            day: date.day,
+            year: date.year,
+            remindAhead: date.remindAhead,
+            checkedFor: occurrence,
+            laterUntil: null,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          date,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[person.id] = updated;
+    return _served(updated);
+  }
+
+  @override
+  Future<PersonDate> addDate(String personId, PersonDateDraft draft) async {
+    await _record('addDate($personId)');
+    final person = store[personId];
+    if (person == null) throw PeopleFailure.network;
+    final added = PersonDate(
+      id: 'd${_next++}',
+      kind: draft.kind,
+      label: draft.label,
+      month: draft.month,
+      day: draft.day,
+      year: draft.year,
+      remindAhead: draft.remindAhead,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+    store[personId] = person.withDates([...person.dates, added]);
+    return added;
+  }
+
+  @override
+  Future<PersonDate> updateDate(String dateId, PersonDateDraft draft) async {
+    await _record('updateDate($dateId)');
+    return _putDate(
+      dateId,
+      (date) => PersonDate(
+        id: date.id,
+        kind: draft.kind,
+        label: draft.label,
+        month: draft.month,
+        day: draft.day,
+        year: draft.year,
+        remindAhead: draft.remindAhead,
+        checkedFor: date.checkedFor,
+        laterUntil: date.laterUntil,
+        updatedAt: DateTime.now().toUtc().toIso8601String(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteDate(String dateId) async {
+    await _record('deleteDate($dateId)');
+    final person = _withDate(dateId);
+    store[person.id] = person.withDates([
+      for (final date in person.dates)
+        if (date.id != dateId) date,
+    ]);
+  }
+
+  @override
+  Future<PersonDate> laterDate(String dateId, DateTime day) async {
+    await _record('laterDate($dateId)');
+    return _putDate(
+      dateId,
+      (date) => PersonDate(
+        id: date.id,
+        kind: date.kind,
+        label: date.label,
+        month: date.month,
+        day: date.day,
+        year: date.year,
+        remindAhead: date.remindAhead,
+        checkedFor: date.checkedFor,
+        laterUntil: day,
+        updatedAt: DateTime.now().toUtc().toIso8601String(),
+      ),
+    );
+  }
+
+  /// Whose date [dateId] is; a missing row is refused as the server would.
+  Person _withDate(String dateId) => store.values.firstWhere(
+    (person) => person.dates.any((date) => date.id == dateId),
+    orElse: () => throw PeopleFailure.unknown,
+  );
+
+  PersonDate _putDate(String dateId, PersonDate Function(PersonDate) change) {
+    final person = _withDate(dateId);
+    final saved = change(person.dates.firstWhere((date) => date.id == dateId));
+    store[person.id] = person.withDates([
+      for (final date in person.dates) date.id == dateId ? saved : date,
+    ]);
+    return saved;
+  }
+
+  @override
+  Future<Person> undoDateCheck(
+    String dateId,
+    DateTime occurrence,
+    DateTime? previous,
+    DateTime? previousLater,
+    String updatedAt,
+  ) async {
+    await _record('undoDateCheck($dateId)');
+    if (undoDateCheckResult != null) return undoDateCheckResult!;
+    final person = store.values.firstWhere(
+      (p) => p.dates.any((d) => d.id == dateId),
+      orElse: () => throw PeopleFailure.network,
+    );
+    final date = person.dates.firstWhere((d) => d.id == dateId);
+    if (date.updatedAt != updatedAt) throw const UndoStale();
+    final updatedDates = [
+      for (final d in person.dates)
+        if (d.id == dateId)
+          PersonDate(
+            id: d.id,
+            kind: d.kind,
+            label: d.label,
+            month: d.month,
+            day: d.day,
+            year: d.year,
+            remindAhead: d.remindAhead,
+            checkedFor: previous,
+            laterUntil: previousLater,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          d,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[person.id] = updated;
+    return _served(updated);
   }
 }

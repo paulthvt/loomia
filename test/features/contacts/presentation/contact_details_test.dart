@@ -10,6 +10,7 @@ import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/edit_person_form.dart';
@@ -37,7 +38,9 @@ Person _person({
   String? photoPath,
   DateTime? loyaltySince,
   int? loyaltyDay,
+  List<PersonDate> dates = const [],
 }) => Person(
+  dates: dates,
   loyaltyDay: loyaltyDay,
   id: 'p1',
   name: name,
@@ -73,6 +76,8 @@ class _Calls {
   var invites = 0;
   var stops = 0;
   var messages = 0;
+  var dateAdds = 0;
+  final dateEdits = <PersonDate>[];
 }
 
 Future<_Calls> _pump(
@@ -122,6 +127,9 @@ Future<_Calls> _pump(
             sharing: sharing,
             onInvite: () => calls.invites++,
             onStopSharing: () => calls.stops++,
+            onAddDate: () => calls.dateAdds++,
+            onEditDate: calls.dateEdits.add,
+            today: DateTime(2026, 12, 19),
           ),
         ),
       ),
@@ -371,9 +379,11 @@ void main() {
     expect(calls.launched, [Uri(scheme: 'mailto', path: 'marie@example.com')]);
   });
 
-  testWidgets('filled facts only, or "Nothing yet"', (tester) async {
-    await _pump(tester, _person());
-    expect(find.text('Nothing yet.'), findsOneWidget);
+  testWidgets('filled facts only, and Add a date', (tester) async {
+    final calls = await _pump(tester, _person());
+    expect(find.text('Nothing yet.'), findsNothing);
+    await tester.tap(find.text('Add a date'));
+    expect(calls.dateAdds, 1);
 
     await _pump(tester, _person(needs: 'Sleep, stress'));
     expect(find.text('Nothing yet.'), findsNothing);
@@ -393,6 +403,61 @@ void main() {
       tester.getTopLeft(find.text('Bio')).dy,
       lessThan(tester.getTopLeft(find.text('Concerns')).dy),
     );
+  });
+
+  group('dates', () {
+    const birthday = PersonDate(
+      id: 'd1',
+      kind: DateKind.birthday,
+      month: 3,
+      day: 12,
+      year: 1986,
+      remindAhead: 3,
+      updatedAt: '2026-12-01T00:00:00Z',
+    );
+    const wedding = PersonDate(
+      id: 'd2',
+      kind: DateKind.custom,
+      label: 'Wedding',
+      month: 6,
+      day: 15,
+      year: 2012,
+      updatedAt: '2026-12-01T00:00:00Z',
+    );
+
+    testWidgets('after Bio: the age they turn, the reminder; a tap edits', (
+      tester,
+    ) async {
+      final calls = await _pump(
+        tester,
+        _person(bio: 'Nurse', needs: 'Sleep', dates: [birthday]),
+      );
+
+      expect(find.text('Birthday'), findsOneWidget);
+      // Next on 12 March 2027.
+      expect(find.text('March 12 · turns 41'), findsOneWidget);
+      expect(find.text('3 days before'), findsOneWidget);
+      final y = tester.getTopLeft;
+      expect(y(find.text('Nurse')).dy, lessThan(y(find.text('Birthday')).dy));
+      expect(
+        y(find.text('Birthday')).dy,
+        lessThan(y(find.text('Add a date')).dy),
+      );
+      expect(y(find.text('Add a date')).dy, lessThan(y(find.text('Sleep')).dy));
+
+      await tester.tap(find.text('March 12 · turns 41'));
+      expect(calls.dateEdits, [birthday]);
+    });
+
+    testWidgets('a named date counts years; no reminder, nothing shown', (
+      tester,
+    ) async {
+      await _pump(tester, _person(dates: [wedding]));
+
+      expect(find.text('Wedding'), findsOneWidget);
+      expect(find.text('June 15 · 15 years'), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_rounded), findsNothing);
+    });
   });
 
   testWidgets('a team member: what they are aiming for, filled facts only', (
@@ -425,7 +490,8 @@ void main() {
     final calls = await _pump(tester, _person(stage: Stage.team));
 
     expect(find.text('What they are aiming for'), findsOneWidget);
-    expect(find.text('Nothing yet.'), findsNWidgets(2));
+    // Info has Add a date in its place.
+    expect(find.text('Nothing yet.'), findsOneWidget);
     await tester.tap(find.text('Edit').first);
     await tester.tap(find.text('Edit').last);
     // Each section edits its own facts.

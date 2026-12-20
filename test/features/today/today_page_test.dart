@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
@@ -12,6 +13,7 @@ import 'package:loomia/features/calendar/presentation/event_page.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/contact_page.dart';
 import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/goals/presentation/goal_line.dart';
@@ -1000,6 +1002,115 @@ void main() {
       hasLength(1),
     );
     expect(row, findsNothing);
+  });
+
+  group("a contact's date (#670)", () {
+    // Turns 41 in 2 or 3 days, reminded 3 days ahead; never on 29 February,
+    // which a non-leap year moves to the 28th.
+    final ahead = [2, 3].firstWhere((ahead) {
+      final day = addDays(today(), ahead);
+      return day.month != 2 || day.day != 29;
+    });
+    final occurrence = addDays(today(), ahead);
+    FakePeopleRepository marie() => FakePeopleRepository([
+      Person(
+        id: 'p1',
+        name: 'Marie Dupont',
+        stage: Stage.customer,
+        stageSince: DateTime.utc(2026, 9),
+        dates: [
+          PersonDate(
+            id: 'd1',
+            kind: DateKind.birthday,
+            month: occurrence.month,
+            day: occurrence.day,
+            year: occurrence.year - 41,
+            remindAhead: 3,
+            updatedAt: '2026-12-01T00:00:00Z',
+          ),
+        ],
+      ),
+    ]);
+    final chip = find.text('Birthday in $ahead days · turns 41');
+
+    test(
+      'Mark as done writes the day itself, which reads true later',
+      () async {
+        await initializeDateFormatting('en');
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        expect(
+          dateReminderText(
+            l10n,
+            Person(
+              id: 'p1',
+              name: 'Marie Dupont',
+              stage: Stage.customer,
+              stageSince: DateTime.utc(2026, 9),
+            ),
+            const PersonDate(
+              id: 'd1',
+              kind: DateKind.birthday,
+              month: 3,
+              day: 12,
+              year: 1986,
+              remindAhead: 3,
+              updatedAt: '',
+            ),
+            DateTime(2027, 3, 12),
+          ),
+          'Marie: Birthday · March 12 · turns 41',
+        );
+      },
+    );
+
+    testWidgets('its chip counts the days and the age; Message opens the '
+        'sheet', (tester) async {
+      await pumpLoomia(tester, size: _tallPhone, people: marie());
+      expect(chip, findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Message'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Message to Marie'), findsOneWidget);
+    });
+
+    testWidgets('Mark as done checks this occurrence, with Undo', (
+      tester,
+    ) async {
+      final people = marie();
+      await pumpLoomia(tester, size: _tallPhone, people: people);
+
+      await tester.tap(find.text('Mark as done'));
+      await tester.pumpAndSettle();
+
+      expect(people.store['p1']!.dates.single.checkedFor, occurrence);
+      expect(chip, findsNothing);
+      expect(find.text('Done for Marie Dupont'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(people.calls, contains('undoDateCheck(d1)'));
+      expect(people.store['p1']!.dates.single.checkedFor, isNull);
+      expect(chip, findsOneWidget);
+    });
+
+    testWidgets('Later puts it off, no later than the date', (tester) async {
+      final people = marie();
+      await pumpLoomia(tester, size: _tallPhone, people: people);
+
+      await tester.tap(find.byTooltip('Later'));
+      await tester.pumpAndSettle();
+      final last = tester
+          .widget<DatePickerDialog>(find.byType(DatePickerDialog))
+          .lastDate;
+      expect(last, occurrence);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(people.calls, contains('laterDate(d1)'));
+      expect(chip, findsNothing);
+    });
   });
 
   group('an event step', () {

@@ -78,6 +78,7 @@ Person withServerFields(
     nextLaterUntil: person.nextLaterUntil,
     catchUpDismissedOn: person.catchUpDismissedOn,
     tagIds: person.tagIds,
+    dates: person.dates,
     updatedAt: person.updatedAt,
   );
 }
@@ -124,6 +125,7 @@ Person withLastContact(Person person, DateTime? day) => Person(
   loyaltyLaterUntil: person.loyaltyLaterUntil,
   nextLaterUntil: person.nextLaterUntil,
   catchUpDismissedOn: person.catchUpDismissedOn,
+  dates: person.dates,
   updatedAt: person.updatedAt,
 );
 

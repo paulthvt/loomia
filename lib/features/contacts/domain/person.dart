@@ -1,3 +1,5 @@
+import 'package:loomia/features/contacts/domain/person_date.dart';
+
 /// Where someone is in the relationship. One stage at a time; people move
 /// forward and sometimes back.
 enum Stage { prospect, customer, team }
@@ -59,6 +61,7 @@ class Person {
     this.nextLaterUntil,
     this.catchUpDismissedOn,
     this.tagIds = const {},
+    this.dates = const [],
     this.updatedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? stageSince,
@@ -189,6 +192,9 @@ class Person {
   /// next load, so readers resolve ids through the account's tags.
   final Set<String> tagIds;
 
+  /// Birthdays and custom dates (#670), sorted by month then day.
+  final List<PersonDate> dates;
+
   /// `updated_at` exactly as the server sent it, microseconds included: an
   /// undo hands it back to prove nothing changed since the tick (#372). Kept
   /// as text because a web `DateTime` drops the microseconds. Null when not
@@ -201,9 +207,17 @@ class Person {
   Person withTagIds(Set<String> tagIds) =>
       _copy(prospectStatus: prospectStatus, tagIds: tagIds);
 
+  /// [dates] sorted by month then day, as [dates] always is.
+  Person withDates(List<PersonDate> dates) => _copy(
+    prospectStatus: prospectStatus,
+    tagIds: tagIds,
+    dates: [...dates]..sort(byMonthDay),
+  );
+
   Person _copy({
     required ProspectStatus? prospectStatus,
     required Set<String> tagIds,
+    List<PersonDate>? dates,
   }) => Person(
     id: id,
     name: name,
@@ -245,6 +259,7 @@ class Person {
     nextLaterUntil: nextLaterUntil,
     catchUpDismissedOn: catchUpDismissedOn,
     tagIds: tagIds,
+    dates: dates ?? this.dates,
     updatedAt: updatedAt,
   );
 }

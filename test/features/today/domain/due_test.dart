@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/today/domain/due.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -428,6 +429,102 @@ void main() {
           ['c'],
         ],
       );
+    });
+  });
+
+  group("a contact's date (#670)", () {
+    final march10 = DateTime(2027, 3, 10);
+    PersonDate date(
+      String id, {
+      int day = 12,
+      int ahead = 3,
+      DateTime? checkedFor,
+      DateTime? laterUntil,
+    }) => PersonDate(
+      id: id,
+      kind: DateKind.birthday,
+      month: 3,
+      day: day,
+      remindAhead: ahead,
+      checkedFor: checkedFor,
+      laterUntil: laterUntil,
+      updatedAt: '',
+    );
+    Person marie(List<PersonDate> dates, {int? loyaltyDay}) => Person(
+      id: 'marie',
+      name: 'Marie',
+      stage: Stage.customer,
+      stageSince: DateTime.utc(2026),
+      loyaltySince: loyaltyDay == null ? null : DateTime(2026, 1, loyaltyDay),
+      loyaltyDay: loyaltyDay,
+      dates: dates,
+    );
+
+    test('due from its reminder day, on the occurrence', () {
+      final due = dueToday(
+        [
+          marie([date('d1')]),
+        ],
+        _workflows,
+        march10,
+      );
+
+      final row = due.single as DueDate;
+      expect(row.occurrence, DateTime(2027, 3, 12));
+      expect(row.day, DateTime(2027, 3, 9));
+      expect(row.key, 'date:d1');
+    });
+
+    test('put off: due from the day picked', () {
+      final due = dueToday(
+        [
+          marie([date('d1', laterUntil: march10)]),
+        ],
+        _workflows,
+        march10,
+      );
+
+      expect(due.single.day, march10);
+    });
+
+    test('checked for this occurrence: gone', () {
+      expect(
+        dueToday(
+          [
+            marie([date('d1', checkedFor: DateTime(2027, 3, 12))]),
+          ],
+          _workflows,
+          march10,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('never on the Calendar ahead: it shows the date itself', () {
+      final day = DateTime(2027, 3, 9);
+      expect(
+        dueOn(
+          [
+            marie([date('d1')]),
+          ],
+          _workflows,
+          day,
+          day,
+        ).whereType<DueDate>(),
+        isEmpty,
+      );
+    });
+
+    test('the same day: their renewal first, then dates by occurrence', () {
+      final due = dueToday(
+        [
+          marie([date('d12'), date('d11', day: 11, ahead: 2)], loyaltyDay: 12),
+        ],
+        _workflows,
+        march10,
+      );
+
+      expect(_keys(due), ['lrp:marie', 'date:d11', 'date:d12']);
     });
   });
 }

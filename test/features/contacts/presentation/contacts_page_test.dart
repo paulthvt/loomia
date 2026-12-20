@@ -19,6 +19,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/contact_list.dart';
 import 'package:loomia/features/contacts/presentation/contact_page.dart';
@@ -1346,5 +1347,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Send a first message'), findsOneWidget);
+  });
+
+  testWidgets('dates: added, edited and deleted from the sheet', (
+    tester,
+  ) async {
+    await openMarie(tester);
+
+    Future<void> tapShown(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tapShown(find.text('Add a date'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(people.calls, contains('addDate(p1)'));
+    final added = people.store['p1']!.dates.single;
+    expect(added.kind, DateKind.birthday);
+    expect(added.remindAhead, 3);
+
+    await tapShown(find.text('Birthday'));
+    expect(find.text('Edit the date'), findsOneWidget);
+    await tester.tap(find.text('No reminder'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(people.calls, contains('updateDate(${added.id})'));
+    expect(people.store['p1']!.dates.single.remindAhead, isNull);
+
+    await tapShown(find.text('Birthday'));
+    await tester.tap(find.byTooltip('Delete date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(people.calls, contains('deleteDate(${added.id})'));
+    expect(people.store['p1']!.dates, isEmpty);
+    expect(find.text('Birthday'), findsNothing);
   });
 }

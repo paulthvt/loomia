@@ -5,6 +5,7 @@ import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/core/supabase/supabase_provider.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The `person` table. Every method throws [PeopleFailure] and nothing else, so
@@ -23,7 +24,12 @@ class PeopleRepository {
   /// the tags' ids.
   static const String _columns =
       '*, current_step_id, due_on, planned_event_id, needs_next, '
-      'last_contact_on, person_tag(tag_id)';
+      'last_contact_on, person_tag(tag_id), '
+      'person_date($_dateColumns)';
+
+  static const String _dateColumns =
+      'id, kind, label, month, day, year, remind_ahead, checked_for, '
+      'later_until, updated_at';
 
   /// Unordered: the controller sorts by `searchKey`, which Postgres collation
   /// does not match.
@@ -305,6 +311,84 @@ class PeopleRepository {
     return personFromRow(row);
   });
 
+  /// One request: the date as the database left it, or a failure and
+  /// nothing written.
+  Future<PersonDate> addDate(String personId, PersonDateDraft draft) =>
+      _writeDate(
+        _client.from('person_date').insert({
+          'person_id': personId,
+          ..._draftToRow(draft),
+        }),
+      );
+
+  Future<PersonDate> updateDate(String dateId, PersonDateDraft draft) =>
+      _writeDate(
+        _client.from('person_date').update(_draftToRow(draft)).eq('id', dateId),
+      );
+
+  Future<void> deleteDate(String dateId) =>
+      guardPeople(() => _client.from('person_date').delete().eq('id', dateId));
+
+  Future<PersonDate> laterDate(String dateId, DateTime day) => _writeDate(
+    _client
+        .from('person_date')
+        .update({'later_until': dayColumn(day)})
+        .eq('id', dateId),
+  );
+
+  Future<PersonDate> _writeDate(PostgrestFilterBuilder<dynamic> write) =>
+      guardPeople(() async {
+        final row = await write.select(_dateColumns).single();
+        // A row this app just wrote has a kind it knows.
+        return personDateFromRow(row) ?? (throw PeopleFailure.unknown);
+      });
+
+  Future<Person> checkDate(
+    String dateId,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) => guardPeople(() async {
+    final row = await _client
+        .rpc<Object?>(
+          'check_person_date',
+          params: {
+            'p_date': dateId,
+            'p_occurrence': dayColumn(occurrence),
+            'p_on': dayColumn(on),
+            'p_text': text,
+          },
+        )
+        .select(_columns)
+        .single();
+    return personFromRow(row);
+  });
+
+  Future<Person> undoDateCheck(
+    String dateId,
+    DateTime occurrence,
+    DateTime? previous,
+    DateTime? previousLater,
+    String updatedAt,
+  ) => _undo(() async {
+    final row = await _client
+        .rpc<Object?>(
+          'undo_check_person_date',
+          params: {
+            'p_date': dateId,
+            'p_occurrence': dayColumn(occurrence),
+            'p_previous': previous == null ? null : dayColumn(previous),
+            'p_previous_later': previousLater == null
+                ? null
+                : dayColumn(previousLater),
+            'p_updated_at': updatedAt,
+          },
+        )
+        .select(_columns)
+        .single();
+    return personFromRow(row);
+  });
+
   /// The undo functions refuse with P0002 when the person changed since.
   Future<T> _undo<T>(Future<T> Function() call) => guardPeople(() async {
     try {
@@ -507,8 +591,48 @@ Person personFromRow(Map<String, dynamic> row) {
       for (final link in (row['person_tag'] as List?) ?? const [])
         (link as Map<String, dynamic>)['tag_id'] as String,
     },
+    dates: [
+      // A kind from a newer app is skipped, not the whole people list.
+      for (final dateRow
+          in ((row['person_date'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>())
+        ?personDateFromRow(dateRow),
+    ]..sort(byMonthDay),
   );
 }
+
+/// Null for a kind from a newer app.
+PersonDate? personDateFromRow(Map<String, dynamic> row) {
+  final kind = DateKind.values.asNameMap()[row['kind']];
+  if (kind == null) return null;
+  return PersonDate(
+    id: row['id'] as String,
+    kind: kind,
+    label: _text(row['label']),
+    month: row['month'] as int,
+    day: row['day'] as int,
+    year: row['year'] as int?,
+    remindAhead: row['remind_ahead'] as int?,
+    checkedFor: switch (row['checked_for']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    laterUntil: switch (row['later_until']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    updatedAt: row['updated_at'] as String,
+  );
+}
+
+Map<String, dynamic> _draftToRow(PersonDateDraft draft) => {
+  'kind': draft.kind.name,
+  'label': draft.label,
+  'month': draft.month,
+  'day': draft.day,
+  'year': draft.year,
+  'remind_ahead': draft.remindAhead,
+};
 
 /// What an update writes: everything the user can edit, except the stage and
 /// the workflow fields. Only [PeopleRepository.setStage] writes it, so a stale

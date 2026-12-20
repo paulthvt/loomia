@@ -2,6 +2,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 
@@ -128,3 +129,43 @@ String activityMeta(AppLocalizations l10n, Activity activity, DateTime today) {
   final kind = kindLabel(l10n, activity.kind);
   return kind == null ? day : l10n.historyMeta(day, kind);
 }
+
+/// What a date is: Birthday, or the name the user gave it (#670).
+String dateName(AppLocalizations l10n, PersonDate date) => switch (date.kind) {
+  DateKind.birthday => l10n.dateBirthday,
+  DateKind.custom => date.label ?? '',
+};
+
+/// "March 12 · turns 41" for a birthday, "June 15 · 15 years" for a named
+/// date, counted at its next occurrence from [today]; the day alone without
+/// a year.
+String dateLine(AppLocalizations l10n, PersonDate date, DateTime today) {
+  final next = nextOccurrence(date, today);
+  return dateWithYears(l10n, date, next, l10n.dateDayValue(next));
+}
+
+/// [head] followed by the age or the years [date] counts on [occurrence]:
+/// "Birthday in 2 days · turns 41"; [head] alone without a year.
+String dateWithYears(
+  AppLocalizations l10n,
+  PersonDate date,
+  DateTime occurrence,
+  String head,
+) => switch (yearsAt(date, occurrence)) {
+  null => head,
+  final years => l10n.dateLine(
+    head,
+    date.kind == DateKind.birthday
+        ? l10n.dateTurns(years)
+        : l10n.dateYears(years),
+  ),
+};
+
+/// A date's yearly reminder: "3 days before"; "No reminder" for none.
+String remindAheadLabel(AppLocalizations l10n, int? days) => switch (days) {
+  null => l10n.dateNoReminder,
+  0 => l10n.dateOnTheDay,
+  3 => l10n.dateThreeDaysBefore,
+  7 => l10n.dateWeekBefore,
+  _ => throw ArgumentError.value(days, 'days', 'not in remindAheadChoices'),
+};
