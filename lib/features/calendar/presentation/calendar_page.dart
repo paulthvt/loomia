@@ -19,12 +19,14 @@ import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/features/auth/data/auth_repository.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
+import 'package:loomia/features/calendar/domain/dates_on.dart';
 import 'package:loomia/features/calendar/domain/day_timeline.dart';
 import 'package:loomia/features/calendar/domain/month_fold.dart';
 import 'package:loomia/features/calendar/domain/month_grid.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/domain/week_grid.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
+import 'package:loomia/features/calendar/presentation/date_row.dart';
 import 'package:loomia/features/calendar/presentation/desktop_calendar.dart';
 import 'package:loomia/features/calendar/presentation/event_form.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
@@ -927,6 +929,7 @@ class CalendarView extends StatelessWidget {
                               onOpenTask: onOpenTask,
                               onDay: openDay,
                               people: people,
+                              onOpenPerson: onOpenPerson,
                             )
                           : DesktopMonth(
                               month: selection.month,
@@ -939,6 +942,7 @@ class CalendarView extends StatelessWidget {
                               onOpenTask: onOpenTask,
                               onDay: openDay,
                               people: people,
+                              onOpenPerson: onOpenPerson,
                               now: now,
                             ),
                     ),
@@ -1519,8 +1523,8 @@ class _SwipePagerState extends State<_SwipePager>
   }
 }
 
-/// The selected day: its heading with Add, then its tasks and its events,
-/// or what is wrong with loading the events.
+/// The selected day: its heading with Add, then its contacts' dates (#670),
+/// its tasks and its events, or what is wrong with loading the events.
 class DaySection extends StatefulWidget {
   const DaySection({
     required this.events,
@@ -1550,9 +1554,12 @@ class DaySection extends StatefulWidget {
   /// Every task; those due on [day] show above its events.
   final List<Task> tasks;
 
-  /// Who is due when: [day]'s people show between its tasks and events.
+  /// Who is due when: [day]'s people show between its tasks and events;
+  /// their dates on [day] come first.
   final PeopleAhead people;
   final BusinessModel model;
+
+  /// A person's row, or one of their dates: their page.
   final void Function(Person person)? onOpenPerson;
 
   /// False in the desktop popover: the people always show.
@@ -1645,6 +1652,13 @@ class _DaySectionState extends State<DaySection> {
     } else {
       final byId = {for (final event in list) event.id: event};
       final onDay = <Widget>[
+        for (final item in datesOn(widget.people.people, widget.day))
+          CalendarDateRow(
+            key: ValueKey('date:${item.date.id}'),
+            item: item,
+            day: widget.day,
+            onTap: () => widget.onOpenPerson?.call(item.person),
+          ),
         for (final task in tasksOn(widget.tasks, widget.day))
           TaskRow(
             key: ValueKey('task:${task.id}'),

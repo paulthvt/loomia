@@ -13,6 +13,7 @@ class LoomiaCard extends StatefulWidget {
     this.outlined = false,
     this.semanticContainer = true,
     this.square = false,
+    this.color,
     super.key,
   });
 
@@ -20,6 +21,10 @@ class LoomiaCard extends StatefulWidget {
 
   /// Edge to edge, as a phone's calendar grid (#624): no rounded corners.
   final bool square;
+
+  /// The fill instead of the card's own: a contact's date is in accent
+  /// (#670).
+  final Color? color;
 
   /// The whole card as one tap target.
   final VoidCallback? onTap;
@@ -58,7 +63,7 @@ class _LoomiaCardState extends State<LoomiaCard> {
     );
     final tap = widget.onTap;
     final material = Material(
-      color: outlined ? Colors.transparent : card.color,
+      color: outlined ? Colors.transparent : widget.color ?? card.color,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: Semantics(

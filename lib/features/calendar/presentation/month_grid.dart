@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/features/calendar/domain/dates_on.dart';
 import 'package:loomia/features/calendar/domain/month_fold.dart';
 import 'package:loomia/features/calendar/domain/month_grid.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
@@ -8,9 +9,9 @@ import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A month as whole weeks (spec §3): the locale's first weekday first, the
-/// neighbouring months' days dimmed, up to three dots for a day's events and
-/// open tasks, a ring on today, the selected day filled. Any day can be tapped, one of a
-/// neighbouring month too.
+/// neighbouring months' days dimmed, up to three dots for a day's events,
+/// open tasks and contacts' dates, a ring on today, the selected day
+/// filled. Any day can be tapped, one of a neighbouring month too.
 ///
 /// On a phone it folds into the row holding [selected] (#561): [fold] is the
 /// fold's eased value, [fade] its raw time, both 0 open and 1 folded. Folded,
@@ -43,7 +44,7 @@ class MonthGrid extends StatelessWidget {
   /// Open tasks per local day, as `openTasksPerDay`.
   final Map<DateTime, int> taskCounts;
 
-  /// Who is due when: the line under a day.
+  /// Who is due when: the line under a day; their dates, its accent dot.
   final PeopleAhead people;
   final ValueChanged<DateTime> onSelect;
 
@@ -136,6 +137,7 @@ class _DayRows extends StatelessWidget {
                 count: counts[day] ?? 0,
                 taskCount: taskCounts[day] ?? 0,
                 people: people.count(day),
+                date: datesOn(people.people, day).isNotEmpty,
                 onTap: () => onSelect(day),
                 onHero: onHero,
               ),
@@ -198,7 +200,8 @@ class _DayRows extends StatelessWidget {
 
 /// A day of the month grid: its number in a circle (filled when selected,
 /// ringed today),
-/// up to three dots: its events', then hollow ones for its open tasks.
+/// up to three dots: its events', then hollow ones for its open tasks, then
+/// an accent one for its contacts' dates (#670).
 class DayCell extends StatelessWidget {
   const DayCell({
     required this.day,
@@ -210,6 +213,7 @@ class DayCell extends StatelessWidget {
     required this.onTap,
     this.taskCount = 0,
     this.people = 0,
+    this.date = false,
     this.onHero = false,
     super.key,
   });
@@ -238,6 +242,10 @@ class DayCell extends StatelessWidget {
 
   /// People due that day (#378): a line under the dots, from today on.
   final int people;
+
+  /// A contact's date that day (#670): an accent dot, ringed to stand off
+  /// the hero (Figma "date (accent)"), after the other dots, past days too.
+  final bool date;
   final VoidCallback onTap;
 
   /// On the hero gradient, as [MonthGrid.onHero].
@@ -270,8 +278,9 @@ class DayCell extends StatelessWidget {
         : past
         ? colors.textMuted
         : scheme.primary;
-    final events = count.clamp(0, _maxDots);
-    final tasks = taskCount.clamp(0, _maxDots - events);
+    // The date's dot is always shown: the others share what is left.
+    final events = count.clamp(0, _maxDots - (date ? 1 : 0));
+    final tasks = taskCount.clamp(0, _maxDots - (date ? 1 : 0) - events);
     final l10n = AppLocalizations.of(context);
     final number = selected || today
         ? theme.textTheme.labelLarge
@@ -343,6 +352,28 @@ class DayCell extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: dot, width: _ring),
+                        ),
+                      ),
+                    if (date)
+                      // The ring grows the dot over the gaps around the
+                      // row, not the row.
+                      SizedBox(
+                        width: _dot + 2 * _ring,
+                        child: OverflowBox(
+                          maxHeight: _dot + 2 * _ring,
+                          child: Container(
+                            key: const ValueKey('date-mark'),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.accent,
+                              border: Border.all(
+                                color: onHero
+                                    ? colors.onHero
+                                    : colors.surfaceDefault,
+                                width: _ring,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                   ],
