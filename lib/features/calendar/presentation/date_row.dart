@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_typography.dart';
@@ -7,12 +5,14 @@ import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/features/calendar/domain/dates_on.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
+import 'package:loomia/features/calendar/presentation/fit_words.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "Birthday · Marie Dupont"; with [short], "Birthday · Marie".
-String _title(AppLocalizations l10n, DayDate item, {bool short = false}) =>
+/// "Birthday · Marie Dupont"; with [short], "Birthday · Marie". Also what a
+/// screen reader adds to the day holding it.
+String dateTitle(AppLocalizations l10n, DayDate item, {bool short = false}) =>
     l10n.calendarDateTitle(
       dateName(l10n, item.date),
       short ? firstName(item.person) : item.person.name,
@@ -29,14 +29,13 @@ class CalendarDateRow extends StatelessWidget {
     super.key,
   });
 
-  /// As [EventRow]'s bar.
-  static const double _bar = 3;
-
   final DayDate item;
 
   /// The day shown: the age is the one turned on it.
   final DateTime day;
-  final VoidCallback onTap;
+
+  /// None: not a button.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +70,7 @@ class CalendarDateRow extends StatelessWidget {
                   color: colors.accent,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
-                child: const SizedBox(width: _bar),
+                child: const SizedBox(width: EventRow.barWidth),
               ),
               Expanded(
                 child: Column(
@@ -80,7 +79,7 @@ class CalendarDateRow extends StatelessWidget {
                   spacing: AppSpacing.xs,
                   children: [
                     Text(
-                      _title(l10n, item),
+                      dateTitle(l10n, item),
                       style: theme.textTheme.titleMedium?.copyWith(color: ink),
                     ),
                     if (years != null)
@@ -111,7 +110,9 @@ class CalendarDateChip extends StatelessWidget {
   });
 
   final DayDate item;
-  final VoidCallback onTap;
+
+  /// None: not a button.
+  final VoidCallback? onTap;
   final bool short;
 
   /// The height the chip takes at [width], its label wrapped as
@@ -121,35 +122,37 @@ class CalendarDateChip extends StatelessWidget {
     DayDate item,
     double width, {
     bool short = false,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: _title(AppLocalizations.of(context), item, short: short),
-        style: AppTypography.caption,
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: math.max(width - 2 * AppSpacing.sm, 0));
-    final height = painter.height + 2 * AppSpacing.xs;
-    painter.dispose();
-    return height;
-  }
+  }) =>
+      textHeight(
+        context,
+        dateTitle(AppLocalizations.of(context), item, short: short),
+        AppTypography.caption,
+        width - 2 * AppSpacing.sm,
+        maxLines: null,
+      ) +
+      2 * AppSpacing.xs;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-          child: LoomiaChip(
-            label: _title(AppLocalizations.of(context), item, short: short),
-            tone: ChipTone.accent,
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final chip = LoomiaChip(
+      label: dateTitle(AppLocalizations.of(context), item, short: short),
+      tone: ChipTone.accent,
+    );
+    final tap = onTap;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: tap == null
+          ? chip
+          : MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: tap,
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                  child: chip,
+                ),
+              ),
+            ),
+    );
+  }
 }

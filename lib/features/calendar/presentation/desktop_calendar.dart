@@ -29,27 +29,6 @@ Rect _globalRect(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
-/// The height [text] takes in [style] at [width], up to [maxLines], at the
-/// device's text scale.
-double _textHeight(
-  BuildContext context,
-  String text,
-  TextStyle? style,
-  double width, {
-  int maxLines = 1,
-}) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: maxLines,
-    ellipsis: '…',
-  )..layout(maxWidth: math.max(width, 0));
-  final height = painter.height;
-  painter.dispose();
-  return height;
-}
-
 /// One line of [style] at the device's text scale.
 double _lineHeight(BuildContext context, TextStyle style) =>
     MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) *
@@ -228,7 +207,10 @@ class _MonthCell extends StatelessWidget {
           CalendarDateChip(
             item: item,
             short: true,
-            onTap: () => onOpenPerson?.call(item.person),
+            onTap: switch (onOpenPerson) {
+              final open? => () => open(item.person),
+              null => null,
+            },
           ),
         ),
       if (people > 0)
@@ -281,6 +263,7 @@ class _MonthCell extends StatelessWidget {
             events.length,
             tasks.where((task) => !task.done).length,
             people,
+            dates: [for (final item in dates) dateTitle(l10n, item)],
           ),
           child: InkWell(
             onTap: () => onDay(day, _globalRect(context)),
@@ -390,13 +373,13 @@ class MonthEventChip extends StatelessWidget {
   ) {
     final text = width - _bar - AppSpacing.sm - AppSpacing.xs;
     return 2 * _vertical +
-        _textHeight(
+        textHeight(
           context,
           timeLabel(context, event.startsAt),
           _timeStyle(context),
           text,
         ) +
-        _textHeight(
+        textHeight(
           context,
           event.title,
           _titleStyle(context),
@@ -487,7 +470,7 @@ class CalendarPeopleLine extends StatelessWidget {
   /// The height the line takes at [width].
   static double heightFor(BuildContext context, int count, double width) =>
       2 * _vertical +
-      _textHeight(
+      textHeight(
         context,
         AppLocalizations.of(context).calendarPeopleLine(count),
         _style(context),
@@ -567,7 +550,7 @@ class MonthTaskChip extends StatelessWidget {
   /// The height a chip for [task] takes at [width]: one line.
   static double heightFor(BuildContext context, Task task, double width) =>
       2 * _vertical +
-      _textHeight(
+      textHeight(
         context,
         _label(context, task, true),
         _titleStyle(context),
@@ -815,6 +798,10 @@ class WeekGrid extends StatelessWidget {
                       count: eventsOn(week, day).length,
                       open: weekTasks[index].where((t) => !t.done).length,
                       people: due[index],
+                      dates: [
+                        for (final item in dates[index])
+                          dateTitle(AppLocalizations.of(context), item),
+                      ],
                       onDay: onDay,
                       compact: compact,
                     ),
@@ -851,7 +838,10 @@ class WeekGrid extends StatelessWidget {
                               for (final item in dates[index])
                                 CalendarDateChip(
                                   item: item,
-                                  onTap: () => onOpenPerson?.call(item.person),
+                                  onTap: switch (onOpenPerson) {
+                                    final open? => () => open(item.person),
+                                    null => null,
+                                  },
                                 ),
                               if (due[index] > 0)
                                 Builder(
@@ -1178,6 +1168,7 @@ class _ColumnHeader extends StatelessWidget {
     required this.open,
     required this.onDay,
     this.people = 0,
+    this.dates = const [],
     this.compact = false,
   });
 
@@ -1197,6 +1188,9 @@ class _ColumnHeader extends StatelessWidget {
 
   /// People due that day (#378).
   final int people;
+
+  /// Contacts' dates that day (#670), read after the rest.
+  final List<String> dates;
   final OpenDay onDay;
 
   @override
@@ -1248,6 +1242,7 @@ class _ColumnHeader extends StatelessWidget {
         count,
         open,
         people,
+        dates: dates,
       ),
       excludeSemantics: true,
       onTap: () => onDay(day, _globalRect(context)),

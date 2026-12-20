@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// [text] cut to what fits on [maxLines] lines of [width]: as many whole
@@ -49,4 +51,25 @@ String fitWords(
   } finally {
     painter.dispose();
   }
+}
+
+/// The height [text] takes in [style] at [width], up to [maxLines] (null:
+/// as many as it wraps to), at the device's text scale.
+double textHeight(
+  BuildContext context,
+  String text,
+  TextStyle? style,
+  double width, {
+  int? maxLines = 1,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: maxLines,
+    ellipsis: maxLines == null ? null : '…',
+  )..layout(maxWidth: math.max(width, 0));
+  final height = painter.height;
+  painter.dispose();
+  return height;
 }

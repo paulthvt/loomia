@@ -1657,7 +1657,10 @@ class _DaySectionState extends State<DaySection> {
             key: ValueKey('date:${item.date.id}'),
             item: item,
             day: widget.day,
-            onTap: () => widget.onOpenPerson?.call(item.person),
+            onTap: switch (widget.onOpenPerson) {
+              final open? => () => open(item.person),
+              null => null,
+            },
           ),
         for (final task in tasksOn(widget.tasks, widget.day))
           TaskRow(

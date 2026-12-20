@@ -4208,6 +4208,14 @@
   "@dateDeleteTitle": {"description": "Confirmation before deleting one of a contact's dates (#670)."},
   "dateDeleteConfirm": "Delete",
   "@dateDeleteConfirm": {"description": "Destructive button of the confirmation that deletes a contact's date (#670)."},
+  "calendarDaySemanticsDate": "{day}, {date}",
+  "@calendarDaySemanticsDate": {
+    "description": "What a screen reader says for a day of the Calendar holding a contact's date (#670): what it says for the day, then the date, e.g. 'Monday, October 12, nothing planned, Birthday · Marie Dupont'. Once per date.",
+    "placeholders": {
+      "day": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
   "calendarAllDay": "All day",
   "@calendarAllDay": {"description": "In the Calendar's day list, where an event shows its time: a contact's birthday or other date, which lasts the whole day (#670). Wraps on two lines in a narrow column."},
   "calendarDateTitle": "{date} · {name}",

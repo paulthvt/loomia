@@ -73,7 +73,10 @@ class EventRow extends StatelessWidget {
   });
 
   static const double timeWidth = 64;
-  static const double _bar = 3;
+
+  /// The bar between the times and the title; a date's row (#670) has it
+  /// too.
+  static const double barWidth = 3;
 
   static Widget _fitted(Widget text) => FittedBox(
     fit: BoxFit.scaleDown,
@@ -162,7 +165,7 @@ class EventRow extends StatelessWidget {
                   color: over ? bar.withValues(alpha: eventOverBar) : bar,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
-                child: const SizedBox(width: _bar),
+                child: const SizedBox(width: barWidth),
               ),
               Expanded(
                 child: Column(
