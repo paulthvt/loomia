@@ -2,7 +2,7 @@
 -- and later. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -89,6 +89,33 @@ select is(
   '2027-01-02'::date,
   'rollover: 2 Jan ahead 7 due on 2026-12-26'
 ) from public.person_date d where id = '00000000-0000-0000-0000-00000000d002';
+
+-- Done for 2 Jan 2027: hidden on 2027-01-01, next year's from 2027-12-26
+update public.person_date set checked_for = '2027-01-02'
+  where id = '00000000-0000-0000-0000-00000000d002';
+
+select is(
+  public.person_date_on(d, '2027-01-01'::date),
+  null::date,
+  'Done for 2 Jan ahead 7: hidden on 2027-01-01'
+) from public.person_date d where id = '00000000-0000-0000-0000-00000000d002';
+
+select is(
+  public.person_date_on(d, '2027-12-26'::date),
+  '2028-01-02'::date,
+  'Done for 2 Jan ahead 7: next year due on 2027-12-26'
+) from public.person_date d where id = '00000000-0000-0000-0000-00000000d002';
+
+-- 30 Dec seen in early January: not due, never late
+insert into public.person_date (id, person_id, kind, month, day, remind_ahead) values
+  ('00000000-0000-0000-0000-00000000d008', '00000000-0000-0000-0000-0000000000a1',
+   'birthday', 12, 30, 7);
+
+select is(
+  public.person_date_on(d, '2027-01-02'::date),
+  null::date,
+  '30 Dec ahead 7: not due on 2027-01-02'
+) from public.person_date d where id = '00000000-0000-0000-0000-00000000d008';
 
 -- 29 Feb, ahead 0: on 2027-02-28 → 2027-02-28; on 2028-02-29 → 2028-02-29
 insert into public.person_date (id, person_id, kind, month, day, remind_ahead) values
@@ -235,16 +262,15 @@ select is(
   where person_id = '00000000-0000-0000-0000-0000000000a1'
     and kind = 'reminder';
 
--- undo refused after an update of the row
+-- undo refused with a stale updated_at. now() is constant in a transaction,
+-- so an edit here can't move updated_at: the test passes an older one, as an
+-- edit since the check would leave it.
 select public.check_person_date(
   '00000000-0000-0000-0000-00000000d001',
   '2027-03-12'::date,
   '2027-03-12'::date,
   'Check before update'
 );
-
-update public.person_date set remind_ahead = 7
-  where id = '00000000-0000-0000-0000-00000000d001';
 
 select throws_ok(
   format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
@@ -254,7 +280,7 @@ select throws_ok(
     null::date, (select updated_at from public.person_date where id = '00000000-0000-0000-0000-00000000d001') - interval '1 second'),
   'P0002',
   null,
-  'undo refused when updated_at differs'
+  'undo refused with a stale updated_at'
 );
 
 -- undo refused when the date is gone
@@ -314,6 +340,19 @@ select throws_ok(
   'another owner: check_person_date raises for other user date'
 );
 
+select throws_ok(
+  format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
+    '00000000-0000-0000-0000-00000000d004',
+    '2027-05-20'::date,
+    null::date,
+    null::date,
+    now()
+  ),
+  'P0002',
+  null,
+  'another owner: undo_check_person_date raises for other user date'
+);
+
 -- constraints: custom without label, birthday with label, 30 Feb, remind_ahead = 5
 select throws_ok(
   format('insert into public.person_date (person_id, kind, month, day) values (%L, %L, %L, %L)',
@@ -350,6 +389,18 @@ select throws_ok(
   '23514',
   null,
   'constraint: 30 Feb rejected'
+);
+
+select throws_ok(
+  format('insert into public.person_date (person_id, kind, month, day) values (%L, %L, %L, %L)',
+    '00000000-0000-0000-0000-0000000000a1',
+    'birthday',
+    4,
+    31
+  ),
+  '23514',
+  null,
+  'constraint: 31 April rejected'
 );
 
 select throws_ok(
@@ -406,35 +457,6 @@ select is(
   'undo: restores later_until'
 ) from public.person_date d where id = '00000000-0000-0000-0000-00000000d001';
 
--- undo refused after an update of the row (simulate with explicit update)
-update public.person_date set checked_for = null, later_until = null
-  where id = '00000000-0000-0000-0000-00000000d001';
-
-select public.check_person_date(
-  '00000000-0000-0000-0000-00000000d001',
-  '2027-03-12'::date,
-  '2027-03-12'::date,
-  'Check before simulated update'
-);
-
--- Simulate an edit by updating the row (triggers set_updated_at)
-update public.person_date
-  set remind_ahead = 7
-  where id = '00000000-0000-0000-0000-00000000d001';
-
-select throws_ok(
-  format('select public.undo_check_person_date(%L, %L, %L, %L, %L)',
-    '00000000-0000-0000-0000-00000000d001',
-    '2027-03-12'::date,
-    null::date,
-    null::date,
-    (select updated_at from public.person_date where id = '00000000-0000-0000-0000-00000000d001') - interval '1 second'
-  ),
-  'P0002',
-  null,
-  'undo refused when updated_at differs after real edit'
-);
-
 -- other owner: cannot update (user a tries to update user b's date)
 update public.person_date set month = 6
   where id = '00000000-0000-0000-0000-00000000d004';
@@ -466,8 +488,6 @@ select is(
   1,
   'due_people_count: counts person once with two due dates'
 );
-
--- Fix the other owner check to use 'P0002'
 
 select * from finish();
 rollback;

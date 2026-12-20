@@ -263,6 +263,51 @@ void main() {
     });
   });
 
+  group('dateReminder across the new year', () {
+    const jan2 = PersonDate(
+      id: '1',
+      kind: DateKind.birthday,
+      month: 1,
+      day: 2,
+      remindAhead: 7,
+      updatedAt: '',
+    );
+    final doneJan2 = PersonDate(
+      id: '1',
+      kind: DateKind.birthday,
+      month: 1,
+      day: 2,
+      remindAhead: 7,
+      checkedFor: DateTime(2027, 1, 2),
+      updatedAt: '',
+    );
+
+    test('Done for 2 Jan ahead 7: hidden on 2027-01-01', () {
+      expect(dateReminder(jan2, DateTime(2027, 1, 1)), DateTime(2027, 1, 2));
+      expect(dateReminder(doneJan2, DateTime(2027, 1, 1)), isNull);
+    });
+
+    test('Done for 2 Jan ahead 7: next year due on 2027-12-26', () {
+      expect(dateReminder(doneJan2, DateTime(2027, 12, 25)), isNull);
+      expect(
+        dateReminder(doneJan2, DateTime(2027, 12, 26)),
+        DateTime(2028, 1, 2),
+      );
+    });
+
+    test('30 Dec ahead 7: not due on 2027-01-02, never late', () {
+      const dec30 = PersonDate(
+        id: '1',
+        kind: DateKind.birthday,
+        month: 12,
+        day: 30,
+        remindAhead: 7,
+        updatedAt: '',
+      );
+      expect(dateReminder(dec30, DateTime(2027, 1, 2)), isNull);
+    });
+  });
+
   group('yearsAt', () {
     test('born 1986, 2026 occurrence returns 40', () {
       final date = PersonDate(

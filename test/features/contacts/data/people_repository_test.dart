@@ -100,6 +100,31 @@ void main() {
       expect(person.dates[1].remindAhead, 7);
     });
 
+    test('an unknown date kind skips that date, not the person', () {
+      final person = personFromRow(
+        _row({
+          'person_date': [
+            {
+              'id': 'd1',
+              'kind': 'anniversary',
+              'label': 'Wedding',
+              'month': 6,
+              'day': 15,
+              'updated_at': '2026-12-19T10:00:00+00:00',
+            },
+            {
+              'id': 'd2',
+              'kind': 'birthday',
+              'month': 3,
+              'day': 25,
+              'updated_at': '2026-12-19T09:00:00+00:00',
+            },
+          ],
+        }),
+      );
+      expect(person.dates.map((d) => d.id), ['d2']);
+    });
+
     test('person_date absent or empty: dates is empty', () {
       expect(personFromRow(_row({'person_date': <Object>[]})).dates, isEmpty);
       expect(personFromRow(_row()).dates, isEmpty);

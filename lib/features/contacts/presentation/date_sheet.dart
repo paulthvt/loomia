@@ -66,6 +66,9 @@ class _DateFormState extends State<DateForm> {
 
   int? get _yearValue => int.tryParse(_year.text);
 
+  /// The year typed, or a leap year when there is none (or it is invalid).
+  int get _shownYear => _yearInvalid ? _anyYear : _yearValue ?? _anyYear;
+
   /// Typed but not a year from 1900 to this one: "19", "1850", next year.
   bool get _yearInvalid => switch (_yearValue) {
     null => _year.text.isNotEmpty,
@@ -78,7 +81,7 @@ class _DateFormState extends State<DateForm> {
   /// Within the year typed, so its weekdays are right and a day it didn't
   /// have can't be picked; within a leap year otherwise.
   Future<void> _pickDay() async {
-    final year = _yearInvalid ? _anyYear : _yearValue ?? _anyYear;
+    final year = _shownYear;
     final day = await pickDay(
       context,
       initial: occurrenceIn(_draftDate, year),
@@ -113,11 +116,8 @@ class _DateFormState extends State<DateForm> {
       kind: _kind,
       label: _kind == DateKind.custom ? _label.text.trim() : null,
       month: _month,
-      // 29 February in a year that had none is the 28th, as it is shown.
-      day: switch (_yearValue) {
-        null => _day,
-        final year => occurrenceIn(_draftDate, year).day,
-      },
+      // 29 February in a year that had none is the 28th, shown and saved.
+      day: occurrenceIn(_draftDate, _shownYear).day,
       year: _yearValue,
       remindAhead: _remindAhead,
     )),
@@ -195,7 +195,7 @@ class _DateFormState extends State<DateForm> {
                     suffixIcon: Icon(Icons.calendar_today_outlined),
                   ),
                   child: Text(
-                    l10n.dateDayValue(occurrenceIn(_draftDate, _anyYear)),
+                    l10n.dateDayValue(occurrenceIn(_draftDate, _shownYear)),
                   ),
                 ),
               ),

@@ -21,10 +21,13 @@ create table public.person_date (
   foreign key (person_id, owner_id)
     references public.person (id, owner_id) on delete cascade,
   check ((kind = 'custom') = (label is not null and length(trim(label)) > 0)),
-  check (
-    (month <> 2 and day between 1 and 31) or
-    (month = 2 and day between 1 and 29)
-  )
+  -- A day the month has (29 February: a leap year's), so make_date never
+  -- raises in person_date_occurrence.
+  check (day between 1 and case
+    when month = 2 then 29
+    when month in (4, 6, 9, 11) then 30
+    else 31
+  end)
 );
 
 create index person_date_person_id_owner_id_idx

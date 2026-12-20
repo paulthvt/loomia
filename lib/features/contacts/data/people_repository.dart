@@ -615,27 +615,27 @@ Person personFromRow(Map<String, dynamic> row) {
     dates: () {
       final rows = (row['person_date'] as List?) ?? const [];
       final dates = [
-        for (final dateRow in rows)
-          PersonDate(
-            id: (dateRow as Map<String, dynamic>)['id'] as String,
-            kind:
-                DateKind.values.asNameMap()[dateRow['kind']] ??
-                (throw PeopleFailure.unknown),
-            label: _text(dateRow['label']),
-            month: dateRow['month'] as int,
-            day: dateRow['day'] as int,
-            year: dateRow['year'] as int?,
-            remindAhead: dateRow['remind_ahead'] as int?,
-            checkedFor: switch (dateRow['checked_for']) {
-              final String day => DateTime.parse(day),
-              _ => null,
-            },
-            laterUntil: switch (dateRow['later_until']) {
-              final String day => DateTime.parse(day),
-              _ => null,
-            },
-            updatedAt: dateRow['updated_at'] as String,
-          ),
+        // A kind from a newer app is skipped, not the whole people list.
+        for (final dateRow in rows.cast<Map<String, dynamic>>())
+          if (DateKind.values.asNameMap()[dateRow['kind']] case final kind?)
+            PersonDate(
+              id: dateRow['id'] as String,
+              kind: kind,
+              label: _text(dateRow['label']),
+              month: dateRow['month'] as int,
+              day: dateRow['day'] as int,
+              year: dateRow['year'] as int?,
+              remindAhead: dateRow['remind_ahead'] as int?,
+              checkedFor: switch (dateRow['checked_for']) {
+                final String day => DateTime.parse(day),
+                _ => null,
+              },
+              laterUntil: switch (dateRow['later_until']) {
+                final String day => DateTime.parse(day),
+                _ => null,
+              },
+              updatedAt: dateRow['updated_at'] as String,
+            ),
       ];
       dates.sort((a, b) {
         final monthCmp = a.month.compareTo(b.month);

@@ -128,7 +128,10 @@ void main() {
       ),
     );
 
+    expect(find.text('February 29'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '1986');
+    await tester.pump();
+    expect(find.text('February 28'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
