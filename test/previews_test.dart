@@ -136,6 +136,11 @@ void main() {
     'contact_mobile_dark': (const Size(390, 844), contactMobileDark),
     'customer_mobile_light': (const Size(390, 844), customerMobileLight),
     'team_member_mobile_light': (const Size(390, 844), teamMemberMobileLight),
+    'contact_dates_mobile_light': (
+      const Size(390, 844),
+      contactDatesMobileLight,
+    ),
+    'date_sheet_light': (const Size(390, 844), dateSheetLight),
     'contacts_desktop_light': (const Size(1440, 900), contactsDesktopLight),
     'first_run_name_light': (const Size(390, 844), firstRunNameLight),
     'first_run_company_light': (const Size(390, 844), firstRunCompanyLight),

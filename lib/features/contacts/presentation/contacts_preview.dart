@@ -4,9 +4,11 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/preview_photo.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/contact_details.dart';
 import 'package:loomia/features/contacts/presentation/contact_list.dart';
+import 'package:loomia/features/contacts/presentation/date_sheet.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -48,6 +50,67 @@ Widget contactPhotoMobileLight() => _app(
 )
 Widget customerMobileLight() =>
     _app(AppTheme.light, _details(person: _sample[1], onBack: () {}));
+
+/// As in Figma "Contact — Info with dates" (#670): no next step, so Info
+/// shows.
+@Preview(
+  group: 'Contacts',
+  name: 'Person — dates — light',
+  size: Size(390, 844),
+)
+Widget contactDatesMobileLight() =>
+    _app(AppTheme.light, _details(person: _withDates, onBack: () {}));
+
+/// As in Figma "Edit a date sheet — Other, with Delete" (#670).
+@Preview(group: 'Contacts', name: 'Date sheet — light', size: Size(390, 844))
+Widget dateSheetLight() => _app(
+  AppTheme.light,
+  const Align(
+    alignment: Alignment.bottomCenter,
+    child: DateForm(editing: _wedding),
+  ),
+);
+
+const _wedding = PersonDate(
+  id: 'd2',
+  kind: DateKind.custom,
+  label: 'Wedding',
+  month: 6,
+  day: 15,
+  year: 2011,
+  remindAhead: 7,
+  updatedAt: '2026-09-01T00:00:00Z',
+);
+
+final _withDates = Person(
+  id: 'p1',
+  name: 'Marie Dupont',
+  stage: Stage.customer,
+  bio: 'Nurse',
+  needs: 'Sleep, stress',
+  phone: '06 12 34 56 78',
+  stageSince: DateTime.utc(2020, 6, 4),
+  dates: const [
+    PersonDate(
+      id: 'd1',
+      kind: DateKind.birthday,
+      month: 3,
+      day: 12,
+      year: 1986,
+      remindAhead: 3,
+      updatedAt: '2026-09-01T00:00:00Z',
+    ),
+    PersonDate(
+      id: 'd3',
+      kind: DateKind.custom,
+      label: 'Customer since',
+      month: 6,
+      day: 4,
+      year: 2020,
+      updatedAt: '2026-09-01T00:00:00Z',
+    ),
+  ],
+);
 
 @Preview(group: 'Contacts', name: 'Team member — light', size: Size(390, 844))
 Widget teamMemberMobileLight() =>
@@ -178,6 +241,9 @@ Widget _details({
   onTags: () {},
   onInvite: () {},
   onStopSharing: () {},
+  onAddDate: () {},
+  onEditDate: (_) {},
+  today: _previewToday,
   model: BusinessModel.other,
   onStatus: (_) {},
   onEdit: (_) {},

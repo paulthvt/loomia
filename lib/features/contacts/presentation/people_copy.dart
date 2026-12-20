@@ -2,6 +2,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 
@@ -128,3 +129,35 @@ String activityMeta(AppLocalizations l10n, Activity activity, DateTime today) {
   final kind = kindLabel(l10n, activity.kind);
   return kind == null ? day : l10n.historyMeta(day, kind);
 }
+
+/// What a date is: Birthday, or the name the user gave it (#670).
+String dateName(AppLocalizations l10n, PersonDate date) => switch (date.kind) {
+  DateKind.birthday => l10n.dateBirthday,
+  DateKind.custom => date.label ?? '',
+};
+
+/// "March 12 · turns 41" for a birthday, "June 15 · 15 years" for a named
+/// date, counted at its next occurrence from [today]; the day alone without
+/// a year.
+String dateLine(AppLocalizations l10n, PersonDate date, DateTime today) {
+  final next = nextOccurrence(date, today);
+  final day = l10n.dateDayValue(next);
+  return switch (yearsAt(date, next)) {
+    null => day,
+    final years => l10n.dateLine(
+      day,
+      date.kind == DateKind.birthday
+          ? l10n.dateTurns(years)
+          : l10n.dateYears(years),
+    ),
+  };
+}
+
+/// A date's yearly reminder: "3 days before"; "No reminder" for none.
+String remindAheadLabel(AppLocalizations l10n, int? days) => switch (days) {
+  null => l10n.dateNoReminder,
+  0 => l10n.dateOnTheDay,
+  7 => l10n.dateWeekBefore,
+  // 3, the only other choice (remindAheadChoices).
+  _ => l10n.dateThreeDaysBefore,
+};
