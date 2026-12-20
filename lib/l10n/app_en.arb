@@ -314,7 +314,7 @@
   },
   "todayRemoveInvite": "Remove",
   "@todayRemoveInvite": {
-    "description": "Button on Today's follow-up row: takes the person off the event they were invited to."
+    "description": "Item of the ⋯ menu on Today's invitation follow-up card: takes the person off the event they were invited to."
   },
   "todayStepFor": "{event} · {day}",
   "@todayStepFor": {
@@ -646,7 +646,7 @@
   },
   "todayCatchUpNotNow": "Not now",
   "@todayCatchUpNotNow": {
-    "description": "Button on a Catch up row on Today, and on the folded Catch up line for everyone in it; also shown under a row being swiped away. Leaves the team member(s) out of Catch up for a month, without logging anything. Not a refusal: just not today."
+    "description": "Item of the ⋯ menu on a Catch up card on Today, and button on the folded Catch up line for everyone in it; also shown under a card being swiped away. Leaves the team member(s) out of Catch up for a month, without logging anything. Not a refusal: just not today."
   },
   "todayCatchUpPutOff": "{name} is back in Catch up in a month",
   "@todayCatchUpPutOff": {
@@ -877,7 +877,7 @@
   },
   "contactMore": "More",
   "@contactMore": {
-    "description": "Tooltip of the ⋯ button on a person's detail screen that opens more actions."
+    "description": "Tooltip of the ⋯ button that opens more actions: on a person's detail screen, on every card on Today, and on the next step card of a person's detail screen."
   },
   "contactSectionWhereItStands": "Where it stands",
   "@contactSectionWhereItStands": {
@@ -1095,7 +1095,7 @@
   },
   "contactLogSomething": "Add to history",
   "@contactLogSomething": {
-    "description": "Item of the ⋯ menu on a person's detail screen, and button on a team check-in row, that opens the form adding an entry to the person's History section. Must say the entry lands in History (French: « Ajouter à l'historique »)."
+    "description": "Item of the ⋯ menu on a person's detail screen, button on a team check-in row, and tooltip of the round button on a Catch up card on Today, that opens the form adding an entry to the person's History section. Must say the entry lands in History (French: « Ajouter à l'historique »)."
   },
   "contactMoveToProspects": "Move to prospects",
   "@contactMoveToProspects": {
@@ -1732,7 +1732,7 @@
   },
   "nextStepLater": "Later",
   "@nextStepLater": {
-    "description": "Button next to Plan: puts the step off to a day the user picks."
+    "description": "Item of the ⋯ menu on Today's cards and on the next step card of a person's detail screen: opens a date picker to put the step off to a day the user picks."
   },
   "nextStepMissed": "Book again · missed {event} on {day}",
   "@nextStepMissed": {
@@ -3352,7 +3352,7 @@
   },
   "eventFollowedUp": "Followed up",
   "@eventFollowedUp": {
-    "description": "Action on someone invited to an event who has not answered: the user just followed them up, so Today asks again in 3 days. In the row menu on the event and as a button on Today."
+    "description": "Action on someone invited to an event who has not answered: the user just followed them up, so Today asks again in 3 days. In the row menu on the event; on Today, the tooltip and screen-reader label of the round done button on the follow-up card."
   },
   "eventRemoveFromEvent": "Remove from the event",
   "@eventRemoveFromEvent": {

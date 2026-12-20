@@ -192,13 +192,13 @@ class _Gallery extends StatelessWidget {
         ContactRow(
           name: 'Marie Dupont',
           subtitle: 'Nurse',
-          trailing: const LoomiaChip(label: 'Prospect'),
+          badge: (icon: Icons.eco_outlined, label: 'Prospect'),
           onTap: () {},
         ),
         ContactRow(
           name: 'Lucas Morel',
           subtitle: 'Sleep, stress',
-          trailing: const LoomiaChip(label: 'Customer'),
+          badge: (icon: Icons.shopping_bag_outlined, label: 'Customer'),
           selected: true,
           onTap: () {},
         ),

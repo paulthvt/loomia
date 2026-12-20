@@ -51,6 +51,23 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('tap on the badge over a photo opens the row', (tester) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      ContactRow(
+        name: 'Marie Dupont',
+        photo: MemoryImage(previewPhoto),
+        badge: (icon: Icons.shopping_bag_outlined, label: 'Customer'),
+        onTap: () => taps++,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.shopping_bag_outlined));
+    expect(taps, 1);
+  });
+
   testWidgets('a photo of bytes shows without a ProviderScope', (tester) async {
     final photo = MemoryImage(previewPhoto);
     await _pump(tester, ContactRow(name: 'Marie Dupont', photo: photo));

@@ -107,7 +107,8 @@ class _TickRingState extends State<TickRing>
     final reduce = context.reduceMotion;
     return IconButton(
       onPressed: widget.onPressed == null ? null : _press,
-      isSelected: widget.selected,
+      // A ring that only opens something is a plain button, not a toggle.
+      isSelected: widget.draws ? widget.selected : null,
       tooltip: widget.tooltip,
       style: AppTheme.resolveRing(context),
       icon: AnimatedBuilder(

@@ -146,7 +146,6 @@ void main() {
     final on = onStep(2, _today);
     final calls = await _pump(tester, on);
 
-    expect(find.text('Mark as done'), findsNothing);
     expect(find.byTooltip('Mark "${on.label}" done'), findsOneWidget);
     await tester.tap(more);
     await tester.pumpAndSettle();
@@ -176,7 +175,7 @@ void main() {
     final on = withTemplate();
     final calls = await _pump(tester, on, templates: const [offer]);
 
-    expect(find.text('Mark as done'), findsNothing);
+    expect(find.byTooltip('Mark "${on.label}" done'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Message'));
     await tester.tap(find.byType(TickRing));
 

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
@@ -111,8 +113,21 @@ void main() {
     expect(_painter(tester), isNull);
     expect(
       tester.widget<IconButton>(find.byType(IconButton)).isSelected,
-      isFalse,
+      isNull,
     );
+  });
+
+  testWidgets('draws: false is a plain button, not a toggle', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_ring(selected: false, draws: false, tap: () {}));
+    final data = tester
+        .getSemantics(find.byType(IconButton))
+        .getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.flagsCollection.isSelected, Tristate.none);
+    expect(data.flagsCollection.isToggled, Tristate.none);
+    expect(data.tooltip, 'Done');
+    semantics.dispose();
   });
 
   testWidgets('keeps the ring button: tooltip and tap', (tester) async {
