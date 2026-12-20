@@ -225,6 +225,9 @@ void main() {
       ]);
       expect(find.text('Call l1 · +1'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsNothing);
+      // Who each is: a badge on the avatar, no stage chip.
+      expect(find.text('Prospect'), findsNothing);
+      expect(find.byIcon(Icons.eco_outlined), findsNWidgets(5));
 
       await tester.tap(find.text('Hide'));
       await tester.pumpAndSettle();

@@ -1,6 +1,5 @@
 import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/action_item.dart';
-import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
@@ -84,7 +83,7 @@ class PeopleBlockState extends State<PeopleBlock> {
       reason: run.length > 1
           ? l10n.calendarPeopleMore(reason, run.length - 1)
           : reason,
-      tag: LoomiaChip(label: stageLabel(l10n, person.stage)),
+      badge: stageBadge(l10n, person.stage),
       onOpen: () => widget.onOpen(person),
     );
   }

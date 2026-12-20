@@ -107,6 +107,19 @@ Future<FakeWorkflowRepository> _samplesWithTemplate(String templateId) async {
   return workflows;
 }
 
+/// Picks [label] in the only card's ⋯ menu.
+Future<void> _choose(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(ActionItem),
+      matching: find.byTooltip('More'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 const _offer = MessageTemplate(
   id: 'offer',
   name: 'Samples offer',
@@ -160,7 +173,7 @@ void main() {
       messageTemplates: FakeMessageTemplateRepository(const [_offer]),
     );
 
-    await tester.tap(find.text('Mark as done'));
+    await tester.tap(find.byTooltip(_markFirst));
     await tester.pumpAndSettle();
 
     expect(people.calls, contains('completeStep(p1, samples-1)'));
@@ -203,8 +216,9 @@ void main() {
     // The accent chip only where the date says something: late.
     expect(find.text('2 days late'), findsOneWidget);
     expect(find.text('Due today'), findsNothing);
-    // Who each person is, on their name line.
-    expect(find.text('Prospect'), findsNWidgets(2));
+    // Who each person is: a badge on the avatar, no chip (#671).
+    expect(find.text('Prospect'), findsNothing);
+    expect(find.byIcon(Icons.eco_outlined), findsNWidgets(2));
   });
 
   testWidgets('today hero sits on the gradient on a phone', (tester) async {
@@ -747,7 +761,7 @@ void main() {
     // Nothing else is due: the section is open.
     expect(find.text('Catch up'), findsOneWidget);
 
-    await tester.tap(find.text('Add to history'));
+    await tester.tap(find.byTooltip('Add to history'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Welcome call');
     await tester.tap(find.text('Save'));
@@ -771,8 +785,7 @@ void main() {
       final people = FakePeopleRepository([quiet('bea', 'Bea Martin')]);
       await pumpLoomia(tester, size: _tallPhone, people: people);
 
-      await tester.tap(find.text('Not now'));
-      await tester.pumpAndSettle();
+      await _choose(tester, 'Not now');
       expect(people.calls, contains('dismissCatchUp(bea, ${today()})'));
       expect(find.text('Catch up'), findsNothing);
       expect(
@@ -918,8 +931,7 @@ void main() {
       workflows: workflows,
     );
 
-    await tester.tap(find.text('Later'));
-    await tester.pumpAndSettle();
+    await _choose(tester, 'Later');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
@@ -950,8 +962,7 @@ void main() {
     final row = find.textContaining("Julie's Loyalty orders renews");
     expect(row, findsOneWidget);
 
-    await tester.tap(find.text('Later'));
-    await tester.pumpAndSettle();
+    await _choose(tester, 'Later');
     // No later than the renewal: further would skip next month's too.
     final last = tester
         .widget<DatePickerDialog>(find.byType(DatePickerDialog))
@@ -994,7 +1005,7 @@ void main() {
     final row = find.textContaining("Julie's Loyalty orders renews");
     expect(row, findsOneWidget);
 
-    await tester.tap(find.text('Mark as done'));
+    await tester.tap(find.byTooltip(RegExp('renews')));
     await tester.pumpAndSettle();
 
     expect(
@@ -1080,7 +1091,7 @@ void main() {
       final people = marie();
       await pumpLoomia(tester, size: _tallPhone, people: people);
 
-      await tester.tap(find.text('Mark as done'));
+      await tester.tap(find.byTooltip('Mark as done'));
       await tester.pumpAndSettle();
 
       expect(people.store['p1']!.dates.single.checkedFor, occurrence);
@@ -1099,8 +1110,7 @@ void main() {
       final people = marie();
       await pumpLoomia(tester, size: _tallPhone, people: people);
 
-      await tester.tap(find.byTooltip('Later'));
-      await tester.pumpAndSettle();
+      await _choose(tester, 'Later');
       final last = tester
           .widget<DatePickerDialog>(find.byType(DatePickerDialog))
           .lastDate;
@@ -1137,8 +1147,8 @@ void main() {
       place: (workflowId: 'flow', atPosition: 1, lastTick: today()),
     );
 
-    testWidgets('Plan and Later instead of the ring; Later puts it off and '
-        'the row leaves', (tester) async {
+    testWidgets('the ring beside Plan; Later puts it off and the row '
+        'leaves', (tester) async {
       final workflows = FakeWorkflowRepository([flow]);
       final people = FakePeopleRepository([julie()])
         ..workflows = workflows.store;
@@ -1151,11 +1161,11 @@ void main() {
       expect(find.text('Book the unboxing call'), findsOneWidget);
       expect(
         find.byTooltip('Mark "Book the unboxing call" done'),
-        findsNothing,
+        findsOneWidget,
       );
+      expect(find.text('Plan'), findsOneWidget);
 
-      await tester.tap(find.text('Later'));
-      await tester.pumpAndSettle();
+      await _choose(tester, 'Later');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
@@ -1224,11 +1234,17 @@ void main() {
 
     Finder row() => find.textContaining('Follow up Marc about Huiles');
 
-    for (final (button, call) in [
-      ('Going', 'setGoing(e1:p1)'),
-      ('Followed up', 'followedUp(e1:p1)'),
-      ('Remove', 'uninvite(e1:p1)'),
-    ]) {
+    for (final (button, call, tap)
+        in <(String, String, Future<void> Function(WidgetTester))>[
+          ('Going', 'setGoing(e1:p1)', (t) => t.tap(find.text('Going'))),
+          // The ring.
+          (
+            'Followed up',
+            'followedUp(e1:p1)',
+            (t) => t.tap(find.byTooltip('Followed up')),
+          ),
+          ('Remove', 'uninvite(e1:p1)', (t) => _choose(t, 'Remove')),
+        ]) {
       testWidgets('$button writes once and the row leaves', (tester) async {
         final events = FakeEventRepository([workshop()]);
         await pumpLoomia(
@@ -1240,7 +1256,7 @@ void main() {
         expect(row(), findsOneWidget);
         expect(find.text('One person to follow up today'), findsOneWidget);
 
-        await tester.tap(find.text(button));
+        await tap(tester);
         await tester.pumpAndSettle();
 
         expect(events.calls.where((c) => c == call), hasLength(1));
@@ -1257,8 +1273,7 @@ void main() {
         events: events,
       );
 
-      await tester.tap(find.text('Later'));
-      await tester.pumpAndSettle();
+      await _choose(tester, 'Later');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
