@@ -18,12 +18,17 @@ class TickRing extends StatefulWidget {
     required this.selected,
     this.onPressed,
     this.tooltip,
+    this.draws = true,
     super.key,
   });
 
   final bool selected;
   final VoidCallback? onPressed;
   final String? tooltip;
+
+  /// False: a press only calls [onPressed], the check is never drawn (a ring
+  /// that opens something rather than ticks, Catch up's).
+  final bool draws;
 
   @override
   State<TickRing> createState() => _TickRingState();
@@ -59,7 +64,8 @@ class _TickRingState extends State<TickRing>
   /// The draw, then a beat with the check whole: the row waits for both (the
   /// slots read this controller), so the tick is seen done.
   void _draw() {
-    if (_controller.status == AnimationStatus.forward ||
+    if (!widget.draws ||
+        _controller.status == AnimationStatus.forward ||
         _controller.status == AnimationStatus.completed) {
       return;
     }
