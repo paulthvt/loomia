@@ -4,6 +4,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
 
@@ -41,6 +42,9 @@ class FakePeopleRepository implements PeopleRepository {
   /// Person id → an open event they attend, as `planned_event_id` would find
   /// it on their event step. Tests set it; the fake never plans.
   final Map<String, String> plannedEvents = {};
+
+  /// What checkDate returns.
+  Person? checkDateResult;
 
   Person _served(Person person) {
     final served = withServerFields(
@@ -670,5 +674,76 @@ class FakePeopleRepository implements PeopleRepository {
   ) async {
     await _record('undoLoyaltyCheck($personId)');
     return _undoTo(personId, updatedAt);
+  }
+
+  @override
+  Future<Person> checkDate(
+    String dateId,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) async {
+    await _record('checkDate($dateId)');
+    if (checkDateResult == null) {
+      throw StateError('checkDate not mocked');
+    }
+    return checkDateResult!;
+  }
+
+  @override
+  Future<Person> addDate(String personId, PersonDateDraft draft) async {
+    await _record('addDate($personId)');
+    // Find the person and add the date
+    final person = store[personId];
+    if (person == null) throw PeopleFailure.network;
+    // For tests, just return the person as-is; real implementation would add the date
+    return _served(person);
+  }
+
+  @override
+  Future<Person> updateDate(
+    String personId,
+    String dateId,
+    PersonDateDraft draft,
+  ) async {
+    await _record('updateDate($dateId)');
+    final person = store[personId];
+    if (person == null) throw PeopleFailure.network;
+    return _served(person);
+  }
+
+  @override
+  Future<Person> deleteDate(String personId, String dateId) async {
+    await _record('deleteDate($dateId)');
+    final person = store[personId];
+    if (person == null) throw PeopleFailure.network;
+    return _served(person);
+  }
+
+  @override
+  Future<Person> laterDate(String personId, String dateId, DateTime day) async {
+    await _record('laterDate($dateId)');
+    final person = store[personId];
+    if (person == null) throw PeopleFailure.network;
+    return _served(person);
+  }
+
+  @override
+  Future<Person> undoDateCheck(
+    String dateId,
+    DateTime occurrence,
+    DateTime? previous,
+    DateTime? previousLater,
+    String updatedAt,
+  ) async {
+    await _record('undoDateCheck($dateId)');
+    // For tests, check the updatedAt token
+    final person = store.values.firstWhere(
+      (p) => p.dates.any((d) => d.id == dateId),
+      orElse: () => throw PeopleFailure.network,
+    );
+    final date = person.dates.firstWhere((d) => d.id == dateId);
+    if (date.updatedAt != updatedAt) throw const UndoStale();
+    return _served(person);
   }
 }

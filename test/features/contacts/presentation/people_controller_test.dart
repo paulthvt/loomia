@@ -12,6 +12,7 @@ import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/history_controller.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -1131,5 +1132,56 @@ void main() {
 
       expect(book.single.lastContactOn, isNull);
     });
+  });
+
+
+  test('checkDate replaces the person in state', () async {
+    final date = PersonDate(
+      id: 'd1',
+      kind: DateKind.birthday,
+      month: 3,
+      day: 25,
+      year: 1990,
+      updatedAt: '2026-12-19T10:00:00+00:00',
+    );
+    
+    final person = Person(
+      id: 'p1',
+      name: 'Marie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 3, 4),
+      dates: [date],
+    );
+    final w = _world([person]);
+    addTearDown(w.container.dispose);
+
+    final updatedPerson = Person(
+      id: 'p1',
+      name: 'Marie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 3, 4),
+      dates: [
+        PersonDate(
+          id: 'd1',
+          kind: DateKind.birthday,
+          month: 3,
+          day: 25,
+          year: 1990,
+          checkedFor: DateTime(2026, 3, 25),
+          updatedAt: '2026-12-19T11:00:00+00:00',
+        ),
+      ],
+    );
+    w.people.checkDateResult = updatedPerson;
+
+    final book = _book(w.container);
+    await w.container
+        .read(book.notifier)
+        .checkDate(person, date, DateTime(2026, 3, 25), DateTime(2026, 3, 25), 'Happy birthday!');
+
+    final state = w.container.read(book);
+    expect(state.value, isNotNull);
+    expect(state.value!.first.dates.first.checkedFor, DateTime(2026, 3, 25));
+    expect(state.value!.first.dates.first.updatedAt, '2026-12-19T11:00:00+00:00');
   });
 }

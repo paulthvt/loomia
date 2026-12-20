@@ -8,6 +8,7 @@ import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Map<String, dynamic> _row([Map<String, dynamic> changes = const {}]) => {
@@ -44,6 +45,65 @@ void main() {
       expect(tagged.tagIds, {'t1', 't2'});
       expect(personFromRow(_row({'person_tag': <Object>[]})).tagIds, isEmpty);
       expect(personFromRow(_row()).tagIds, isEmpty);
+    });
+
+
+    test('maps person_date rows, sorted by month then day', () {
+      final person = personFromRow(
+        _row({
+          'person_date': [
+            {
+              'id': 'd2',
+              'kind': 'custom',
+              'label': 'Anniversary',
+              'month': 10,
+              'day': 15,
+              'year': null,
+              'remind_ahead': 7,
+              'checked_for': null,
+              'later_until': null,
+              'updated_at': '2026-12-19T10:00:00+00:00',
+            },
+            {
+              'id': 'd1',
+              'kind': 'birthday',
+              'label': null,
+              'month': 3,
+              'day': 25,
+              'year': 1990,
+              'remind_ahead': null,
+              'checked_for': '2026-03-25T00:00:00',
+              'later_until': null,
+              'updated_at': '2026-12-19T09:00:00+00:00',
+            },
+          ],
+        }),
+      );
+      expect(person.dates, hasLength(2));
+      // Sorted by month/day: March 25 before October 15
+      expect(person.dates[0].id, 'd1');
+      expect(person.dates[0].kind, DateKind.birthday);
+      expect(person.dates[0].label, isNull);
+      expect(person.dates[0].month, 3);
+      expect(person.dates[0].day, 25);
+      expect(person.dates[0].year, 1990);
+      expect(person.dates[0].remindAhead, isNull);
+      expect(person.dates[0].checkedFor, DateTime(2026, 3, 25));
+      expect(person.dates[0].laterUntil, isNull);
+      expect(person.dates[0].updatedAt, '2026-12-19T09:00:00+00:00');
+
+      expect(person.dates[1].id, 'd2');
+      expect(person.dates[1].kind, DateKind.custom);
+      expect(person.dates[1].label, 'Anniversary');
+      expect(person.dates[1].month, 10);
+      expect(person.dates[1].day, 15);
+      expect(person.dates[1].year, isNull);
+      expect(person.dates[1].remindAhead, 7);
+    });
+
+    test('person_date absent or empty: dates is empty', () {
+      expect(personFromRow(_row({'person_date': <Object>[]})).dates, isEmpty);
+      expect(personFromRow(_row()).dates, isEmpty);
     });
 
     test('reads her name for the step, none when absent', () {

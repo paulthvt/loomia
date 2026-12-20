@@ -1,3 +1,5 @@
+import 'package:loomia/features/contacts/domain/person_date.dart';
+
 /// Where someone is in the relationship. One stage at a time; people move
 /// forward and sometimes back.
 enum Stage { prospect, customer, team }
@@ -59,6 +61,7 @@ class Person {
     this.nextLaterUntil,
     this.catchUpDismissedOn,
     this.tagIds = const {},
+    this.dates = const [],
     this.updatedAt,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? stageSince,
@@ -188,6 +191,7 @@ class Person {
   /// `set_person_tags`. May hold a tag deleted on another device until the
   /// next load, so readers resolve ids through the account's tags.
   final Set<String> tagIds;
+  final List<PersonDate> dates;
 
   /// `updated_at` exactly as the server sent it, microseconds included: an
   /// undo hands it back to prove nothing changed since the tick (#372). Kept
@@ -245,6 +249,7 @@ class Person {
     nextLaterUntil: nextLaterUntil,
     catchUpDismissedOn: catchUpDismissedOn,
     tagIds: tagIds,
+    dates: dates,
     updatedAt: updatedAt,
   );
 }

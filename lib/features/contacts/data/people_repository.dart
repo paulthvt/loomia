@@ -5,6 +5,7 @@ import 'package:loomia/core/repeat/repeat.dart';
 import 'package:loomia/core/supabase/supabase_provider.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The `person` table. Every method throws [PeopleFailure] and nothing else, so
@@ -23,7 +24,8 @@ class PeopleRepository {
   /// the tags' ids.
   static const String _columns =
       '*, current_step_id, due_on, planned_event_id, needs_next, '
-      'last_contact_on, person_tag(tag_id)';
+      'last_contact_on, person_tag(tag_id), '
+      'person_date(id, kind, label, month, day, year, remind_ahead, checked_for, later_until, updated_at)';
 
   /// Unordered: the controller sorts by `searchKey`, which Postgres collation
   /// does not match.
@@ -306,6 +308,123 @@ class PeopleRepository {
   });
 
   /// The undo functions refuse with P0002 when the person changed since.
+
+  Future<Person> addDate(String personId, PersonDateDraft draft) =>
+      guardPeople(() async {
+        final row = await _client
+            .from('person_date')
+            .insert({
+              'person_id': personId,
+              'kind': draft.kind.name,
+              'label': draft.label,
+              'month': draft.month,
+              'day': draft.day,
+              'year': draft.year,
+              'remind_ahead': draft.remindAhead,
+            })
+            .select()
+            .single();
+        return await _client
+            .from(_table)
+            .select(_columns)
+            .eq('id', personId)
+            .single()
+            .then(personFromRow);
+      });
+
+  Future<Person> updateDate(
+    String personId,
+    String dateId,
+    PersonDateDraft draft,
+  ) =>
+      guardPeople(() async {
+        await _client.from('person_date').update({
+          'kind': draft.kind.name,
+          'label': draft.label,
+          'month': draft.month,
+          'day': draft.day,
+          'year': draft.year,
+          'remind_ahead': draft.remindAhead,
+        }).eq('id', dateId);
+        return await _client
+            .from(_table)
+            .select(_columns)
+            .eq('id', personId)
+            .single()
+            .then(personFromRow);
+      });
+
+  Future<Person> deleteDate(String personId, String dateId) =>
+      guardPeople(() async {
+        await _client.from('person_date').delete().eq('id', dateId);
+        return await _client
+            .from(_table)
+            .select(_columns)
+            .eq('id', personId)
+            .single()
+            .then(personFromRow);
+      });
+
+  Future<Person> laterDate(String personId, String dateId, DateTime day) =>
+      guardPeople(() async {
+        await _client
+            .from('person_date')
+            .update({'later_until': dayColumn(day)}).eq('id', dateId);
+        return await _client
+            .from(_table)
+            .select(_columns)
+            .eq('id', personId)
+            .single()
+            .then(personFromRow);
+      });
+
+  Future<Person> checkDate(
+    String dateId,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) =>
+      guardPeople(() async {
+        final row = await _client
+            .rpc<Object?>(
+              'check_person_date',
+              params: {
+                'p_date': dateId,
+                'p_occurrence': dayColumn(occurrence),
+                'p_on': dayColumn(on),
+                'p_text': text,
+              },
+            )
+            .select(_columns)
+            .single();
+        return personFromRow(row);
+      });
+
+  Future<Person> undoDateCheck(
+    String dateId,
+    DateTime occurrence,
+    DateTime? previous,
+    DateTime? previousLater,
+    String updatedAt,
+  ) =>
+      _undo(() async {
+        final row = await _client
+            .rpc<Object?>(
+              'undo_check_person_date',
+              params: {
+                'p_date': dateId,
+                'p_occurrence': dayColumn(occurrence),
+                'p_previous': previous == null ? null : dayColumn(previous),
+                'p_previous_later':
+                    previousLater == null ? null : dayColumn(previousLater),
+                'p_updated_at': updatedAt,
+              },
+            )
+            .select(_columns)
+            .single();
+        return personFromRow(row);
+      });
+
   Future<T> _undo<T>(Future<T> Function() call) => guardPeople(() async {
     try {
       return await call();
@@ -507,6 +626,36 @@ Person personFromRow(Map<String, dynamic> row) {
       for (final link in (row['person_tag'] as List?) ?? const [])
         (link as Map<String, dynamic>)['tag_id'] as String,
     },
+    dates: () {
+      final rows = (row['person_date'] as List?) ?? const [];
+      final dates = [
+        for (final dateRow in rows)
+          PersonDate(
+            id: (dateRow as Map<String, dynamic>)['id'] as String,
+            kind: DateKind.values.asNameMap()[dateRow['kind']] ??
+                (throw PeopleFailure.unknown),
+            label: _text(dateRow['label']),
+            month: dateRow['month'] as int,
+            day: dateRow['day'] as int,
+            year: dateRow['year'] as int?,
+            remindAhead: dateRow['remind_ahead'] as int?,
+            checkedFor: switch (dateRow['checked_for']) {
+              final String day => DateTime.parse(day),
+              _ => null,
+            },
+            laterUntil: switch (dateRow['later_until']) {
+              final String day => DateTime.parse(day),
+              _ => null,
+            },
+            updatedAt: dateRow['updated_at'] as String,
+          ),
+      ];
+      dates.sort((a, b) {
+        final monthCmp = a.month.compareTo(b.month);
+        return monthCmp != 0 ? monthCmp : a.day.compareTo(b.day);
+      });
+      return dates;
+    }(),
   );
 }
 

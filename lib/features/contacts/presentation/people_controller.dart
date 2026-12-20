@@ -7,6 +7,7 @@ import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/domain/search_key.dart';
 import 'package:loomia/features/contacts/presentation/history_controller.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -194,6 +195,51 @@ class PeopleController extends AsyncNotifier<List<Person>> {
       ),
     );
     if (ref.mounted) ref.invalidate(historyProvider(before.id));
+  }
+
+  Future<void> addDate(Person person, PersonDateDraft draft) async {
+    _replace(await _repository.addDate(person.id, draft));
+  }
+
+  Future<void> updateDate(Person person, String dateId, PersonDateDraft draft) async {
+    _replace(await _repository.updateDate(person.id, dateId, draft));
+  }
+
+  Future<void> deleteDate(Person person, String dateId) async {
+    _replace(await _repository.deleteDate(person.id, dateId));
+  }
+
+  Future<void> laterDate(Person person, PersonDate date, DateTime day) async {
+    _replace(await _repository.laterDate(person.id, date.id, day));
+  }
+
+  Future<void> checkDate(
+    Person person,
+    PersonDate date,
+    DateTime occurrence,
+    DateTime on,
+    String text,
+  ) async {
+    _replace(await _repository.checkDate(date.id, occurrence, on, text));
+  }
+
+  Future<void> undoDateCheck(
+    Person before,
+    Person after,
+    PersonDate date,
+    DateTime occurrence,
+  ) async {
+    final beforeDate = before.dates.firstWhere((d) => d.id == date.id);
+    final afterDate = after.dates.firstWhere((d) => d.id == date.id);
+    _replace(
+      await _repository.undoDateCheck(
+        date.id,
+        occurrence,
+        beforeDate.checkedFor,
+        beforeDate.laterUntil,
+        afterDate.updatedAt,
+      ),
+    );
   }
 
   /// Change workflow, for all of [people] in one write; null is "Nothing for
