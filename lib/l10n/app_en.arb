@@ -286,7 +286,7 @@
       "day": { "type": "DateTime", "format": "MMMd" }
     }
   },
-  "todayDateDue": "{name} {days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "todayDateDue": "{name} {days, plural, =0{today} =1{tomorrow} one{in {days} day} other{in {days} days}}",
   "@todayDateDue": {
     "description": "Chip on a contact's date on Today, from its reminder day until the date (#670). name is the date's name (Birthday, or the one the user gave it), days how many days are left: 'Birthday in 2 days', 'Birthday today', 'Wedding tomorrow'. dateLine may add the age or the years after it.",
     "placeholders": {
@@ -294,11 +294,12 @@
       "days": { "type": "int" }
     }
   },
-  "todayDateReminder": "{name}: {date}",
+  "todayDateReminder": "{name}: {what} · {date}",
   "@todayDateReminder": {
-    "description": "The history entry written when a contact's date is marked done on Today (#670). name is their first name, date the row's chip, e.g. 'Marie: Birthday in 2 days · turns 41'.",
+    "description": "The history entry written when a contact's date is marked done on Today (#670). name is their first name, what the date's name (Birthday, or the one the user gave it), date its day with the age or years (dateLine), e.g. 'Marie: Birthday · March 12 · turns 41'.",
     "placeholders": {
       "name": { "type": "String" },
+      "what": { "type": "String" },
       "date": { "type": "String" }
     }
   },

@@ -205,7 +205,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               date,
               occurrence,
               day,
-              dateReminderText(l10n, person, date, occurrence, day),
+              dateReminderText(l10n, person, date, occurrence),
             );
         }
       });
@@ -1608,8 +1608,7 @@ String dueReason(AppLocalizations l10n, BusinessModel model, Due due) =>
       ),
       DueNext(:final person) => l10n.nextWhatTitle(firstName(person)),
       // Today's alone: the Calendar shows the date itself.
-      DueDate(:final person, :final date, :final occurrence) =>
-        dateReminderText(l10n, person, date, occurrence, today()),
+      DueDate() => throw StateError('built by _date'),
     };
 
 /// "Julie's LRP renews Oct 15": the Today row, and the history entry its
@@ -1638,15 +1637,16 @@ String dateDueLabel(
   l10n.todayDateDue(dateName(l10n, date), daysBetween(today, occurrence)),
 );
 
-/// "Marie: Birthday in 2 days · turns 41": the history entry marking a
-/// date done on Today writes (#670).
+/// "Marie: Birthday · March 12 · turns 41": the history entry marking a
+/// date done on Today writes (#670), the occurrence's own day, so it reads
+/// true later.
 String dateReminderText(
   AppLocalizations l10n,
   Person person,
   PersonDate date,
   DateTime occurrence,
-  DateTime today,
 ) => l10n.todayDateReminder(
   firstName(person),
-  dateDueLabel(l10n, date, occurrence, today),
+  dateName(l10n, date),
+  dateLine(l10n, date, occurrence),
 );

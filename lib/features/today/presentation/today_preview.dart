@@ -24,10 +24,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Today in both modes and both layouts, for `flutter widget-preview start`,
 /// on a fixed morning so the goldens never follow the clock. Eleven people
-/// are due: among them a birthday (#670), an LRP renewal (#317), an unboxing call to plan
-/// (#315), a workshop follow-up (#314) and a finished Samples asking what's
-/// next (#316). A phone shows five rows and the rest behind "more", a
-/// desktop six.
+/// are due: among them a birthday (#670), an LRP renewal (#317), an
+/// unboxing call to plan (#315), a workshop follow-up (#314) and a finished
+/// Samples asking what's next (#316). A phone shows five rows and the rest
+/// behind "more", a desktop six.
 /// Nothing in the app imports this file.
 @Preview(group: 'Today', name: 'Mobile — light', size: Size(390, 844))
 Widget todayMobileLight() => _app(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
@@ -1004,8 +1005,13 @@ void main() {
   });
 
   group("a contact's date (#670)", () {
-    // Turns 41 in 2 days, reminded 3 days ahead.
-    final occurrence = addDays(today(), 2);
+    // Turns 41 in 2 or 3 days, reminded 3 days ahead; never on 29 February,
+    // which a non-leap year moves to the 28th.
+    final ahead = [2, 3].firstWhere((ahead) {
+      final day = addDays(today(), ahead);
+      return day.month != 2 || day.day != 29;
+    });
+    final occurrence = addDays(today(), ahead);
     FakePeopleRepository marie() => FakePeopleRepository([
       Person(
         id: 'p1',
@@ -1025,7 +1031,37 @@ void main() {
         ],
       ),
     ]);
-    final chip = find.text('Birthday in 2 days · turns 41');
+    final chip = find.text('Birthday in $ahead days · turns 41');
+
+    test(
+      'Mark as done writes the day itself, which reads true later',
+      () async {
+        await initializeDateFormatting('en');
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        expect(
+          dateReminderText(
+            l10n,
+            Person(
+              id: 'p1',
+              name: 'Marie Dupont',
+              stage: Stage.customer,
+              stageSince: DateTime.utc(2026, 9),
+            ),
+            const PersonDate(
+              id: 'd1',
+              kind: DateKind.birthday,
+              month: 3,
+              day: 12,
+              year: 1986,
+              remindAhead: 3,
+              updatedAt: '',
+            ),
+            DateTime(2027, 3, 12),
+          ),
+          'Marie: Birthday · March 12 · turns 41',
+        );
+      },
+    );
 
     testWidgets('its chip counts the days and the age; Message opens the '
         'sheet', (tester) async {
