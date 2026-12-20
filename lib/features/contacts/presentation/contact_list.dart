@@ -12,7 +12,6 @@ import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/fade_swap.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/loomia_card.dart';
-import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/status_bar_scrim.dart';
@@ -459,6 +458,7 @@ class _ContactListState extends State<ContactList> {
                               ContactRow(
                                 name: person.name,
                                 photoPath: person.photoPath,
+                                badge: stageBadge(l10n, person.stage),
                                 subtitle: contactSubtitle(l10n, person),
                                 titleTrailing: switch (tagsOf(
                                   person.tagIds,
@@ -472,9 +472,6 @@ class _ContactListState extends State<ContactList> {
                                     ],
                                   ),
                                 },
-                                trailing: LoomiaChip(
-                                  label: stageLabel(l10n, person.stage),
-                                ),
                                 selected: person.id == widget.selectedId,
                                 checked: pickedIds?.contains(person.id),
                                 onTap: pickedIds == null

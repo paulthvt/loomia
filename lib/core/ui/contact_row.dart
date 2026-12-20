@@ -12,6 +12,7 @@ class ContactRow extends StatelessWidget {
     required this.name,
     this.photoPath,
     this.photo,
+    this.badge,
     this.subtitle,
     this.trailing,
     this.titleTrailing,
@@ -30,6 +31,9 @@ class ContactRow extends StatelessWidget {
   /// Shown instead of [photoPath]'s: bytes not yet in Storage, as on the
   /// import.
   final ImageProvider? photo;
+
+  /// On the avatar's bottom right: the stage.
+  final AvatarBadge? badge;
   final String? subtitle;
   final Widget? trailing;
 
@@ -60,6 +64,7 @@ class ContactRow extends StatelessWidget {
           name: name,
           photoPath: photoPath,
           photo: photo,
+          badge: badge,
           turned: checked ?? false,
         ),
       ),
@@ -93,20 +98,22 @@ class _Face extends StatelessWidget {
     required this.name,
     required this.photoPath,
     required this.photo,
+    required this.badge,
     required this.turned,
   });
 
   final String name;
   final String? photoPath;
   final ImageProvider? photo;
+  final AvatarBadge? badge;
   final bool turned;
 
   @override
   Widget build(BuildContext context) {
     final bytes = photo;
     final front = bytes != null
-        ? LoomiaAvatar(name: name, photo: bytes)
-        : PhotoAvatar(name: name, photoPath: photoPath);
+        ? LoomiaAvatar(name: name, photo: bytes, badge: badge)
+        : PhotoAvatar(name: name, photoPath: photoPath, badge: badge);
     const back = _Check();
     if (context.reduceMotion) {
       return AnimatedSwitcher(

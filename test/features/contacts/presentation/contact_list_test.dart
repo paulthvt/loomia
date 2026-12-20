@@ -7,11 +7,13 @@ import 'package:loomia/core/ui/contact_row.dart';
 import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
+import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
 import 'package:loomia/features/contacts/presentation/contact_list.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/contacts/presentation/stage_filter.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
@@ -96,8 +98,37 @@ void main() {
 
     expect(find.byType(ContactRow), findsNWidgets(3));
     expect(find.text('Nurse'), findsOneWidget);
-    // The filter chip "Team" and Hélène's stage chip.
-    expect(find.text('Team'), findsNWidgets(2));
+    // The stage is a badge on the avatar, not a chip (#671).
+    final bruno = find.widgetWithText(ContactRow, 'Bruno Leroy');
+    expect(
+      find.descendant(of: bruno, matching: find.byType(LoomiaChip)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: bruno,
+        matching: find.byIcon(Icons.shopping_bag_outlined),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the stage chips show the stage icons', (tester) async {
+    await _pump(tester);
+
+    for (final (label, stage) in [
+      ('Prospects', Stage.prospect),
+      ('Customers', Stage.customer),
+      ('Team', Stage.team),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.widgetWithText(FilterChip, label),
+          matching: find.byIcon(stageIcon(stage)),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   testWidgets('search and filters sit in the hero', (tester) async {

@@ -4,6 +4,7 @@ import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,6 +55,7 @@ class StageFilter extends StatelessWidget {
           (Stage.team, l10n.contactsFilterTeam),
         ])
           FilterChip(
+            avatar: Icon(stageIcon(stage)),
             label: Text(label),
             selected: value.contains(stage),
             onSelected: (on) =>

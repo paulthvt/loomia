@@ -109,4 +109,48 @@ void main() {
       AppTheme.light.colorScheme.primaryContainer,
     );
   });
+
+  group('badge', () {
+    const badge = (icon: Icons.shopping_bag_outlined, label: 'Customer');
+
+    testWidgets('shows its icon at the bottom right', (tester) async {
+      await _pump(
+        tester,
+        const LoomiaAvatar(name: 'Marie Dupont', badge: badge),
+      );
+
+      final icon = find.byIcon(Icons.shopping_bag_outlined);
+      expect(icon, findsOneWidget);
+      final centre = tester.getCenter(find.text('MD'));
+      expect(tester.getCenter(icon).dx, greaterThan(centre.dx));
+      expect(tester.getCenter(icon).dy, greaterThan(centre.dy));
+    });
+
+    testWidgets('semantics read name and stage', (tester) async {
+      await _pump(
+        tester,
+        const LoomiaAvatar(name: 'Marie Dupont', badge: badge),
+      );
+
+      expect(find.bySemanticsLabel('Marie Dupont, Customer'), findsOneWidget);
+      expect(find.bySemanticsLabel('Marie Dupont'), findsNothing);
+    });
+
+    testWidgets('no badge, no icon', (tester) async {
+      await _pump(tester, const LoomiaAvatar(name: 'Marie Dupont'));
+
+      expect(find.byType(Icon), findsNothing);
+    });
+
+    testWidgets('long press shows the label', (tester) async {
+      await _pump(
+        tester,
+        const LoomiaAvatar(name: 'Marie Dupont', badge: badge),
+      );
+
+      await tester.longPress(find.byIcon(Icons.shopping_bag_outlined));
+      await tester.pump();
+      expect(find.text('Customer'), findsOneWidget);
+    });
+  });
 }
