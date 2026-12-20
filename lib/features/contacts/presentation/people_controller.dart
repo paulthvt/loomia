@@ -201,7 +201,11 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     _replace(await _repository.addDate(person.id, draft));
   }
 
-  Future<void> updateDate(Person person, String dateId, PersonDateDraft draft) async {
+  Future<void> updateDate(
+    Person person,
+    String dateId,
+    PersonDateDraft draft,
+  ) async {
     _replace(await _repository.updateDate(person.id, dateId, draft));
   }
 
@@ -213,14 +217,17 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     _replace(await _repository.laterDate(person.id, date.id, day));
   }
 
-  Future<void> checkDate(
+  Future<Person> checkDate(
     Person person,
     PersonDate date,
     DateTime occurrence,
     DateTime on,
     String text,
   ) async {
-    _replace(await _repository.checkDate(date.id, occurrence, on, text));
+    final checked = await _repository.checkDate(date.id, occurrence, on, text);
+    _replace(checked);
+    if (ref.mounted) ref.invalidate(historyProvider(person.id));
+    return checked;
   }
 
   Future<void> undoDateCheck(
@@ -240,6 +247,7 @@ class PeopleController extends AsyncNotifier<List<Person>> {
         afterDate.updatedAt,
       ),
     );
+    if (ref.mounted) ref.invalidate(historyProvider(before.id));
   }
 
   /// Change workflow, for all of [people] in one write; null is "Nothing for

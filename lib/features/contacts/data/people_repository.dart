@@ -307,29 +307,18 @@ class PeopleRepository {
     return personFromRow(row);
   });
 
-  /// The undo functions refuse with P0002 when the person changed since.
-
   Future<Person> addDate(String personId, PersonDateDraft draft) =>
       guardPeople(() async {
-        final row = await _client
-            .from('person_date')
-            .insert({
-              'person_id': personId,
-              'kind': draft.kind.name,
-              'label': draft.label,
-              'month': draft.month,
-              'day': draft.day,
-              'year': draft.year,
-              'remind_ahead': draft.remindAhead,
-            })
-            .select()
-            .single();
-        return await _client
-            .from(_table)
-            .select(_columns)
-            .eq('id', personId)
-            .single()
-            .then(personFromRow);
+        await _client.from('person_date').insert({
+          'person_id': personId,
+          'kind': draft.kind.name,
+          'label': draft.label,
+          'month': draft.month,
+          'day': draft.day,
+          'year': draft.year,
+          'remind_ahead': draft.remindAhead,
+        });
+        return _person(personId);
       });
 
   Future<Person> updateDate(
@@ -346,23 +335,13 @@ class PeopleRepository {
           'year': draft.year,
           'remind_ahead': draft.remindAhead,
         }).eq('id', dateId);
-        return await _client
-            .from(_table)
-            .select(_columns)
-            .eq('id', personId)
-            .single()
-            .then(personFromRow);
+        return _person(personId);
       });
 
   Future<Person> deleteDate(String personId, String dateId) =>
       guardPeople(() async {
         await _client.from('person_date').delete().eq('id', dateId);
-        return await _client
-            .from(_table)
-            .select(_columns)
-            .eq('id', personId)
-            .single()
-            .then(personFromRow);
+        return _person(personId);
       });
 
   Future<Person> laterDate(String personId, String dateId, DateTime day) =>
@@ -370,12 +349,7 @@ class PeopleRepository {
         await _client
             .from('person_date')
             .update({'later_until': dayColumn(day)}).eq('id', dateId);
-        return await _client
-            .from(_table)
-            .select(_columns)
-            .eq('id', personId)
-            .single()
-            .then(personFromRow);
+        return _person(personId);
       });
 
   Future<Person> checkDate(
@@ -425,6 +399,16 @@ class PeopleRepository {
         return personFromRow(row);
       });
 
+  Future<Person> _person(String id) => guardPeople(() async {
+    final row = await _client
+        .from(_table)
+        .select(_columns)
+        .eq('id', id)
+        .single();
+    return personFromRow(row);
+  });
+
+  /// The undo functions refuse with P0002 when the person changed since.
   Future<T> _undo<T>(Future<T> Function() call) => guardPeople(() async {
     try {
       return await call();
@@ -632,7 +616,8 @@ Person personFromRow(Map<String, dynamic> row) {
         for (final dateRow in rows)
           PersonDate(
             id: (dateRow as Map<String, dynamic>)['id'] as String,
-            kind: DateKind.values.asNameMap()[dateRow['kind']] ??
+            kind:
+                DateKind.values.asNameMap()[dateRow['kind']] ??
                 (throw PeopleFailure.unknown),
             label: _text(dateRow['label']),
             month: dateRow['month'] as int,

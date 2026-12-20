@@ -1134,7 +1134,6 @@ void main() {
     });
   });
 
-
   test('checkDate replaces the person in state', () async {
     final date = PersonDate(
       id: 'd1',
@@ -1144,7 +1143,7 @@ void main() {
       year: 1990,
       updatedAt: '2026-12-19T10:00:00+00:00',
     );
-    
+
     final person = Person(
       id: 'p1',
       name: 'Marie',
@@ -1177,11 +1176,75 @@ void main() {
     final book = _book(w.container);
     await w.container
         .read(book.notifier)
-        .checkDate(person, date, DateTime(2026, 3, 25), DateTime(2026, 3, 25), 'Happy birthday!');
+        .checkDate(
+          person,
+          date,
+          DateTime(2026, 3, 25),
+          DateTime(2026, 3, 25),
+          'Happy birthday!',
+        );
 
     final state = w.container.read(book);
     expect(state.value, isNotNull);
     expect(state.value!.first.dates.first.checkedFor, DateTime(2026, 3, 25));
-    expect(state.value!.first.dates.first.updatedAt, '2026-12-19T11:00:00+00:00');
+    expect(
+      state.value!.first.dates.first.updatedAt,
+      '2026-12-19T11:00:00+00:00',
+    );
+  });
+
+  test('undoDateCheck replaces the person in state', () async {
+    final date = PersonDate(
+      id: 'd1',
+      kind: DateKind.birthday,
+      month: 3,
+      day: 25,
+      year: 1990,
+      checkedFor: DateTime(2026, 3, 25),
+      updatedAt: '2026-12-19T11:00:00+00:00',
+    );
+
+    final person = Person(
+      id: 'p1',
+      name: 'Marie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 3, 4),
+      dates: [date],
+    );
+
+    final unchecked = Person(
+      id: 'p1',
+      name: 'Marie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 3, 4),
+      dates: [
+        PersonDate(
+          id: 'd1',
+          kind: DateKind.birthday,
+          month: 3,
+          day: 25,
+          year: 1990,
+          updatedAt: '2026-12-19T12:00:00+00:00',
+        ),
+      ],
+    );
+
+    final w = _world([person]);
+    addTearDown(w.container.dispose);
+
+    w.people.undoDateCheckResult = unchecked;
+
+    final book = _book(w.container);
+    await w.container
+        .read(book.notifier)
+        .undoDateCheck(person, person, date, DateTime(2026, 3, 25));
+
+    final state = w.container.read(book);
+    expect(state.value, isNotNull);
+    expect(state.value!.first.dates.first.checkedFor, isNull);
+    expect(
+      state.value!.first.dates.first.updatedAt,
+      '2026-12-19T12:00:00+00:00',
+    );
   });
 }

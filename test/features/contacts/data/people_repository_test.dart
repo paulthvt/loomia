@@ -47,7 +47,6 @@ void main() {
       expect(personFromRow(_row()).tagIds, isEmpty);
     });
 
-
     test('maps person_date rows, sorted by month then day', () {
       final person = personFromRow(
         _row({

@@ -46,6 +46,9 @@ class FakePeopleRepository implements PeopleRepository {
   /// What checkDate returns.
   Person? checkDateResult;
 
+  /// What undoDateCheck returns.
+  Person? undoDateCheckResult;
+
   Person _served(Person person) {
     final served = withServerFields(
       person,
@@ -684,20 +687,138 @@ class FakePeopleRepository implements PeopleRepository {
     String text,
   ) async {
     await _record('checkDate($dateId)');
-    if (checkDateResult == null) {
-      throw StateError('checkDate not mocked');
-    }
-    return checkDateResult!;
+    if (checkDateResult != null) return checkDateResult!;
+    final person = store.values.firstWhere(
+      (p) => p.dates.any((d) => d.id == dateId),
+      orElse: () => throw PeopleFailure.network,
+    );
+    final updatedDates = [
+      for (final date in person.dates)
+        if (date.id == dateId)
+          PersonDate(
+            id: date.id,
+            kind: date.kind,
+            label: date.label,
+            month: date.month,
+            day: date.day,
+            year: date.year,
+            remindAhead: date.remindAhead,
+            checkedFor: occurrence,
+            laterUntil: null,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          date,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[person.id] = updated;
+    return _served(updated);
   }
 
   @override
   Future<Person> addDate(String personId, PersonDateDraft draft) async {
     await _record('addDate($personId)');
-    // Find the person and add the date
     final person = store[personId];
     if (person == null) throw PeopleFailure.network;
-    // For tests, just return the person as-is; real implementation would add the date
-    return _served(person);
+    final newDate = PersonDate(
+      id: 'd${_next++}',
+      kind: draft.kind,
+      label: draft.label,
+      month: draft.month,
+      day: draft.day,
+      year: draft.year,
+      remindAhead: draft.remindAhead,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: [...person.dates, newDate],
+      updatedAt: person.updatedAt,
+    );
+    store[personId] = updated;
+    return _served(updated);
   }
 
   @override
@@ -709,7 +830,70 @@ class FakePeopleRepository implements PeopleRepository {
     await _record('updateDate($dateId)');
     final person = store[personId];
     if (person == null) throw PeopleFailure.network;
-    return _served(person);
+    final updatedDates = [
+      for (final date in person.dates)
+        if (date.id == dateId)
+          PersonDate(
+            id: date.id,
+            kind: draft.kind,
+            label: draft.label,
+            month: draft.month,
+            day: draft.day,
+            year: draft.year,
+            remindAhead: draft.remindAhead,
+            checkedFor: date.checkedFor,
+            laterUntil: date.laterUntil,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          date,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[personId] = updated;
+    return _served(updated);
   }
 
   @override
@@ -717,7 +901,52 @@ class FakePeopleRepository implements PeopleRepository {
     await _record('deleteDate($dateId)');
     final person = store[personId];
     if (person == null) throw PeopleFailure.network;
-    return _served(person);
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: person.dates.where((d) => d.id != dateId).toList(),
+      updatedAt: person.updatedAt,
+    );
+    store[personId] = updated;
+    return _served(updated);
   }
 
   @override
@@ -725,7 +954,70 @@ class FakePeopleRepository implements PeopleRepository {
     await _record('laterDate($dateId)');
     final person = store[personId];
     if (person == null) throw PeopleFailure.network;
-    return _served(person);
+    final updatedDates = [
+      for (final date in person.dates)
+        if (date.id == dateId)
+          PersonDate(
+            id: date.id,
+            kind: date.kind,
+            label: date.label,
+            month: date.month,
+            day: date.day,
+            year: date.year,
+            remindAhead: date.remindAhead,
+            checkedFor: date.checkedFor,
+            laterUntil: day,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          date,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[personId] = updated;
+    return _served(updated);
   }
 
   @override
@@ -737,7 +1029,7 @@ class FakePeopleRepository implements PeopleRepository {
     String updatedAt,
   ) async {
     await _record('undoDateCheck($dateId)');
-    // For tests, check the updatedAt token
+    if (undoDateCheckResult != null) return undoDateCheckResult!;
     final person = store.values.firstWhere(
       (p) => p.dates.any((d) => d.id == dateId),
       orElse: () => throw PeopleFailure.network,

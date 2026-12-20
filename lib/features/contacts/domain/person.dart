@@ -191,6 +191,8 @@ class Person {
   /// `set_person_tags`. May hold a tag deleted on another device until the
   /// next load, so readers resolve ids through the account's tags.
   final Set<String> tagIds;
+
+  /// Birthdays and custom dates (#670), sorted by month then day.
   final List<PersonDate> dates;
 
   /// `updated_at` exactly as the server sent it, microseconds included: an
