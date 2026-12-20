@@ -7,11 +7,14 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/app/theme/app_typography.dart';
 import 'package:loomia/core/ui/loomia_card.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
+import 'package:loomia/features/calendar/domain/dates_on.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/domain/week_grid.dart';
+import 'package:loomia/features/calendar/presentation/date_row.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
 import 'package:loomia/features/calendar/presentation/fit_words.dart';
 import 'package:loomia/features/calendar/presentation/month_grid.dart';
+import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,35 +29,14 @@ Rect _globalRect(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
-/// The height [text] takes in [style] at [width], up to [maxLines], at the
-/// device's text scale.
-double _textHeight(
-  BuildContext context,
-  String text,
-  TextStyle? style,
-  double width, {
-  int maxLines = 1,
-}) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: maxLines,
-    ellipsis: '…',
-  )..layout(maxWidth: math.max(width, 0));
-  final height = painter.height;
-  painter.dispose();
-  return height;
-}
-
 /// One line of [style] at the device's text scale.
 double _lineHeight(BuildContext context, TextStyle style) =>
     MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) *
     (style.height ?? 1);
 
 /// Desktop month (Figma "Month B"): the weeks fill the card, ruled, each day
-/// listing its tasks, then its events. A day opens its popover; an event
-/// or a task opens itself.
+/// listing its contacts' dates, its tasks, then its events. A day opens its
+/// popover; an event or a task opens itself, a date its contact.
 class DesktopMonth extends StatelessWidget {
   const DesktopMonth({
     required this.month,
@@ -67,6 +49,7 @@ class DesktopMonth extends StatelessWidget {
     this.tasks = const [],
     this.onOpenTask,
     this.people = const PeopleAhead.none(),
+    this.onOpenPerson,
     this.now,
     super.key,
   });
@@ -81,8 +64,12 @@ class DesktopMonth extends StatelessWidget {
   /// Every task; each shows on its due day, done ones struck through.
   final List<Task> tasks;
 
-  /// Who is due when (#378): "N people" at the top of a day.
+  /// Who is due when (#378): "N people" at the top of a day, under their
+  /// dates on it (#670).
   final PeopleAhead people;
+
+  /// A date's chip: its contact's page.
+  final void Function(Person person)? onOpenPerson;
   final DateTime selected;
   final DateTime today;
   final void Function(CalendarEvent event) onOpen;
@@ -142,6 +129,8 @@ class DesktopMonth extends StatelessWidget {
                         events: byDay[day] ?? const [],
                         tasks: tasksOn(tasks, day),
                         people: people.count(day),
+                        dates: datesOn(people.people, day),
+                        onOpenPerson: onOpenPerson,
                         onOpen: onOpen,
                         onOpenTask: onOpenTask,
                         onDay: onDay,
@@ -158,7 +147,7 @@ class DesktopMonth extends StatelessWidget {
 }
 
 /// A day of [DesktopMonth]: its number (a filled badge today), then as many
-/// of its tasks and events as fit, tasks first, then "+N more". Tinted when selected, sunken when
+/// of its dates, tasks and events as fit, in that order, then "+N more". Tinted when selected, sunken when
 /// it belongs to the month before or after.
 class _MonthCell extends StatelessWidget {
   const _MonthCell({
@@ -173,6 +162,8 @@ class _MonthCell extends StatelessWidget {
     required this.onOpenTask,
     required this.onDay,
     this.people = 0,
+    this.dates = const [],
+    this.onOpenPerson,
     this.now,
   });
 
@@ -193,6 +184,10 @@ class _MonthCell extends StatelessWidget {
 
   /// People due that day (#378): the first line, counted in "+N more".
   final int people;
+
+  /// Contacts' dates that day (#670): before everything else.
+  final List<DayDate> dates;
+  final void Function(Person person)? onOpenPerson;
   final void Function(CalendarEvent event) onOpen;
   final void Function(Task task)? onOpenTask;
   final OpenDay onDay;
@@ -205,6 +200,25 @@ class _MonthCell extends StatelessWidget {
     final colors = LoomiaColors.of(context);
     final l10n = AppLocalizations.of(context);
     final chips = <(double Function(double width), Widget)>[
+      for (final item in dates)
+        (
+          (width) => CalendarDateChip.heightFor(
+            context,
+            item,
+            day,
+            width,
+            short: true,
+          ),
+          CalendarDateChip(
+            item: item,
+            day: day,
+            short: true,
+            onTap: switch (onOpenPerson) {
+              final open? => () => open(item.person),
+              null => null,
+            },
+          ),
+        ),
       if (people > 0)
         (
           (width) => CalendarPeopleLine.heightFor(context, people, width),
@@ -255,6 +269,7 @@ class _MonthCell extends StatelessWidget {
             events.length,
             tasks.where((task) => !task.done).length,
             people,
+            dates: [for (final item in dates) dateTitle(l10n, item)],
           ),
           child: InkWell(
             onTap: () => onDay(day, _globalRect(context)),
@@ -364,13 +379,13 @@ class MonthEventChip extends StatelessWidget {
   ) {
     final text = width - _bar - AppSpacing.sm - AppSpacing.xs;
     return 2 * _vertical +
-        _textHeight(
+        textHeight(
           context,
           timeLabel(context, event.startsAt),
           _timeStyle(context),
           text,
         ) +
-        _textHeight(
+        textHeight(
           context,
           event.title,
           _titleStyle(context),
@@ -461,7 +476,7 @@ class CalendarPeopleLine extends StatelessWidget {
   /// The height the line takes at [width].
   static double heightFor(BuildContext context, int count, double width) =>
       2 * _vertical +
-      _textHeight(
+      textHeight(
         context,
         AppLocalizations.of(context).calendarPeopleLine(count),
         _style(context),
@@ -541,7 +556,7 @@ class MonthTaskChip extends StatelessWidget {
   /// The height a chip for [task] takes at [width]: one line.
   static double heightFor(BuildContext context, Task task, double width) =>
       2 * _vertical +
-      _textHeight(
+      textHeight(
         context,
         _label(context, task, true),
         _titleStyle(context),
@@ -609,6 +624,7 @@ class WeekGrid extends StatelessWidget {
     this.onOpenTask,
     this.now,
     this.people = const PeopleAhead.none(),
+    this.onOpenPerson,
     this.compact = false,
     this.focus = false,
     this.gutter = 72,
@@ -656,7 +672,12 @@ class WeekGrid extends StatelessWidget {
 
   /// Who is due when (#378): "N people" in the strip, above the tasks; on a
   /// [compact] grid beside them, or, in a narrow column, when there are none.
+  /// Their dates (#670) top the strip, not on a [compact] grid: its day's
+  /// sheet shows them.
   final PeopleAhead people;
+
+  /// A date's chip: its contact's page.
+  final void Function(Person person)? onOpenPerson;
   final void Function(CalendarEvent event) onOpen;
 
   /// A heading's tap, and a column's when there is no [onSelect].
@@ -748,6 +769,7 @@ class WeekGrid extends StatelessWidget {
       for (final day in weekTasks) [...day.where((t) => t.dueTime != null)],
     ];
     final due = [for (final day in days) people.count(day)];
+    final dates = [for (final day in days) datesOn(people.people, day)];
     final range = hourRange(week, [
       for (final day in timed)
         for (final task in day) taskSpan(task.dueTime!),
@@ -782,6 +804,10 @@ class WeekGrid extends StatelessWidget {
                       count: eventsOn(week, day).length,
                       open: weekTasks[index].where((t) => !t.done).length,
                       people: due[index],
+                      dates: [
+                        for (final item in dates[index])
+                          dateTitle(AppLocalizations.of(context), item),
+                      ],
                       onDay: onDay,
                       compact: compact,
                     ),
@@ -792,7 +818,8 @@ class WeekGrid extends StatelessWidget {
           if (compact)
             _compactStrip(context, cell, untimed, due, narrow)
           else if (untimed.any((day) => day.isNotEmpty) ||
-              due.any((n) => n > 0))
+              due.any((n) => n > 0) ||
+              dates.any((day) => day.isNotEmpty))
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * _maxStrip,
@@ -814,6 +841,15 @@ class WeekGrid extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: _MonthCell._gap,
                             children: [
+                              for (final item in dates[index])
+                                CalendarDateChip(
+                                  item: item,
+                                  day: days[index],
+                                  onTap: switch (onOpenPerson) {
+                                    final open? => () => open(item.person),
+                                    null => null,
+                                  },
+                                ),
                               if (due[index] > 0)
                                 Builder(
                                   builder: (line) => CalendarPeopleLine(
@@ -1139,6 +1175,7 @@ class _ColumnHeader extends StatelessWidget {
     required this.open,
     required this.onDay,
     this.people = 0,
+    this.dates = const [],
     this.compact = false,
   });
 
@@ -1158,6 +1195,9 @@ class _ColumnHeader extends StatelessWidget {
 
   /// People due that day (#378).
   final int people;
+
+  /// Contacts' dates that day (#670), read after the rest.
+  final List<String> dates;
   final OpenDay onDay;
 
   @override
@@ -1209,6 +1249,7 @@ class _ColumnHeader extends StatelessWidget {
         count,
         open,
         people,
+        dates: dates,
       ),
       excludeSemantics: true,
       onTap: () => onDay(day, _globalRect(context)),

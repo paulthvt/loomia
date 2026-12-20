@@ -11,6 +11,7 @@ import 'package:loomia/features/calendar/presentation/calendar_page.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/tasks/presentation/task_page.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
@@ -376,7 +377,8 @@ final _today = DateTime(2026, 10, 7);
 final _selected = DateTime(2026, 10, 8);
 final _ninth = DateTime(2026, 10, 9);
 
-/// Five people as in the Figma: sorted by name.
+/// Five people as in the Figma: sorted by name. Marie's birthday is the
+/// 8th (#670), so every layout shows a date.
 final _people = [
   Person(
     id: 'p2',
@@ -401,6 +403,17 @@ final _people = [
     name: 'Marie Dupont',
     stage: Stage.customer,
     stageSince: DateTime(2026, 9),
+    dates: const [
+      PersonDate(
+        id: 'd1',
+        kind: DateKind.birthday,
+        month: 10,
+        day: 8,
+        year: 1985,
+        remindAhead: 3,
+        updatedAt: '',
+      ),
+    ],
   ),
   Person(
     id: 'p3',

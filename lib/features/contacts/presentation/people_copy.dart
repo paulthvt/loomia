@@ -151,14 +151,23 @@ String dateWithYears(
   PersonDate date,
   DateTime occurrence,
   String head,
-) => switch (yearsAt(date, occurrence)) {
+) => switch (dateYears(l10n, date, occurrence)) {
   null => head,
-  final years => l10n.dateLine(
-    head,
+  final years => l10n.dateLine(head, years),
+};
+
+/// The age or the years [date] counts on [occurrence]: "turns 41" for a
+/// birthday, "15 years" for a named date; null without a year.
+String? dateYears(
+  AppLocalizations l10n,
+  PersonDate date,
+  DateTime occurrence,
+) => switch (yearsAt(date, occurrence)) {
+  null => null,
+  final years =>
     date.kind == DateKind.birthday
         ? l10n.dateTurns(years)
         : l10n.dateYears(years),
-  ),
 };
 
 /// A date's yearly reminder: "3 days before"; "No reminder" for none.

@@ -1,16 +1,18 @@
 import 'package:intl/intl.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/features/calendar/domain/dates_on.dart';
 import 'package:loomia/features/calendar/domain/month_fold.dart';
 import 'package:loomia/features/calendar/domain/month_grid.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
+import 'package:loomia/features/calendar/presentation/date_row.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A month as whole weeks (spec §3): the locale's first weekday first, the
-/// neighbouring months' days dimmed, up to three dots for a day's events and
-/// open tasks, a ring on today, the selected day filled. Any day can be tapped, one of a
-/// neighbouring month too.
+/// neighbouring months' days dimmed, up to three dots for a day's events,
+/// open tasks and contacts' dates, a ring on today, the selected day
+/// filled. Any day can be tapped, one of a neighbouring month too.
 ///
 /// On a phone it folds into the row holding [selected] (#561): [fold] is the
 /// fold's eased value, [fade] its raw time, both 0 open and 1 folded. Folded,
@@ -43,7 +45,7 @@ class MonthGrid extends StatelessWidget {
   /// Open tasks per local day, as `openTasksPerDay`.
   final Map<DateTime, int> taskCounts;
 
-  /// Who is due when: the line under a day.
+  /// Who is due when: the line under a day; their dates, its accent dot.
   final PeopleAhead people;
   final ValueChanged<DateTime> onSelect;
 
@@ -120,6 +122,7 @@ class _DayRows extends StatelessWidget {
       rowHeight: DayCell.size,
     );
     final others = MonthFold.othersOpacity(fade);
+    final l10n = AppLocalizations.of(context);
 
     Widget row(int index) {
       final start = index * week;
@@ -136,6 +139,10 @@ class _DayRows extends StatelessWidget {
                 count: counts[day] ?? 0,
                 taskCount: taskCounts[day] ?? 0,
                 people: people.count(day),
+                dates: [
+                  for (final item in datesOn(people.people, day))
+                    dateTitle(l10n, item),
+                ],
                 onTap: () => onSelect(day),
                 onHero: onHero,
               ),
@@ -198,7 +205,8 @@ class _DayRows extends StatelessWidget {
 
 /// A day of the month grid: its number in a circle (filled when selected,
 /// ringed today),
-/// up to three dots: its events', then hollow ones for its open tasks.
+/// up to three dots: its events', then hollow ones for its open tasks, then
+/// an accent one for its contacts' dates (#670).
 class DayCell extends StatelessWidget {
   const DayCell({
     required this.day,
@@ -210,6 +218,7 @@ class DayCell extends StatelessWidget {
     required this.onTap,
     this.taskCount = 0,
     this.people = 0,
+    this.dates = const [],
     this.onHero = false,
     super.key,
   });
@@ -238,6 +247,11 @@ class DayCell extends StatelessWidget {
 
   /// People due that day (#378): a line under the dots, from today on.
   final int people;
+
+  /// Contacts' dates that day (#670), as `dateTitle` says them: one accent
+  /// dot, ringed to stand off the hero (Figma "date (accent)"), after the
+  /// other dots, past days too; read after the rest of the day.
+  final List<String> dates;
   final VoidCallback onTap;
 
   /// On the hero gradient, as [MonthGrid.onHero].
@@ -270,8 +284,10 @@ class DayCell extends StatelessWidget {
         : past
         ? colors.textMuted
         : scheme.primary;
-    final events = count.clamp(0, _maxDots);
-    final tasks = taskCount.clamp(0, _maxDots - events);
+    final date = dates.isNotEmpty;
+    // The date's dot is always shown: the others share what is left.
+    final events = count.clamp(0, _maxDots - (date ? 1 : 0));
+    final tasks = taskCount.clamp(0, _maxDots - (date ? 1 : 0) - events);
     final l10n = AppLocalizations.of(context);
     final number = selected || today
         ? theme.textTheme.labelLarge
@@ -282,7 +298,7 @@ class DayCell extends StatelessWidget {
       container: true,
       button: true,
       selected: selected,
-      label: daySemantics(l10n, day, count, taskCount, people),
+      label: daySemantics(l10n, day, count, taskCount, people, dates: dates),
       excludeSemantics: true,
       // One 48 dp square holds the number, its dots and the people line
       // (#561), and takes a tap anywhere in it; the ink stays on the
@@ -345,6 +361,28 @@ class DayCell extends StatelessWidget {
                           border: Border.all(color: dot, width: _ring),
                         ),
                       ),
+                    if (date)
+                      // The ring grows the dot over the gaps around the
+                      // row, not the row.
+                      SizedBox(
+                        width: _dot + 2 * _ring,
+                        child: OverflowBox(
+                          maxHeight: _dot + 2 * _ring,
+                          child: Container(
+                            key: const ValueKey('date-mark'),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.accent,
+                              border: Border.all(
+                                color: onHero
+                                    ? colors.onHero
+                                    : colors.surfaceDefault,
+                                width: _ring,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -373,8 +411,21 @@ class DayCell extends StatelessWidget {
 }
 
 /// What a screen reader says for a day of the Calendar: its date, its
-/// events, then its open tasks and the people due, when there are any.
+/// events, then its open tasks and the people due, when there are any, then
+/// its contacts' [dates] (#670).
 String daySemantics(
+  AppLocalizations l10n,
+  DateTime day,
+  int events,
+  int tasks,
+  int people, {
+  List<String> dates = const [],
+}) => dates.fold(
+  _dayCounts(l10n, day, events, tasks, people),
+  l10n.calendarDaySemanticsDate,
+);
+
+String _dayCounts(
   AppLocalizations l10n,
   DateTime day,
   int events,

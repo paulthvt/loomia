@@ -106,6 +106,48 @@ void main() {
     },
   );
 
+  testWidgets('a full day keeps the date dot: it takes an event or task '
+      'dot (#670)', (tester) async {
+    Future<void> pump({required int count, required int tasks}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: Center(
+                child: DayCell(
+                  day: DateTime(2026, 11, 9),
+                  inMonth: true,
+                  selected: false,
+                  today: false,
+                  past: false,
+                  count: count,
+                  taskCount: tasks,
+                  dates: const ["Marie's birthday"],
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+    // The dots: a fixed 6 dp square each, the date's ringed one apart.
+    Finder dots() => find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.constraints == BoxConstraints.tight(const Size.square(6)),
+    );
+    final mark = find.byKey(const ValueKey('date-mark'));
+
+    await pump(count: 3, tasks: 0);
+    expect(mark, findsOneWidget);
+    expect(dots(), findsNWidgets(2));
+
+    await pump(count: 1, tasks: 4);
+    expect(mark, findsOneWidget);
+    expect(dots(), findsNWidgets(2));
+  });
+
   test('the ink on the hero\'s white is the same in both modes', () {
     expect(
       AppTheme.dark.extension<LoomiaColors>()!.onHeroFill,
