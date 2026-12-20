@@ -1254,7 +1254,8 @@ void main() {
     people.store['p1'] = _marieOn(2);
     await openMarie(tester);
 
-    await tester.tap(find.byTooltip('More'));
+    // The page's ⋯, not the step card's.
+    await tester.tap(find.byTooltip('More').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pause — not now'));
     await tester.pumpAndSettle();
@@ -1287,7 +1288,7 @@ void main() {
     people.store['p1'] = _marieOn(2);
     await openMarie(tester);
 
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(find.byTooltip('More').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Change workflow'));
     await tester.pumpAndSettle();

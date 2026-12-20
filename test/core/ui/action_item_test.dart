@@ -24,6 +24,7 @@ Future<void> _pump(WidgetTester tester, Widget child, {double width = 390}) {
 }
 
 final _more = find.byTooltip('More');
+final _long = 'Back from her holiday today, ' * 6;
 final _ring = find.byType(TickRing);
 
 void main() {
@@ -151,6 +152,30 @@ void main() {
     expect(button.top - reason.bottom, AppSpacing.ms);
     expect(button.width, lessThan(card.width / 2));
     expect(_ring, findsOneWidget);
+  });
+
+  testWidgets('empty helpers leave no gap', (tester) async {
+    Future<double> bottomGap(List<Widget>? helpers) async {
+      // Long enough that the text, not the ring, sets the card's height;
+      // in a column, as in a list, so the card takes its own height.
+      await _pump(
+        tester,
+        Column(
+          children: [
+            ActionItem(
+              name: 'Marie Dupont',
+              reason: _long,
+              onResolve: () {},
+              helpers: helpers,
+            ),
+          ],
+        ),
+      );
+      return tester.getRect(find.byType(ActionItem)).bottom -
+          tester.getRect(find.text(_long)).bottom;
+    }
+
+    expect(await bottomGap(const []), await bottomGap(null));
   });
 
   testWidgets('padding', (tester) async {

@@ -56,6 +56,8 @@ class StageFilter extends StatelessWidget {
         ])
           FilterChip(
             avatar: Icon(stageIcon(stage)),
+            // The selected fill says it's on; the icon stays.
+            showCheckmark: false,
             label: Text(label),
             selected: value.contains(stage),
             onSelected: (on) =>

@@ -97,7 +97,7 @@ class _NextStepSectionState extends ConsumerState<NextStepSection> {
     if (mounted) setState(() => _busy = false);
   }
 
-  /// Later on an event step: a day from tomorrow, three days out to start.
+  /// Later on a step: a day from tomorrow, three days out to start.
   Future<void> _later(OnStep step) async {
     final day = await pickLater(context);
     if (day == null || !mounted) return;
@@ -249,7 +249,7 @@ class NextStepCard extends StatelessWidget {
   /// The calendar, for a planned step's event and a missed one (#315).
   final List<CalendarEvent> events;
 
-  /// Plan and Later on an event step; null disables them.
+  /// Plan on an event step, Later on any step; null disables them.
   final ValueChanged<OnStep>? onPlan;
   final ValueChanged<OnStep>? onLater;
 
@@ -486,42 +486,34 @@ class NextStepCard extends StatelessWidget {
         onResolve: () => onTick(on),
         resolved: busy,
         resolveLabel: l10n.nextStepMarkDone(on.label),
-        actions: _actions(context, l10n, on),
+        helpers: _helpers(context, l10n, on),
+        menu: [
+          (
+            label: l10n.nextStepLater,
+            onTap: busy || onLater == null ? null : () => onLater!(on),
+          ),
+        ],
       ),
     );
   }
 
-  /// Plan and Later on an event step, Message between them with a template;
-  /// Message and Mark as done on a plain step with one; else the ring.
-  List<Widget>? _actions(
+  /// Plan on an event step, then Message with a template.
+  List<Widget> _helpers(
     BuildContext context,
     AppLocalizations l10n,
     OnStep on,
   ) {
     final message = onMessage;
-    final offer =
-        message != null &&
-        findTemplate(templates, on.step.messageTemplateId) != null;
-    final send = messageButton(
-      context,
-      onPressed: busy || !offer ? null : () => message(on),
-    );
-    if (on.isEvent) {
-      return [
-        ...planButtons(
-          context,
-          onPlan: busy || onPlan == null ? null : () => onPlan!(on),
-          onLater: busy || onLater == null ? null : () => onLater!(on),
-        ),
-      ]..insertAll(1, [if (offer) send]);
-    }
-    if (!offer) return null;
     return [
-      send,
-      TextButton(
-        onPressed: busy ? null : () => onTick(on),
-        child: Text(l10n.actionMarkAsDone),
-      ),
+      if (on.isEvent)
+        FilledButton.tonal(
+          style: AppTheme.tonal(context),
+          onPressed: busy || onPlan == null ? null : () => onPlan!(on),
+          child: Text(l10n.nextStepPlan),
+        ),
+      if (message != null &&
+          findTemplate(templates, on.step.messageTemplateId) != null)
+        messageButton(context, onPressed: busy ? null : () => message(on)),
     ];
   }
 
@@ -592,24 +584,6 @@ Future<void> editStep(
     }),
     onSkip: () => onCurrent(() => people.skipStep(person, step, today())),
   );
-}
-
-/// Plan (tonal) and Later on an event step, here and on Today (#315). Null
-/// callbacks disable them.
-List<Widget> planButtons(
-  BuildContext context, {
-  required VoidCallback? onPlan,
-  required VoidCallback? onLater,
-}) {
-  final l10n = AppLocalizations.of(context);
-  return [
-    FilledButton.tonal(
-      style: AppTheme.tonal(context),
-      onPressed: onPlan,
-      child: Text(l10n.nextStepPlan),
-    ),
-    TextButton(onPressed: onLater, child: Text(l10n.nextStepLater)),
-  ];
 }
 
 /// A card with an optional title, a line, and its buttons.

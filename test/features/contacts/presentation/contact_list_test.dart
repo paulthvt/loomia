@@ -113,14 +113,21 @@ void main() {
     );
   });
 
-  testWidgets('the stage chips show the stage icons', (tester) async {
+  testWidgets('the stage chips show the stage icons, selected too', (
+    tester,
+  ) async {
     await _pump(tester);
+    // The selected fill says it's on; no checkmark replaces the icon.
+    await tester.tap(find.widgetWithText(FilterChip, 'Prospects'));
+    await tester.pumpAndSettle();
 
     for (final (label, stage) in [
       ('Prospects', Stage.prospect),
       ('Customers', Stage.customer),
       ('Team', Stage.team),
     ]) {
+      final chip = find.widgetWithText(FilterChip, label);
+      expect(tester.widget<FilterChip>(chip).showCheckmark, isFalse);
       expect(
         find.descendant(
           of: find.widgetWithText(FilterChip, label),

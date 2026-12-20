@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/loomia_chip.dart';
+import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
@@ -139,36 +140,83 @@ void main() {
     );
   }
 
-  testWidgets('a step with a template: Message, then Mark as done', (
-    tester,
-  ) async {
+  final more = find.byTooltip('More');
+
+  testWidgets('plain step: ring, Later in menu', (tester) async {
+    final on = onStep(2, _today);
+    final calls = await _pump(tester, on);
+
+    expect(find.text('Mark as done'), findsNothing);
+    expect(find.byTooltip('Mark "${on.label}" done'), findsOneWidget);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
+    expect(calls.laters.single.step.id, on.step.id);
+  });
+
+  testWidgets('event step: ring, Plan helper, Later in menu', (tester) async {
+    final on = withTemplate(eventWorkflowId: 'unboxing', templateId: 'gone');
+    final calls = await _pump(tester, on);
+
+    expect(find.byType(TickRing), findsOneWidget);
+    expect(find.text('Later'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Plan'));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
+    expect(calls.plans.single.step.id, on.step.id);
+    expect(calls.laters.single.step.id, on.step.id);
+  });
+
+  testWidgets('step with template: Message helper and ring', (tester) async {
     final on = withTemplate();
     final calls = await _pump(tester, on, templates: const [offer]);
 
-    final message = find.widgetWithText(FilledButton, 'Message');
-    final done = find.text('Mark as done');
-    expect(tester.getTopLeft(message).dx, lessThan(tester.getTopLeft(done).dx));
-    await tester.tap(message);
-    await tester.tap(done);
+    expect(find.text('Mark as done'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Message'));
+    await tester.tap(find.byType(TickRing));
 
     expect(calls.messages.single.step.id, on.step.id);
-    expect(calls.ticks, hasLength(1));
+    expect(calls.ticks.single.step.id, on.step.id);
   });
 
-  testWidgets('an event step with a template: Plan, Message, Later', (
-    tester,
-  ) async {
+  testWidgets('event step with template: Plan, then Message', (tester) async {
     await _pump(
       tester,
       withTemplate(eventWorkflowId: 'unboxing'),
       templates: const [offer],
     );
 
-    final xs = [
-      for (final label in ['Plan', 'Message', 'Later'])
-        tester.getTopLeft(find.text(label)).dx,
-    ];
-    expect(xs, orderedEquals([...xs]..sort()));
+    expect(
+      tester.getTopLeft(find.text('Plan')).dx,
+      lessThan(tester.getTopLeft(find.text('Message')).dx),
+    );
+  });
+
+  testWidgets('busy: helpers and menu disabled', (tester) async {
+    final calls = await _pump(
+      tester,
+      withTemplate(eventWorkflowId: 'unboxing'),
+      templates: const [offer],
+      busy: true,
+    );
+
+    for (final label in ['Plan', 'Message']) {
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, label),
+      );
+      expect(button.onPressed, isNull, reason: label);
+    }
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
+    expect(calls.laters, isEmpty);
   });
 
   testWidgets('a template id with no template: no Message', (tester) async {
@@ -243,7 +291,12 @@ void main() {
   ) async {
     await _pump(tester, onStep(2, _today), busy: true);
 
-    final ring = tester.widget<IconButton>(find.byType(IconButton));
+    final ring = tester.widget<IconButton>(
+      find.descendant(
+        of: find.byType(TickRing),
+        matching: find.byType(IconButton),
+      ),
+    );
     expect((ring.isSelected, ring.onPressed), (true, null));
   });
 
@@ -439,19 +492,12 @@ void main() {
       due: _today,
     );
 
-    testWidgets('to plan: Plan and Later, no ring', (tester) async {
+    testWidgets('to plan: the ring ticks it', (tester) async {
       final calls = await _pump(tester, on, person: julie);
 
-      expect(find.text('Book the unboxing call'), findsOneWidget);
-      expect(
-        find.byTooltip('Mark "Book the unboxing call" done'),
-        findsNothing,
-      );
-      await tester.tap(find.text('Plan'));
-      await tester.tap(find.text('Later'));
+      await tester.tap(find.byTooltip('Mark "Book the unboxing call" done'));
 
-      expect(calls.plans.single.step.id, 'book');
-      expect(calls.laters.single.step.id, 'book');
+      expect(calls.ticks.single.step.id, 'book');
     });
 
     testWidgets('missed: Book again, with the event', (tester) async {

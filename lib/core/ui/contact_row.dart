@@ -6,7 +6,7 @@ import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A person in a list: avatar, name, one line of context, a trailing chip.
+/// A person in a list: avatar, name, one line of context, something trailing.
 class ContactRow extends StatelessWidget {
   const ContactRow({
     required this.name,

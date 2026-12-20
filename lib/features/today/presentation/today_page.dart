@@ -1490,7 +1490,7 @@ class _TodayViewState extends State<TodayView> {
           : null,
       onOpen: switch ((due, widget.onOpenTask, widget.onEditStep)) {
         (DueTask(:final task), final open?, _) => () => open(task),
-        // An event step keeps Plan and Later, and opens the person.
+        // An event step opens the person.
         (final DueStep step, _, final edit?) when !step.step.isEvent =>
           () => edit(step),
         _ => () => widget.onOpen(due.person),
@@ -1499,8 +1499,7 @@ class _TodayViewState extends State<TodayView> {
       resolved: busy,
       resolveLabel: l10n.nextStepMarkDone(reason),
       helpers: switch (due) {
-        // An empty list would still leave the helpers' gap.
-        DueStep() when due.step.step.isEvent || _message(due) != null => [
+        DueStep() => [
           if (due.step.step.isEvent)
             FilledButton.tonal(
               style: AppTheme.tonal(context),

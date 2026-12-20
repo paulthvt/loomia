@@ -257,16 +257,6 @@ void main() {
         ],
         [for (final (label, _) in card.helpers) label],
       );
-      if (card.helpers.isEmpty) {
-        // No helpers, no gap for them either.
-        expect(
-          find.descendant(
-            of: find.byType(ActionItem),
-            matching: find.byType(Wrap),
-          ),
-          findsNothing,
-        );
-      }
       for (final (label, call) in card.helpers) {
         await tester.tap(find.widgetWithText(FilledButton, label));
         await tester.pump();
