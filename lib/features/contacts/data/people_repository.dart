@@ -325,18 +325,20 @@ class PeopleRepository {
     String personId,
     String dateId,
     PersonDateDraft draft,
-  ) =>
-      guardPeople(() async {
-        await _client.from('person_date').update({
+  ) => guardPeople(() async {
+    await _client
+        .from('person_date')
+        .update({
           'kind': draft.kind.name,
           'label': draft.label,
           'month': draft.month,
           'day': draft.day,
           'year': draft.year,
           'remind_ahead': draft.remindAhead,
-        }).eq('id', dateId);
-        return _person(personId);
-      });
+        })
+        .eq('id', dateId);
+    return _person(personId);
+  });
 
   Future<Person> deleteDate(String personId, String dateId) =>
       guardPeople(() async {
@@ -348,7 +350,8 @@ class PeopleRepository {
       guardPeople(() async {
         await _client
             .from('person_date')
-            .update({'later_until': dayColumn(day)}).eq('id', dateId);
+            .update({'later_until': dayColumn(day)})
+            .eq('id', dateId);
         return _person(personId);
       });
 
@@ -357,22 +360,21 @@ class PeopleRepository {
     DateTime occurrence,
     DateTime on,
     String text,
-  ) =>
-      guardPeople(() async {
-        final row = await _client
-            .rpc<Object?>(
-              'check_person_date',
-              params: {
-                'p_date': dateId,
-                'p_occurrence': dayColumn(occurrence),
-                'p_on': dayColumn(on),
-                'p_text': text,
-              },
-            )
-            .select(_columns)
-            .single();
-        return personFromRow(row);
-      });
+  ) => guardPeople(() async {
+    final row = await _client
+        .rpc<Object?>(
+          'check_person_date',
+          params: {
+            'p_date': dateId,
+            'p_occurrence': dayColumn(occurrence),
+            'p_on': dayColumn(on),
+            'p_text': text,
+          },
+        )
+        .select(_columns)
+        .single();
+    return personFromRow(row);
+  });
 
   Future<Person> undoDateCheck(
     String dateId,
@@ -380,24 +382,24 @@ class PeopleRepository {
     DateTime? previous,
     DateTime? previousLater,
     String updatedAt,
-  ) =>
-      _undo(() async {
-        final row = await _client
-            .rpc<Object?>(
-              'undo_check_person_date',
-              params: {
-                'p_date': dateId,
-                'p_occurrence': dayColumn(occurrence),
-                'p_previous': previous == null ? null : dayColumn(previous),
-                'p_previous_later':
-                    previousLater == null ? null : dayColumn(previousLater),
-                'p_updated_at': updatedAt,
-              },
-            )
-            .select(_columns)
-            .single();
-        return personFromRow(row);
-      });
+  ) => _undo(() async {
+    final row = await _client
+        .rpc<Object?>(
+          'undo_check_person_date',
+          params: {
+            'p_date': dateId,
+            'p_occurrence': dayColumn(occurrence),
+            'p_previous': previous == null ? null : dayColumn(previous),
+            'p_previous_later': previousLater == null
+                ? null
+                : dayColumn(previousLater),
+            'p_updated_at': updatedAt,
+          },
+        )
+        .select(_columns)
+        .single();
+    return personFromRow(row);
+  });
 
   Future<Person> _person(String id) => guardPeople(() async {
     final row = await _client

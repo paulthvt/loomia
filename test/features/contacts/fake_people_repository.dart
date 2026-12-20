@@ -1036,6 +1036,69 @@ class FakePeopleRepository implements PeopleRepository {
     );
     final date = person.dates.firstWhere((d) => d.id == dateId);
     if (date.updatedAt != updatedAt) throw const UndoStale();
-    return _served(person);
+    final updatedDates = [
+      for (final d in person.dates)
+        if (d.id == dateId)
+          PersonDate(
+            id: d.id,
+            kind: d.kind,
+            label: d.label,
+            month: d.month,
+            day: d.day,
+            year: d.year,
+            remindAhead: d.remindAhead,
+            checkedFor: previous,
+            laterUntil: previousLater,
+            updatedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        else
+          d,
+    ];
+    final updated = Person(
+      id: person.id,
+      name: person.name,
+      stage: person.stage,
+      stageSince: person.stageSince,
+      createdAt: person.createdAt,
+      prospectStatus: person.prospectStatus,
+      phone: person.phone,
+      email: person.email,
+      instagram: person.instagram,
+      needs: person.needs,
+      products: person.products,
+      bio: person.bio,
+      address: person.address,
+      notes: person.notes,
+      why: person.why,
+      currentLevel: person.currentLevel,
+      targetLevel: person.targetLevel,
+      targetLevelBy: person.targetLevelBy,
+      monthlyVolumeTarget: person.monthlyVolumeTarget,
+      ownGoal: person.ownGoal,
+      timeAvailable: person.timeAvailable,
+      wouldLoveTo: person.wouldLoveTo,
+      strengths: person.strengths,
+      stuckOn: person.stuckOn,
+      place: person.place,
+      pausedAt: person.pausedAt,
+      currentStepId: person.currentStepId,
+      stepLabel: person.stepLabel,
+      dueOn: person.dueOn,
+      plannedEventId: person.plannedEventId,
+      needsNext: person.needsNext,
+      lastContactOn: person.lastContactOn,
+      photoPath: person.photoPath,
+      loyaltySince: person.loyaltySince,
+      loyaltyDay: person.loyaltyDay,
+      loyaltyCheckedFor: person.loyaltyCheckedFor,
+      loyaltyLaterUntil: person.loyaltyLaterUntil,
+      nextLaterUntil: person.nextLaterUntil,
+      catchUpDismissedOn: person.catchUpDismissedOn,
+      tagIds: person.tagIds,
+      dates: updatedDates,
+      updatedAt: person.updatedAt,
+    );
+    store[person.id] = updated;
+    return _served(updated);
   }
 }

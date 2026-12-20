@@ -1135,7 +1135,7 @@ void main() {
   });
 
   test('checkDate replaces the person in state', () async {
-    final date = PersonDate(
+    const date = PersonDate(
       id: 'd1',
       kind: DateKind.birthday,
       month: 3,
@@ -1218,7 +1218,7 @@ void main() {
       stage: Stage.prospect,
       stageSince: DateTime.utc(2026, 3, 4),
       dates: [
-        PersonDate(
+        const PersonDate(
           id: 'd1',
           kind: DateKind.birthday,
           month: 3,
