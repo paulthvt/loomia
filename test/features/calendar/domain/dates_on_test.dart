@@ -100,6 +100,30 @@ void main() {
       expect(result.first.date.remindAhead, null);
     });
 
+    test('none before its year', () {
+      final person = Person(
+        id: '1',
+        name: 'Dana',
+        stage: Stage.customer,
+        stageSince: DateTime(2020),
+        dates: [
+          PersonDate(
+            id: 'd1',
+            kind: DateKind.birthday,
+            month: 4,
+            day: 2,
+            year: 1985,
+            remindAhead: 0,
+            updatedAt: DateTime.now().toIso8601String(),
+          ),
+        ],
+      );
+
+      expect(datesOn([person], DateTime(1980, 4, 2)), isEmpty);
+      expect(datesOn([person], DateTime(1985, 4, 2)), hasLength(1));
+      expect(datesOn([person], DateTime(2027, 4, 2)), hasLength(1));
+    });
+
     test('sorted by name', () {
       final people = [
         Person(

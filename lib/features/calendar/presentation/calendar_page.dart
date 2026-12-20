@@ -204,7 +204,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     return CalendarView(
       events: events,
       // While people or workflows load, or failed, nobody shows (#378);
-      // events and tasks are unaffected.
+      // events and tasks are unaffected, and loaded people's dates too.
       people: switch ((people, workflows)) {
         (final everyone?, final all?) => PeopleAhead(
           people: everyone,
@@ -213,7 +213,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           tasks: allTasks,
           today: today(),
         ),
-        _ => const PeopleAhead.none(),
+        _ => PeopleAhead.none(people: people ?? const []),
       },
       model: ref.watch(accountProvider)?.businessModel ?? BusinessModel.other,
       onOpenPerson: (person) => openContact(context, person.id),

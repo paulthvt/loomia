@@ -15,10 +15,10 @@ final class PeopleAhead {
     this.tasks = const [],
   });
 
-  /// Nobody: while people or workflows load, or failed to.
-  const PeopleAhead.none()
-    : people = const [],
-      workflows = const [],
+  /// Nobody due: while people or workflows load, or failed to. [people],
+  /// once loaded, still give their dates (#670), which need no workflows.
+  const PeopleAhead.none({this.people = const []})
+    : workflows = const [],
       events = const [],
       tasks = const [],
       today = null;

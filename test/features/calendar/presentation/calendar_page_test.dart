@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,14 +18,17 @@ import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
 import 'package:loomia/features/calendar/presentation/calendar_page.dart';
+import 'package:loomia/features/calendar/presentation/date_row.dart';
 import 'package:loomia/features/calendar/presentation/desktop_calendar.dart';
 import 'package:loomia/features/calendar/presentation/event_page.dart';
 import 'package:loomia/features/calendar/presentation/event_row.dart';
 import 'package:loomia/features/calendar/presentation/month_grid.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/people_controller.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
+import 'package:loomia/features/workflows/presentation/workflows_controller.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +37,7 @@ import '../../../app/app_harness.dart';
 import '../../auth/fake_auth_repository.dart';
 import '../../contacts/fake_people_repository.dart';
 import '../../tasks/fake_task_repository.dart';
+import '../../workflows/fake_workflow_repository.dart';
 import '../fake_event_repository.dart';
 
 final _workshop = CalendarEvent(
@@ -870,6 +876,48 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 invited'), findsOneWidget);
+  });
+
+  testWidgets('in the app: dates show while workflows load or fail (#670)', (
+    tester,
+  ) async {
+    final now = today();
+    final workflows = FakeWorkflowRepository()..gate = Completer<void>();
+    final container = await pumpLoomia(
+      tester,
+      size: const Size(390, 844),
+      workflows: workflows,
+      people: FakePeopleRepository([
+        Person(
+          id: 'p1',
+          name: 'Claire Moreau',
+          stage: Stage.customer,
+          stageSince: DateTime.utc(2026),
+          dates: [
+            PersonDate(
+              id: 'd1',
+              kind: DateKind.birthday,
+              month: now.month,
+              day: now.day,
+              remindAhead: 0,
+              updatedAt: '',
+            ),
+          ],
+        ),
+      ]),
+      settle: false,
+    );
+    container.read(routerProvider).go(Routes.calendar);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(CalendarDateRow), findsOneWidget);
+
+    workflows.failWith = Exception('offline');
+    workflows.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(container.read(workflowsProvider('p@example.com')).hasError, isTrue);
+    expect(find.byType(CalendarDateRow), findsOneWidget);
   });
 
   testWidgets('in the app: the month follows the finger, then turns', (
