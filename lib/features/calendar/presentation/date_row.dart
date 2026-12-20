@@ -99,11 +99,12 @@ class CalendarDateRow extends StatelessWidget {
 }
 
 /// A contact's date in a desktop month day or the desktop week's all-day
-/// strip (#670): the accent chip, "Birthday · Marie Dupont", the first name
-/// alone when [short] (a month day). Opens the contact.
+/// strip (#670): the accent chip, "Birthday · Marie Dupont · turns 41", the
+/// first name alone when [short] (a month day). Opens the contact.
 class CalendarDateChip extends StatelessWidget {
   const CalendarDateChip({
     required this.item,
+    required this.day,
     required this.onTap,
     this.short = false,
     super.key,
@@ -111,21 +112,32 @@ class CalendarDateChip extends StatelessWidget {
 
   final DayDate item;
 
+  /// The day shown: the age is the one turned on it.
+  final DateTime day;
+
   /// None: not a button.
   final VoidCallback? onTap;
   final bool short;
+
+  static String _label(
+    AppLocalizations l10n,
+    DayDate item,
+    DateTime day,
+    bool short,
+  ) => dateWithYears(l10n, item.date, day, dateTitle(l10n, item, short: short));
 
   /// The height the chip takes at [width], its label wrapped as
   /// [LoomiaChip] wraps it.
   static double heightFor(
     BuildContext context,
     DayDate item,
+    DateTime day,
     double width, {
     bool short = false,
   }) =>
       textHeight(
         context,
-        dateTitle(AppLocalizations.of(context), item, short: short),
+        _label(AppLocalizations.of(context), item, day, short),
         AppTypography.caption,
         width - 2 * AppSpacing.sm,
         maxLines: null,
@@ -135,7 +147,7 @@ class CalendarDateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = LoomiaChip(
-      label: dateTitle(AppLocalizations.of(context), item, short: short),
+      label: _label(AppLocalizations.of(context), item, day, short),
       tone: ChipTone.accent,
     );
     final tap = onTap;

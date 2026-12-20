@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
+import 'package:loomia/core/ui/load_failed.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -66,11 +67,15 @@ Future<List<String>> _pump(
   bool desktop = false,
   DateTime? selected,
   Person? person,
+  List<Person>? people,
   List<Task>? tasks,
+  AsyncValue<List<CalendarEvent>> events = const AsyncData(<CalendarEvent>[]),
   bool opens = true,
+  Size? size,
 }) async {
   tester.view
-    ..physicalSize = desktop ? const Size(1440, 900) : const Size(390, 1600)
+    ..physicalSize =
+        size ?? (desktop ? const Size(1440, 900) : const Size(390, 1600))
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final opened = <String>[];
@@ -83,10 +88,10 @@ Future<List<String>> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: CalendarView(
-          events: const AsyncData(<CalendarEvent>[]),
+          events: events,
           tasks: tasks ?? [_task],
           people: PeopleAhead(
-            people: [person ?? _marie],
+            people: people ?? [person ?? _marie],
             workflows: const [],
             today: _today,
           ),
@@ -115,6 +120,38 @@ Future<List<String>> _pump(
   await tester.pumpAndSettle();
   return opened;
 }
+
+/// Anna turns 36 on Marie's birthday; Marie also has her wedding, 15 years,
+/// that day: three dates on the 12th.
+final _anna = Person(
+  id: 'a',
+  name: 'Anna Martin',
+  stage: Stage.customer,
+  stageSince: DateTime.utc(2026),
+  dates: const [
+    PersonDate(
+      id: 'd2',
+      kind: DateKind.birthday,
+      month: 10,
+      day: 12,
+      year: 1990,
+      updatedAt: '',
+    ),
+  ],
+);
+final _marieWed = _marie.withDates([
+  ..._marie.dates,
+  const PersonDate(
+    id: 'd3',
+    kind: DateKind.custom,
+    label: 'Wedding',
+    month: 10,
+    day: 12,
+    year: 2011,
+    updatedAt: '',
+  ),
+]);
+final _three = [_marieWed, _anna];
 
 Finder _mark(DateTime day) => find.descendant(
   of: find.byWidgetPredicate((w) => w is DayCell && w.day == day),
@@ -195,6 +232,66 @@ void main() {
       expect(_mark(DateTime(2026, 10, 11)), findsNothing);
     });
 
+    testWidgets('events failed to load: the date still shows, with the '
+        'error', (tester) async {
+      await _pump(
+        tester,
+        events: AsyncError<List<CalendarEvent>>(
+          Exception('down'),
+          StackTrace.empty,
+        ),
+      );
+
+      expect(find.byType(CalendarDateRow), findsOneWidget);
+      expect(find.text('Birthday · Marie Dupont'), findsOneWidget);
+      expect(find.byType(LoadFailed), findsOneWidget);
+    });
+
+    testWidgets('three dates on a day: one mark', (tester) async {
+      await _pump(tester, people: _three);
+
+      expect(_mark(_birthday), findsOneWidget);
+    });
+
+    testWidgets('three dates on a day: a row each, by name, each opening '
+        'its contact', (tester) async {
+      final opened = await _pump(tester, people: _three);
+      final titles = [
+        'Birthday · Anna Martin',
+        'Birthday · Marie Dupont',
+        'Wedding · Marie Dupont',
+      ];
+
+      expect(find.byType(CalendarDateRow), findsNWidgets(3));
+      expect(find.text('turns 36'), findsOneWidget);
+      expect(find.text('turns 41'), findsOneWidget);
+      expect(find.text('15 years'), findsOneWidget);
+      final anna = tester.getTopLeft(find.text(titles[0])).dy;
+      expect(anna, lessThan(tester.getTopLeft(find.text(titles[1])).dy));
+      expect(anna, lessThan(tester.getTopLeft(find.text(titles[2])).dy));
+      for (final title in titles) {
+        await tester.tap(find.text(title));
+      }
+
+      expect(opened, ['a', 'm', 'm']);
+    });
+
+    testWidgets('three dates on a day: the day says each', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester, people: _three);
+
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            r'^Monday, October 12, .*Birthday · Anna Martin.*'
+            r'Birthday · Marie Dupont.*Wedding · Marie Dupont$',
+          ),
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('no person row on the reminder day, nor the date', (
       tester,
     ) async {
@@ -228,12 +325,91 @@ void main() {
       expect(shown + hidden, 1 + 8);
     });
 
+    testWidgets('three dates on a crowded month day: a chip each, all '
+        'counted in "+N more"', (tester) async {
+      await _pump(
+        tester,
+        desktop: true,
+        people: _three,
+        tasks: [for (var i = 0; i < 8; i++) _taskOn('$i')],
+      );
+      final more = tester.widget<Text>(
+        find.textContaining(RegExp(r'^\+\d+ more$')),
+      );
+      final hidden = int.parse(RegExp(r'\d+').firstMatch(more.data!)![0]!);
+      final shown =
+          find.byType(CalendarDateChip).evaluate().length +
+          find.byType(MonthTaskChip).evaluate().length;
+
+      expect(find.byType(CalendarDateChip), findsAtLeastNWidgets(1));
+      expect(shown + hidden, 3 + 8);
+    });
+
+    testWidgets('three dates on a month day: a chip each, with the age, '
+        'each opening its contact', (tester) async {
+      final opened = await _pump(
+        tester,
+        desktop: true,
+        people: _three,
+        tasks: [],
+        // Tall days: the three chips fit, wrapped as the test font wraps.
+        size: const Size(1440, 2000),
+      );
+      final labels = [
+        'Birthday · Anna · turns 36',
+        'Birthday · Marie · turns 41',
+        'Wedding · Marie · 15 years',
+      ];
+
+      expect(find.byType(CalendarDateChip), findsNWidgets(3));
+      for (final label in labels) {
+        await tester.tap(find.text(label));
+      }
+
+      expect(opened, ['a', 'm', 'm']);
+    });
+
+    testWidgets('three dates on a day: the popover lists a row each', (
+      tester,
+    ) async {
+      await _pump(tester, desktop: true, people: _three);
+
+      await tester.tap(find.text('12'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CalendarDateRow), findsNWidgets(3));
+      expect(find.text('Birthday · Anna Martin'), findsOneWidget);
+      expect(find.text('Wedding · Marie Dupont'), findsOneWidget);
+    });
+
+    testWidgets('three dates in the week: a chip each in the all-day strip, '
+        'with the age, each opening its contact', (tester) async {
+      final opened = await _pump(
+        tester,
+        desktop: true,
+        mode: CalendarMode.week,
+        people: _three,
+      );
+      final labels = [
+        'Birthday · Anna Martin · turns 36',
+        'Birthday · Marie Dupont · turns 41',
+        'Wedding · Marie Dupont · 15 years',
+      ];
+
+      expect(find.byType(CalendarDateChip), findsNWidgets(3));
+      for (final label in labels) {
+        await tester.tap(find.text(label));
+      }
+
+      expect(opened, ['a', 'm', 'm']);
+    });
+
     testWidgets('a month day shows the chip, first name, and it opens the '
         'contact', (tester) async {
       final opened = await _pump(tester, desktop: true);
 
-      expect(find.text('Birthday · Marie'), findsOneWidget);
-      await tester.tap(find.text('Birthday · Marie'));
+      expect(find.text('Birthday · Marie · turns 41'), findsOneWidget);
+      await tester.tap(find.text('Birthday · Marie · turns 41'));
 
       expect(opened, ['m']);
     });
@@ -247,7 +423,7 @@ void main() {
       );
 
       expect(find.byType(CalendarDateChip), findsOneWidget);
-      await tester.tap(find.text('Birthday · Marie Dupont'));
+      await tester.tap(find.text('Birthday · Marie Dupont · turns 41'));
 
       expect(opened, ['m']);
     });

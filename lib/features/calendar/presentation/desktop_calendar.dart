@@ -202,10 +202,16 @@ class _MonthCell extends StatelessWidget {
     final chips = <(double Function(double width), Widget)>[
       for (final item in dates)
         (
-          (width) =>
-              CalendarDateChip.heightFor(context, item, width, short: true),
+          (width) => CalendarDateChip.heightFor(
+            context,
+            item,
+            day,
+            width,
+            short: true,
+          ),
           CalendarDateChip(
             item: item,
+            day: day,
             short: true,
             onTap: switch (onOpenPerson) {
               final open? => () => open(item.person),
@@ -838,6 +844,7 @@ class WeekGrid extends StatelessWidget {
                               for (final item in dates[index])
                                 CalendarDateChip(
                                   item: item,
+                                  day: days[index],
                                   onTap: switch (onOpenPerson) {
                                     final open? => () => open(item.person),
                                     null => null,

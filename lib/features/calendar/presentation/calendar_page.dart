@@ -1646,22 +1646,33 @@ class _DaySectionState extends State<DaySection> {
     final theme = Theme.of(context);
     // `.value` survives a failed refresh, so the rows stay on screen.
     final list = widget.events.value;
+    // From people, not events: they show whatever the events do.
+    final dates = [
+      for (final item in datesOn(widget.people.people, widget.day))
+        CalendarDateRow(
+          key: ValueKey('date:${item.date.id}'),
+          item: item,
+          day: widget.day,
+          onTap: switch (widget.onOpenPerson) {
+            final open? => () => open(item.person),
+            null => null,
+          },
+        ),
+    ];
     final List<Widget> body;
     if (list == null) {
-      body = [?eventsNotLoaded(context, widget.events, widget.onRetry)];
+      body = [
+        for (final row in dates)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.ms),
+            child: row,
+          ),
+        ?eventsNotLoaded(context, widget.events, widget.onRetry),
+      ];
     } else {
       final byId = {for (final event in list) event.id: event};
       final onDay = <Widget>[
-        for (final item in datesOn(widget.people.people, widget.day))
-          CalendarDateRow(
-            key: ValueKey('date:${item.date.id}'),
-            item: item,
-            day: widget.day,
-            onTap: switch (widget.onOpenPerson) {
-              final open? => () => open(item.person),
-              null => null,
-            },
-          ),
+        ...dates,
         for (final task in tasksOn(widget.tasks, widget.day))
           TaskRow(
             key: ValueKey('task:${task.id}'),
