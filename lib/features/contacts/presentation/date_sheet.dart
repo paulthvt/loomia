@@ -65,15 +65,20 @@ class _DateFormState extends State<DateForm> {
   }
 
   int? get _yearValue => int.tryParse(_year.text);
-  bool get _yearInFuture => (_yearValue ?? 0) > today().year;
+
+  /// Typed but not a year from 1900 to this one: "19", "1850", next year.
+  bool get _yearInvalid => switch (_yearValue) {
+    null => _year.text.isNotEmpty,
+    final year => year < 1900 || year > today().year,
+  };
   bool get _canSave =>
-      !_yearInFuture &&
+      !_yearInvalid &&
       (_kind == DateKind.birthday || _label.text.trim().isNotEmpty);
 
   /// Within the year typed, so its weekdays are right and a day it didn't
   /// have can't be picked; within a leap year otherwise.
   Future<void> _pickDay() async {
-    final year = _yearInFuture ? _anyYear : _yearValue ?? _anyYear;
+    final year = _yearInvalid ? _anyYear : _yearValue ?? _anyYear;
     final day = await pickDay(
       context,
       initial: occurrenceIn(_draftDate, year),
@@ -108,7 +113,11 @@ class _DateFormState extends State<DateForm> {
       kind: _kind,
       label: _kind == DateKind.custom ? _label.text.trim() : null,
       month: _month,
-      day: _day,
+      // 29 February in a year that had none is the 28th, as it is shown.
+      day: switch (_yearValue) {
+        null => _day,
+        final year => occurrenceIn(_draftDate, year).day,
+      },
       year: _yearValue,
       remindAhead: _remindAhead,
     )),
@@ -172,18 +181,22 @@ class _DateFormState extends State<DateForm> {
                 autofocus: widget.editing == null,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: l10n.dateLabelHint),
               ),
             ),
           LabeledField(
             label: l10n.dateDay,
-            child: InkWell(
-              onTap: _pickDay,
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  suffixIcon: Icon(Icons.calendar_today_outlined),
-                ),
-                child: Text(
-                  l10n.dateDayValue(occurrenceIn(_draftDate, _anyYear)),
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: _pickDay,
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    suffixIcon: Icon(Icons.calendar_today_outlined),
+                  ),
+                  child: Text(
+                    l10n.dateDayValue(occurrenceIn(_draftDate, _anyYear)),
+                  ),
                 ),
               ),
             ),
@@ -199,7 +212,7 @@ class _DateFormState extends State<DateForm> {
               ],
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                errorText: _yearInFuture ? l10n.dateYearInFuture : null,
+                errorText: _yearInvalid ? l10n.dateYearInvalid : null,
               ),
             ),
           ),

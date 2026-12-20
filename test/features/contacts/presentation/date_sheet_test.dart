@@ -73,6 +73,7 @@ void main() {
     await tester.tap(find.text('Other'));
     await tester.pumpAndSettle();
     expect(find.text('Name it'), findsOneWidget);
+    expect(find.text('Wedding'), findsOneWidget);
     expect(_save(tester), isNull);
 
     await tester.enterText(find.byType(TextField).first, '   ');
@@ -92,13 +93,47 @@ void main() {
       '${DateTime.now().year + 1}',
     );
     await tester.pump();
-    expect(find.text('Not later than this year'), findsOneWidget);
+    expect(find.text('From 1900 to this year'), findsOneWidget);
     expect(_save(tester), isNull);
 
     await tester.enterText(find.byType(TextField), '${DateTime.now().year}');
     await tester.pump();
-    expect(find.text('Not later than this year'), findsNothing);
+    expect(find.text('From 1900 to this year'), findsNothing);
     expect(_save(tester), isNotNull);
+  });
+
+  for (final year in ['1850', '19', '0']) {
+    testWidgets('"$year" is not a year it takes', (tester) async {
+      await _open(tester);
+
+      await tester.enterText(find.byType(TextField), year);
+      await tester.pump();
+      expect(find.text('From 1900 to this year'), findsOneWidget);
+      expect(_save(tester), isNull);
+    });
+  }
+
+  testWidgets('29 February in a year without one saves the 28th', (
+    tester,
+  ) async {
+    final results = await _open(
+      tester,
+      editing: const PersonDate(
+        id: 'd1',
+        kind: DateKind.birthday,
+        month: 2,
+        day: 29,
+        remindAhead: 3,
+        updatedAt: '2026-12-01T00:00:00Z',
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '1986');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final draft = (results.single! as DateSaved).draft;
+    expect((draft.month, draft.day, draft.year), (2, 28, 1986));
   });
 
   testWidgets('Save returns the draft as chosen', (tester) async {
@@ -133,7 +168,10 @@ void main() {
 
     expect(find.text('Edit the date'), findsOneWidget);
     expect(_selected(tester, 'Other'), isTrue);
-    expect(find.text('Wedding'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'Wedding',
+    );
     expect(find.text('June 15'), findsOneWidget);
     expect(find.text('2011'), findsOneWidget);
     expect(_selected(tester, 'A week before'), isTrue);

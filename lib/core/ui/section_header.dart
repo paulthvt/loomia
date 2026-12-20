@@ -1,5 +1,6 @@
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
+import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/app/theme/app_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,29 +59,14 @@ class SectionHeader extends StatelessWidget {
                 style: AppTypography.caption.copyWith(color: colors.textMuted),
               )
             else
-              // 32px, not the theme's 44: the header sits 16px tall in Figma,
-              // and 32 still clears the 24px minimum target.
               TextButton.icon(
                 onPressed: onAction,
                 icon: switch (actionIcon) {
-                  final icon? => Icon(icon, size: 16),
+                  final icon? => Icon(icon),
                   null => null,
                 },
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor: colors.primaryText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                ),
-                label: Text(
-                  label,
-                  style: AppTypography.label.copyWith(
-                    color: colors.primaryText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                style: AppTheme.sectionAction(context),
+                label: Text(label),
               ),
         ],
       ),

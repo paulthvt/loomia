@@ -354,6 +354,19 @@ abstract final class AppTheme {
     );
   }
 
+  /// A SectionHeader's action ("+ Add a reminder"), and a row in a card that
+  /// reads as one ("+ Add a date"). 32px, not the theme's 44: the header sits
+  /// 16px tall in Figma, and 32 still clears the 24px minimum target.
+  static ButtonStyle sectionAction(BuildContext context) =>
+      TextButton.styleFrom(
+        minimumSize: const Size(0, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: LoomiaColors.of(context).primaryText,
+        iconSize: 16,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        textStyle: AppTypography.label.copyWith(fontWeight: FontWeight.w700),
+      );
+
   /// The resolve ring of an action item, for an `IconButton` with
   /// `isSelected`: an empty ring that reads "tick me", filled once ticked
   /// (#190). A bare check read as a status, not a button. Selected stays filled

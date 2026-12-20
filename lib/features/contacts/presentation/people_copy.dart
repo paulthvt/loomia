@@ -157,7 +157,7 @@ String dateLine(AppLocalizations l10n, PersonDate date, DateTime today) {
 String remindAheadLabel(AppLocalizations l10n, int? days) => switch (days) {
   null => l10n.dateNoReminder,
   0 => l10n.dateOnTheDay,
+  3 => l10n.dateThreeDaysBefore,
   7 => l10n.dateWeekBefore,
-  // 3, the only other choice (remindAheadChoices).
-  _ => l10n.dateThreeDaysBefore,
+  _ => throw ArgumentError.value(days, 'days', 'not in remindAheadChoices'),
 };

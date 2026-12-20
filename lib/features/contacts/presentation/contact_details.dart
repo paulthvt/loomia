@@ -972,24 +972,17 @@ class _AddRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = LoomiaColors.of(context);
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: TextButton.icon(
         onPressed: onTap,
-        icon: const Icon(Icons.add_rounded, size: 16),
-        style: TextButton.styleFrom(
-          foregroundColor: colors.primaryText,
-          padding: EdgeInsets.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        icon: const Icon(Icons.add_rounded),
+        // Flush with the rows' text; the row is the tap target's height.
+        style: AppTheme.sectionAction(context).copyWith(
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
         ),
-        label: Text(
-          label,
-          style: AppTypography.label.copyWith(
-            color: colors.primaryText,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        label: Text(label),
       ),
     );
   }
