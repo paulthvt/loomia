@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
+import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/contacts/presentation/date_sheet.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -34,6 +35,28 @@ Future<List<DateSheetResult?>> _open(
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
   return results;
+}
+
+/// Opens the year field's picker and picks [year], scrolled to if need be.
+Future<void> _pickYear(WidgetTester tester, String year) async {
+  await tester.tap(
+    find.descendant(
+      of: find.widgetWithText(LabeledField, 'Year (optional)'),
+      matching: find.byType(InputDecorator),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.text(year),
+    // The grid opens on 30 years ago.
+    int.parse(year) < DateTime.now().year - 30 ? -100 : 100,
+    scrollable: find.descendant(
+      of: find.byType(YearPicker),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.tap(find.text(year));
+  await tester.pumpAndSettle();
 }
 
 bool _selected(WidgetTester tester, String label) =>
@@ -85,33 +108,32 @@ void main() {
     expect(_save(tester), isNotNull);
   });
 
-  testWidgets('a year after this one is refused', (tester) async {
-    await _open(tester);
+  testWidgets('the year comes from a picker; × removes it', (tester) async {
+    final results = await _open(tester);
 
-    await tester.enterText(
-      find.byType(TextField),
-      '${DateTime.now().year + 1}',
-    );
-    await tester.pump();
-    expect(find.text('From 1900 to this year'), findsOneWidget);
-    expect(_save(tester), isNull);
+    expect(find.byTooltip('Remove the year'), findsNothing);
+    await _pickYear(tester, '1958');
+    expect(find.text('1958'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '${DateTime.now().year}');
+    await tester.tap(find.byTooltip('Remove the year'));
     await tester.pump();
-    expect(find.text('From 1900 to this year'), findsNothing);
-    expect(_save(tester), isNotNull);
+    expect(find.text('1958'), findsNothing);
+    expect(find.byTooltip('Remove the year'), findsNothing);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((results.single! as DateSaved).draft.year, isNull);
   });
 
-  for (final year in ['1850', '19', '0']) {
-    testWidgets('"$year" is not a year it takes', (tester) async {
-      await _open(tester);
+  testWidgets('a year picked is saved', (tester) async {
+    final results = await _open(tester);
 
-      await tester.enterText(find.byType(TextField), year);
-      await tester.pump();
-      expect(find.text('From 1900 to this year'), findsOneWidget);
-      expect(_save(tester), isNull);
-    });
-  }
+    await _pickYear(tester, '1958');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((results.single! as DateSaved).draft.year, 1958);
+  });
 
   testWidgets('29 February in a year without one saves the 28th', (
     tester,
@@ -129,8 +151,7 @@ void main() {
     );
 
     expect(find.text('February 29'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '1986');
-    await tester.pump();
+    await _pickYear(tester, '1986');
     expect(find.text('February 28'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -145,7 +166,7 @@ void main() {
     await tester.tap(find.text('Other'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '  Customer since ');
-    await tester.enterText(find.byType(TextField).last, '2019');
+    await _pickYear(tester, '2019');
     await tester.ensureVisible(find.text('A week before'));
     await tester.tap(find.text('A week before'));
     await tester.pump();
@@ -195,12 +216,12 @@ void main() {
     ));
   });
 
-  testWidgets('the day comes from the picker, in the year typed', (
+  testWidgets('the day comes from the picker, in the year picked', (
     tester,
   ) async {
     final results = await _open(tester);
 
-    await tester.enterText(find.byType(TextField), '1986');
+    await _pickYear(tester, '1986');
     await tester.tap(find.byIcon(Icons.calendar_today_outlined));
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
