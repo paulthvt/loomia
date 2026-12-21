@@ -1,5 +1,17 @@
 # Changelog
 
+## [v2026.12.6](https://github.com/paulthvt/loomia/compare/v2026.12.5...v2026.12.6) (2026-12-21)
+
+### ✨ Features
+
+- **today:** one card shape for every person, stage on the avatar (#676) ([6e0e1b1](https://github.com/paulthvt/loomia/commit/6e0e1b1ef9a017f240fbbe86bb7095e51bd36958))
+- **calendar:** a contact's dates on their day (#674) ([95e8956](https://github.com/paulthvt/loomia/commit/95e89569db57e10690d7ba5a3e32f701ab232cc5))
+- **contacts:** dates on a contact, with a yearly reminder on Today (#672) ([1e359fd](https://github.com/paulthvt/loomia/commit/1e359fd9866499a90e103426fbd224d22c2a17c7))
+
+### 🔧 Miscellaneous
+
+- **l10n:** sync translations (#675) ([940c094](https://github.com/paulthvt/loomia/commit/940c094b02b3f171a75d6cca3e8bad24b1d63aae))
+
 ## [v2026.12.5](https://github.com/paulthvt/loomia/compare/v2026.12.4...v2026.12.5) (2026-12-18)
 
 ### ✨ Features
