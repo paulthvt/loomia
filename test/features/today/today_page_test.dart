@@ -1116,7 +1116,7 @@ void main() {
       await pumpLoomia(tester, size: _tallPhone, people: people);
       final loads = people.calls.where((c) => c == 'list()').length;
 
-      await tester.tap(find.text('Mark as done'));
+      await tester.tap(find.byTooltip('Mark as done'));
       await tester.pumpAndSettle();
 
       expect(people.calls.where((c) => c == 'list()'), hasLength(loads));
