@@ -2532,5 +2532,187 @@
         "type": "String"
       }
     }
+  },
+  "actionMoreFor": "Plus d’options pour {title}",
+  "@actionMoreFor": {
+    "description": "Tooltip and screen-reader label of the ⋯ menu on a Today card or on the next step card of a person's detail screen. {title} is the card's first line: the person's name on Today, the step on the person's detail screen.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Marie Dupont"
+      }
+    }
+  },
+  "dateEditTitle": "Modifier la date",
+  "@dateEditTitle": {
+    "description": "Title of the sheet that edits one of a contact's dates (#670)."
+  },
+  "dateLabel": "Donne-lui un nom",
+  "@dateLabel": {
+    "description": "Label of the field naming a date that isn't a birthday, e.g. 'Wedding' or 'Customer since' (#670)."
+  },
+  "dateWeekBefore": "Une semaine avant",
+  "@dateWeekBefore": {
+    "description": "Reminder chip, and the reminder on a contact's date row: shown on Today from a week before (#670)."
+  },
+  "dateTurns": "fête ses {age} ans",
+  "@dateTurns": {
+    "description": "After a birthday's day, the age the person turns at its next occurrence: 'March 12 · turns 41' (#670).",
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "dateYears": "{count, plural, one{1 an} other{{count} ans}}",
+  "@dateYears": {
+    "description": "After a named date's day, the years it counts at its next occurrence: 'June 15 · 15 years' (#670).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDelete": "Supprimer la date",
+  "@dateDelete": {
+    "description": "Tooltip of the trash on the date edit sheet (#670)."
+  },
+  "todayDateDue": "{name} {days, plural, =0{aujourd’hui} =1{demain} one{dans {days} jour} other{dans {days} jours}}",
+  "@todayDateDue": {
+    "description": "Chip on a contact's date on Today, from its reminder day until the date (#670). name is the date's name (Birthday, or the one the user gave it), days how many days are left: 'Birthday in 2 days', 'Birthday today', 'Wedding tomorrow'. dateLine may add the age or the years after it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tickDoneDate": "Fait pour {name}",
+  "@tickDoneDate": {
+    "description": "Snackbar after marking a contact's date (a birthday, an anniversary) done on Today, shown with an Undo action (#670). name is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dateAdd": "Ajouter une date",
+  "@dateAdd": {
+    "description": "Row at the end of a contact's dates, in the Info section, and title of the sheet that adds one (a birthday or a date the user names) (#670)."
+  },
+  "dateBirthday": "Anniversaire",
+  "@dateBirthday": {
+    "description": "A contact's birthday: the kind chip on the date sheet, and the name of the date on the contact's Info (#670)."
+  },
+  "dateOther": "Autre",
+  "@dateOther": {
+    "description": "Kind chip on the date sheet for a date the user names (Wedding, Customer since…) (#670)."
+  },
+  "todayDateReminder": "{name} : {what} · {date}",
+  "@todayDateReminder": {
+    "description": "The history entry written when a contact's date is marked done on Today (#670). name is their first name, what the date's name (Birthday, or the one the user gave it), date its day with the age or years (dateLine), e.g. 'Marie: Birthday · March 12 · turns 41'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOnTheDay": "Le jour même",
+  "@dateOnTheDay": {
+    "description": "Reminder chip, and the reminder on a contact's date row: shown on Today on the day itself (#670)."
+  },
+  "dateThreeDaysBefore": "3 jours avant",
+  "@dateThreeDaysBefore": {
+    "description": "Reminder chip, and the reminder on a contact's date row: shown on Today from 3 days before (#670)."
+  },
+  "dateLabelHint": "Mariage",
+  "@dateLabelHint": {
+    "description": "Example in the empty field naming a date that isn't a birthday (#670)."
+  },
+  "dateDay": "Date",
+  "@dateDay": {
+    "description": "Label of the day and month of a contact's date, on the date sheet (#670)."
+  },
+  "dateNoReminder": "Aucun rappel",
+  "@dateNoReminder": {
+    "description": "Reminder chip: the date is never shown on Today (#670)."
+  },
+  "dateLine": "{day} · {detail}",
+  "@dateLine": {
+    "description": "A contact's date with the age or the years it counts: 'March 12 · turns 41' on their Info, 'Birthday in 2 days · turns 41' on Today (#670).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDeleteTitle": "Supprimer cette date ?",
+  "@dateDeleteTitle": {
+    "description": "Confirmation before deleting one of a contact's dates (#670)."
+  },
+  "dateDeleteConfirm": "Supprimer",
+  "@dateDeleteConfirm": {
+    "description": "Destructive button of the confirmation that deletes a contact's date (#670)."
+  },
+  "calendarAllDay": "Toute la journée",
+  "@calendarAllDay": {
+    "description": "In the Calendar's day list, where an event shows its time: a contact's birthday or other date, which lasts the whole day (#670). Wraps on two lines in a narrow column."
+  },
+  "calendarDateTitle": "{date} · {name}",
+  "@calendarDateTitle": {
+    "description": "A contact's date on its day in the Calendar: what the date is, then whose: 'Birthday · Marie Dupont', 'Wedding · Marie' (#670).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayValue": "{day}",
+  "@dateDayValue": {
+    "description": "A contact's date without its year, e.g. 'March 12'; the format follows the locale (#670).",
+    "placeholders": {
+      "day": {
+        "type": "DateTime",
+        "format": "MMMMd"
+      }
+    }
+  },
+  "dateYear": "Année (facultatif)",
+  "@dateYear": {
+    "description": "Label of the year field of a contact's date; with it, a birthday says the age they turn (#670)."
+  },
+  "dateYearInvalid": "De 1900 à cette année",
+  "@dateYearInvalid": {
+    "description": "Error under the year of a contact's date when it is before 1900 or after the current year (#670)."
+  },
+  "dateReminder": "Rappel",
+  "@dateReminder": {
+    "description": "Label of the yearly reminder chips on the date sheet (#670)."
+  },
+  "calendarDaySemanticsDate": "{day}, {date}",
+  "@calendarDaySemanticsDate": {
+    "description": "What a screen reader says for a day of the Calendar holding a contact's date (#670): what it says for the day, then the date, e.g. 'Monday, October 12, nothing planned, Birthday · Marie Dupont'. Once per date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }
