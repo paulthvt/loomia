@@ -47,25 +47,26 @@ typedef _World = ({
   FakePhotoRepository photos,
 });
 
-_World _world(List<Person> people) {
+_World _world(List<Person> people, {FakePeopleRepository? repository}) {
   final auth = FakeAuthRepository()
     ..session = true
     ..account = const Account(firstName: 'Pauline', email: 'p@example.com');
   addTearDown(auth.dispose);
   final activities = FakeActivityRepository();
-  final repository = FakePeopleRepository(people)..activities = activities;
+  final book = (repository ?? FakePeopleRepository(people))
+    ..activities = activities;
   final photos = FakePhotoRepository();
   final container = ProviderContainer.test(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
-      peopleRepositoryProvider.overrideWithValue(repository),
+      peopleRepositoryProvider.overrideWithValue(book),
       activityRepositoryProvider.overrideWithValue(activities),
       photoRepositoryProvider.overrideWithValue(photos),
     ],
   );
   return (
     container: container,
-    people: repository,
+    people: book,
     activities: activities,
     auth: auth,
     photos: photos,
@@ -80,6 +81,22 @@ AsyncNotifierProvider<PeopleController, List<Person>> _book(
 List<String> _names(ProviderContainer container) => [
   for (final person in container.read(_book(container)).value!) person.name,
 ];
+
+/// A reload whose answer was read before a write landed, and arrives after
+/// it: what the server held when the query ran.
+class _StaleListRepository extends FakePeopleRepository {
+  _StaleListRepository(super.people);
+
+  Completer<void>? hold;
+
+  @override
+  Future<List<Person>> list() async {
+    final wait = hold;
+    final snapshot = await super.list();
+    if (wait != null) await wait.future;
+    return snapshot;
+  }
+}
 
 void main() {
   test('loads the book sorted by name, accents and case ignored', () async {
@@ -926,6 +943,119 @@ void main() {
     expect(world.activities.calls, ['list(p1)', 'list(p1)']);
   });
 
+  test('a tick during a reload stays on screen', () async {
+    final world = _world([onSamples(2)]);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final marie = world.container.read(book).value!.single;
+    final progress = progressOf(marie, samples)! as OnStep;
+
+    // Back in the app: the stale book reloads, slowly.
+    final slow = Completer<void>();
+    world.people.gate = slow;
+    final reload = world.container.refresh(book.future);
+    world.people.gate = null;
+
+    await world.container
+        .read(book.notifier)
+        .completeStep(marie, progress, DateTime(2026, 9, 30));
+    final afterTick = world.container
+        .read(book)
+        .value!
+        .single
+        .place
+        ?.atPosition;
+
+    slow.complete();
+    await reload;
+    final afterReload = world.container
+        .read(book)
+        .value!
+        .single
+        .place
+        ?.atPosition;
+    expect((afterTick, afterReload), (3, 3));
+  });
+
+  test('a reload read before a tick does not bring the row back', () async {
+    final repository = _StaleListRepository([onSamples(2)]);
+    final world = _world(const [], repository: repository);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final marie = world.container.read(book).value!.single;
+    final progress = progressOf(marie, samples)! as OnStep;
+
+    final slow = Completer<void>();
+    repository.hold = slow;
+    final reload = world.container.refresh(book.future);
+    repository.hold = null;
+    await world.container
+        .read(book.notifier)
+        .completeStep(marie, progress, DateTime(2026, 9, 30));
+
+    slow.complete();
+    await reload;
+    await world.container.read(book.future);
+    expect(world.container.read(book).value!.single.place?.atPosition, 3);
+  });
+
+  test('a reload read before a date tick does not bring it back', () async {
+    const date = PersonDate(
+      id: 'd1',
+      kind: DateKind.birthday,
+      month: 3,
+      day: 25,
+      year: 1990,
+      updatedAt: '2026-12-19T10:00:00+00:00',
+    );
+    final person = Person(
+      id: 'p1',
+      name: 'Marie',
+      stage: Stage.prospect,
+      stageSince: DateTime.utc(2026, 3, 4),
+      dates: const [date],
+    );
+    final repository = _StaleListRepository([person]);
+    final world = _world(const [], repository: repository);
+    final book = _book(world.container);
+    await world.container.read(book.future);
+    final checked = person.withDates([
+      PersonDate(
+        id: 'd1',
+        kind: DateKind.birthday,
+        month: 3,
+        day: 25,
+        year: 1990,
+        checkedFor: DateTime(2027, 3, 25),
+        updatedAt: '2026-12-19T11:00:00+00:00',
+      ),
+    ]);
+    repository.checkDateResult = checked.dates.single;
+
+    final slow = Completer<void>();
+    repository.hold = slow;
+    final reload = world.container.refresh(book.future);
+    repository.hold = null;
+    await world.container
+        .read(book.notifier)
+        .checkDate(
+          person,
+          date,
+          DateTime(2027, 3, 25),
+          DateTime(2027, 3, 25),
+          'Birthday',
+        );
+    repository.store['p1'] = checked;
+
+    slow.complete();
+    await reload;
+    await world.container.read(book.future);
+    expect(
+      world.container.read(book).value!.single.dates.single.checkedFor,
+      DateTime(2027, 3, 25),
+    );
+  });
+
   test('completeStep counts as contact once the book is back (#222)', () async {
     final world = _world([onSamples(2)]);
     final book = _book(world.container);
@@ -1171,7 +1301,7 @@ void main() {
         ),
       ],
     );
-    w.people.checkDateResult = updatedPerson;
+    w.people.checkDateResult = updatedPerson.dates.single;
 
     final book = _book(w.container);
     await w.container
@@ -1192,6 +1322,55 @@ void main() {
       '2026-12-19T11:00:00+00:00',
     );
   });
+
+  test(
+    'the undo of a check sends the date the check returned (#677)',
+    () async {
+      const date = PersonDate(
+        id: 'd1',
+        kind: DateKind.birthday,
+        month: 3,
+        day: 25,
+        year: 1990,
+        updatedAt: '2026-12-19T10:00:00+00:00',
+      );
+      final person = Person(
+        id: 'p1',
+        name: 'Marie',
+        stage: Stage.prospect,
+        stageSince: DateTime.utc(2026, 3, 4),
+        dates: const [date],
+      );
+      final w = _world([person]);
+      addTearDown(w.container.dispose);
+      final book = _book(w.container);
+      await w.container.read(book.future);
+      final controller = w.container.read(book.notifier);
+
+      final after = await controller.checkDate(
+        person,
+        date,
+        DateTime(2026, 3, 25),
+        DateTime(2026, 3, 25),
+        'Happy birthday!',
+      );
+      expect(after.dates.single.checkedFor, DateTime(2026, 3, 25));
+      expect(after.dates.single.updatedAt, isNot(date.updatedAt));
+
+      // The fake refuses an undo with another updatedAt, as the server does.
+      await controller.undoDateCheck(
+        person,
+        after,
+        date,
+        DateTime(2026, 3, 25),
+      );
+      expect(
+        w.container.read(book).value!.single.dates.single.checkedFor,
+        isNull,
+      );
+      expect(w.people.calls.where((c) => c == 'list()'), hasLength(1));
+    },
+  );
 
   test('undoDateCheck replaces the person in state', () async {
     final date = PersonDate(
@@ -1232,7 +1411,7 @@ void main() {
     final w = _world([person]);
     addTearDown(w.container.dispose);
 
-    w.people.undoDateCheckResult = unchecked;
+    w.people.undoDateCheckResult = unchecked.dates.single;
 
     final book = _book(w.container);
     await w.container

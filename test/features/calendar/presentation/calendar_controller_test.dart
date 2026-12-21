@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -61,7 +63,45 @@ final _workshop = CalendarEvent(
   startsAt: DateTime(2026, 10, 8, 19),
 );
 
+/// A reload whose answer was read before a write landed, and arrives after
+/// it: what the server held when the query ran.
+class _StaleListRepository extends FakeEventRepository {
+  _StaleListRepository(super.events);
+
+  Completer<void>? hold;
+
+  @override
+  Future<List<CalendarEvent>> list(DateTime today) async {
+    final wait = hold;
+    final snapshot = await super.list(today);
+    if (wait != null) await wait.future;
+    return snapshot;
+  }
+}
+
 void main() {
+  test('a reload read before a save does not bring it back', () async {
+    final fake = _StaleListRepository([_workshop]);
+    final container = _container(fake);
+    await container.read(eventsProvider(_owner).future);
+
+    final slow = Completer<void>();
+    fake.hold = slow;
+    final reload = container.refresh(eventsProvider(_owner).future);
+    fake.hold = null;
+    await container
+        .read(eventsProvider(_owner).notifier)
+        .save('e1', _draft('Masterclass', _workshop.startsAt));
+
+    slow.complete();
+    await reload;
+    await container.read(eventsProvider(_owner).future);
+    expect(
+      container.read(eventsProvider(_owner)).value!.single.title,
+      'Masterclass',
+    );
+  });
+
   test('signed out: no events, and nothing asked', () async {
     final fake = FakeEventRepository([_workshop]);
     final container = _container(fake);

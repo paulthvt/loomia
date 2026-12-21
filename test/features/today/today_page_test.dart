@@ -1109,6 +1109,20 @@ void main() {
       expect(chip, findsOneWidget);
     });
 
+    testWidgets('Mark as done takes the card off Today, no reload (#677)', (
+      tester,
+    ) async {
+      final people = marie();
+      await pumpLoomia(tester, size: _tallPhone, people: people);
+      final loads = people.calls.where((c) => c == 'list()').length;
+
+      await tester.tap(find.byTooltip('Mark as done'));
+      await tester.pumpAndSettle();
+
+      expect(people.calls.where((c) => c == 'list()'), hasLength(loads));
+      expect(chip, findsNothing);
+    });
+
     testWidgets('Later puts it off, no later than the date', (tester) async {
       final people = marie();
       await pumpLoomia(tester, size: _tallPhone, people: people);

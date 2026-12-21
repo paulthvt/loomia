@@ -21,7 +21,13 @@ class TasksController extends AsyncNotifier<List<Task>> {
   Future<List<Task>> build() async {
     final repository = ref.watch(taskRepositoryProvider);
     if (owner == null) return const [];
-    return repository.list();
+    // A tick that lands while this reads may be missing from its answer: a
+    // patch on the way means the answer is older, so it reads again.
+    while (true) {
+      final seen = state.value;
+      final tasks = await repository.list();
+      if (identical(seen, state.value)) return tasks;
+    }
   }
 
   /// Saves a new task; the list shows it without a reload. Throws

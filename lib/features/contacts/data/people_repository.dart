@@ -343,28 +343,26 @@ class PeopleRepository {
         return personDateFromRow(row) ?? (throw PeopleFailure.unknown);
       });
 
-  Future<Person> checkDate(
+  /// The date, not the person: PostgREST reads an embed in the snapshot of
+  /// the call, before the function's write (#677).
+  Future<PersonDate> checkDate(
     String dateId,
     DateTime occurrence,
     DateTime on,
     String text,
-  ) => guardPeople(() async {
-    final row = await _client
-        .rpc<Object?>(
-          'check_person_date',
-          params: {
-            'p_date': dateId,
-            'p_occurrence': dayColumn(occurrence),
-            'p_on': dayColumn(on),
-            'p_text': text,
-          },
-        )
-        .select(_columns)
-        .single();
-    return personFromRow(row);
-  });
+  ) => _writeDate(
+    _client.rpc<Object?>(
+      'check_person_date_row',
+      params: {
+        'p_date': dateId,
+        'p_occurrence': dayColumn(occurrence),
+        'p_on': dayColumn(on),
+        'p_text': text,
+      },
+    ),
+  );
 
-  Future<Person> undoDateCheck(
+  Future<PersonDate> undoDateCheck(
     String dateId,
     DateTime occurrence,
     DateTime? previous,
@@ -373,7 +371,7 @@ class PeopleRepository {
   ) => _undo(() async {
     final row = await _client
         .rpc<Object?>(
-          'undo_check_person_date',
+          'undo_check_person_date_row',
           params: {
             'p_date': dateId,
             'p_occurrence': dayColumn(occurrence),
@@ -384,9 +382,9 @@ class PeopleRepository {
             'p_updated_at': updatedAt,
           },
         )
-        .select(_columns)
+        .select(_dateColumns)
         .single();
-    return personFromRow(row);
+    return personDateFromRow(row) ?? (throw PeopleFailure.unknown);
   });
 
   /// The undo functions refuse with P0002 when the person changed since.
