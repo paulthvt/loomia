@@ -231,7 +231,7 @@ class ActionItem extends StatelessWidget {
                             if (entries.isNotEmpty)
                               PopupMenuButton<VoidCallback?>(
                                 tooltip: AppLocalizations.of(context)
-                                    .contactMore,
+                                    .actionMoreFor(title ?? name),
                                 icon: const Icon(Icons.more_horiz_rounded),
                                 onSelected: (action) => action?.call(),
                                 itemBuilder: (context) => [

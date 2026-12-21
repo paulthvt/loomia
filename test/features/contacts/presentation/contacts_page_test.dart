@@ -9,7 +9,6 @@ import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/app/shell/floating_nav_bar.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/business_model/business_model.dart';
-import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
@@ -126,13 +125,8 @@ List<CustomSemanticsAction> _customActions(
     CustomSemanticsAction.getAction(id)!,
 ];
 
-/// The page's own ⋯, not one on a card (ActionItem carries one too).
-final pageMore = find.byElementPredicate(
-  (element) =>
-      element.widget is Tooltip &&
-      (element.widget as Tooltip).message == 'More' &&
-      element.findAncestorWidgetOfExactType<ActionItem>() == null,
-);
+/// The page's own ⋯; a card's reads "More for …".
+final pageMore = find.byTooltip('More');
 
 void main() {
   late FakePeopleRepository people;
@@ -1260,7 +1254,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NextStepCard),
-        matching: find.byTooltip('More'),
+        matching: find.byTooltip(RegExp('^More for ')),
       ),
     );
     await tester.pumpAndSettle();

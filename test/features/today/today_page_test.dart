@@ -111,12 +111,7 @@ Future<FakeWorkflowRepository> _samplesWithTemplate(String templateId) async {
 
 /// Picks [label] in the only card's ⋯ menu.
 Future<void> _choose(WidgetTester tester, String label) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byType(ActionItem),
-      matching: find.byTooltip('More'),
-    ),
-  );
+  await tester.tap(find.byTooltip(RegExp('^More for ')));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();

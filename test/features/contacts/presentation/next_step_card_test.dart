@@ -142,7 +142,7 @@ void main() {
     );
   }
 
-  final more = find.byTooltip('More');
+  final more = find.byTooltip(RegExp('^More for '));
 
   testWidgets('busy with Plan or Later: the ring stays empty and inert', (
     tester,

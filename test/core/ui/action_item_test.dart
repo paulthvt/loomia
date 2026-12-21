@@ -23,7 +23,7 @@ Future<void> _pump(WidgetTester tester, Widget child, {double width = 390}) {
   );
 }
 
-final _more = find.byTooltip('More');
+final _more = find.byTooltip(RegExp('^More for '));
 final _long = 'Back from her holiday today, ' * 6;
 final _ring = find.byType(TickRing);
 
@@ -47,6 +47,29 @@ void main() {
     expect((ring.top - title.top).abs(), lessThanOrEqualTo(AppSpacing.sm));
     expect(menu.width, greaterThanOrEqualTo(44));
     expect(ring.width, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('the ⋯ names its card: the title, else the name', (tester) async {
+    await _pump(
+      tester,
+      ActionItem(
+        name: 'Marie Dupont',
+        reason: 'Back from her holiday today',
+        menu: [(label: 'Later', onTap: () {})],
+      ),
+    );
+    expect(find.byTooltip('More for Marie Dupont'), findsOneWidget);
+
+    await _pump(
+      tester,
+      ActionItem(
+        name: 'Marie Dupont',
+        title: 'Book the call',
+        reason: 'Back from her holiday today',
+        menu: [(label: 'Later', onTap: () {})],
+      ),
+    );
+    expect(find.byTooltip('More for Book the call'), findsOneWidget);
   });
 
   testWidgets('menu entry fires its callback', (tester) async {

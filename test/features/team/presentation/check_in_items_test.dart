@@ -140,7 +140,7 @@ void main() {
       expect(find.text('Team'), findsNothing);
       expect(find.byIcon(Icons.group_outlined), findsOneWidget);
 
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(find.byTooltip(RegExp('^More for ')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();

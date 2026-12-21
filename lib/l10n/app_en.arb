@@ -877,7 +877,17 @@
   },
   "contactMore": "More",
   "@contactMore": {
-    "description": "Tooltip of the ⋯ button that opens more actions: on a person's detail screen, on every card on Today, and on the next step card of a person's detail screen."
+    "description": "Tooltip of the ⋯ button that opens more actions on a person's detail screen."
+  },
+  "actionMoreFor": "More for {title}",
+  "@actionMoreFor": {
+    "description": "Tooltip and screen-reader label of the ⋯ menu on a Today card or on the next step card of a person's detail screen. {title} is the card's first line: the person's name on Today, the step on the person's detail screen.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Marie Dupont"
+      }
+    }
   },
   "contactSectionWhereItStands": "Where it stands",
   "@contactSectionWhereItStands": {

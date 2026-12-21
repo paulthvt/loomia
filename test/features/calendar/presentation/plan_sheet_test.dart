@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
-import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -177,12 +176,7 @@ void main() {
   testWidgets('Later: due on the day picked', (tester) async {
     final (events: _, :people) = await open(tester, 'unboxing');
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ActionItem),
-        matching: find.byTooltip('More'),
-      ),
-    );
+    await tester.tap(find.byTooltip(RegExp('^More for ')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();

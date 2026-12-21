@@ -163,10 +163,7 @@ Future<List<String>> _pump(
   return calls;
 }
 
-final _more = find.descendant(
-  of: find.byType(ActionItem),
-  matching: find.byTooltip('More'),
-);
+final _more = find.byTooltip(RegExp('^More for '));
 
 void main() {
   // Real glyph widths: the one-line helpers test measures them.
