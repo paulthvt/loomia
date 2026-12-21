@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/features/contacts/data/activity_repository.dart';
@@ -32,6 +34,21 @@ Activity _entry(String id, ActivityKind kind, DateTime on) => Activity(
   return (container: container, activities: activities);
 }
 
+/// A count read before a tick landed, and arriving after it.
+class _StaleCountRepository extends FakeActivityRepository {
+  _StaleCountRepository(super.entries);
+
+  Completer<void>? hold;
+
+  @override
+  Future<int> doneOn(DateTime day) async {
+    final wait = hold;
+    final snapshot = await super.doneOn(day);
+    if (wait != null) await wait.future;
+    return snapshot;
+  }
+}
+
 void main() {
   const owner = 'a@example.com';
   final key = (owner: owner, day: _day);
@@ -51,6 +68,32 @@ void main() {
     world.container.read(doneTodayProvider(key).notifier).add();
 
     expect(world.container.read(doneTodayProvider(key)).value, 3);
+  });
+
+  test('a recount read before a tick still counts it', () async {
+    final activities = _StaleCountRepository([
+      _entry('step', ActivityKind.step, _day),
+    ]);
+    final container = ProviderContainer.test(
+      overrides: [activityRepositoryProvider.overrideWithValue(activities)],
+    );
+    container.listen(doneTodayProvider(key), (_, _) {});
+    await container.read(doneTodayProvider(key).future);
+
+    // Back in the app: the count reads again, slowly, and a tick lands.
+    final slow = Completer<void>();
+    activities.hold = slow;
+    final recount = container.refresh(doneTodayProvider(key).future);
+    activities.hold = null;
+    await Future<void>.delayed(Duration.zero);
+    activities.store.add(_entry('tick', ActivityKind.step, _day));
+    container.read(doneTodayProvider(key).notifier).add();
+
+    slow.complete();
+    await recount;
+    // The recount's own answer lands after the future the tick completed.
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(doneTodayProvider(key)).value, 2);
   });
 
   test('signed out: none, and nothing asked', () async {

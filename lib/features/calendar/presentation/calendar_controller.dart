@@ -29,7 +29,13 @@ class EventsController extends AsyncNotifier<List<CalendarEvent>> {
   Future<List<CalendarEvent>> build() async {
     final repository = ref.watch(eventRepositoryProvider);
     if (owner == null) return const [];
-    return repository.list(today());
+    // A tick that lands while this reads may be missing from its answer: a
+    // patch on the way means the answer is older, so it reads again.
+    while (true) {
+      final seen = state.value;
+      final events = await repository.list(today());
+      if (identical(seen, state.value)) return events;
+    }
   }
 
   /// Saves a new event; the calendar shows it without a reload. Throws

@@ -43,6 +43,11 @@ class PeopleController extends AsyncNotifier<List<Person>> {
 
   DateTime? _loadedAt;
 
+  /// Local patches so far. A load that saw one land while it was on its way
+  /// may hold the server's answer from before it, so it reads again: back
+  /// in the app, a tick made while the stale book reloads stays ticked.
+  var _writes = 0;
+
   PeopleRepository get _repository => ref.read(peopleRepositoryProvider);
 
   @override
@@ -52,9 +57,13 @@ class PeopleController extends AsyncNotifier<List<Person>> {
       _loadedAt = null;
       return const [];
     }
-    final people = await repository.list();
-    _loadedAt = DateTime.now();
-    return _sorted(people);
+    while (true) {
+      final writes = _writes;
+      final people = await repository.list();
+      if (writes != _writes) continue;
+      _loadedAt = DateTime.now();
+      return _sorted(people);
+    }
   }
 
   bool isStaleAt(DateTime now) {
@@ -462,6 +471,7 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     if (!ref.mounted) return;
     final people = state.value;
     if (people == null) return;
+    _writes++;
     state = AsyncData(_sorted(change(people)));
   }
 

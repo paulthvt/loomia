@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
@@ -7,7 +9,52 @@ import 'package:loomia/features/tasks/presentation/tasks_controller.dart';
 
 import '../fake_task_repository.dart';
 
+/// A reload whose answer was read before a write landed, and arrives after
+/// it: what the server held when the query ran.
+class _StaleListRepository extends FakeTaskRepository {
+  _StaleListRepository(super.tasks);
+
+  Completer<void>? hold;
+
+  @override
+  Future<List<Task>> list() async {
+    final wait = hold;
+    final snapshot = await super.list();
+    if (wait != null) await wait.future;
+    return snapshot;
+  }
+}
+
 void main() {
+  test('a reload read before a tick does not bring it back', () async {
+    final task = Task(
+      id: '1',
+      title: 'Task',
+      note: null,
+      dueOn: DateTime(2026, 10, 25),
+      doneOn: null,
+      createdAt: DateTime(2026, 10, 25),
+    );
+    final repo = _StaleListRepository([task]);
+    final container = ProviderContainer(
+      overrides: [taskRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final tasks = tasksProvider('p@example.com');
+    await container.read(tasks.future);
+
+    final slow = Completer<void>();
+    repo.hold = slow;
+    final reload = container.refresh(tasks.future);
+    repo.hold = null;
+    await container.read(tasks.notifier).setDone(task, DateTime(2026, 10, 25));
+
+    slow.complete();
+    await reload;
+    await container.read(tasks.future);
+    expect(container.read(tasks).value!.single.done, isTrue);
+  });
+
   test('add puts the task in the list', () async {
     final repo = FakeTaskRepository();
     final container = ProviderContainer(
