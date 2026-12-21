@@ -7,6 +7,7 @@ import 'package:loomia/core/business_model/business_model.dart';
 import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/core/ui/status_bar_scrim.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
@@ -187,6 +188,24 @@ void main() {
 
     expect(find.text('Marie Dupont'), findsOneWidget);
     expect(find.text('Prospect since March 2026'), findsOneWidget);
+  });
+
+  testWidgets('the hero stage chip leads with the stage glyph, onHero', (
+    tester,
+  ) async {
+    for (final (stage, glyph, label) in [
+      (Stage.prospect, find.byType(SproutIcon), 'Prospect'),
+      (Stage.customer, find.byIcon(Icons.shopping_bag_outlined), 'Customer'),
+    ]) {
+      await _pump(tester, _person(stage: stage));
+      final chip = find
+          .ancestor(of: find.text(label), matching: find.byType(Row))
+          .first;
+      final icon = find.descendant(of: chip, matching: glyph);
+      expect(icon, findsOneWidget);
+      final context = tester.element(icon);
+      expect(IconTheme.of(context).color, LoomiaColors.of(context).onHero);
+    }
   });
 
   group('the LRP line', () {

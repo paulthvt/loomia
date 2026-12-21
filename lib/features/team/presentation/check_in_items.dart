@@ -5,6 +5,7 @@ import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/loomia_avatar.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/team/domain/check_in.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,30 +56,29 @@ List<Widget> checkInItems(
             enabled: onToggle != null,
             onNotNow: onNotNow,
             label: l10n.todayCatchUpNotNow,
-            child: Builder(
-              builder: (context) => ActionItem(
-                name: checkIn.person.name,
-                photoPath: checkIn.person.photoPath,
-                reason: checkInReason(l10n, checkIn),
-                chip: DateChip(switch (checkIn.reason) {
-                  CheckInReason.isNew => l10n.teamChipNew,
-                  CheckInReason.quiet => l10n.teamChipQuiet(
-                    checkIn.days ~/ quietAfterDays,
-                  ),
-                }),
-                onOpen: () => onOpen(checkIn.person),
-                actions: [
-                  FilledButton.tonal(
-                    style: AppTheme.tonal(context),
-                    onPressed: () => onCheckIn(checkIn.person),
-                    child: Text(l10n.contactLogSomething),
-                  ),
-                  TextButton(
-                    onPressed: () => onNotNow([checkIn.person]),
-                    child: Text(l10n.todayCatchUpNotNow),
-                  ),
-                ],
-              ),
+            // The ring opens the history sheet: it never fills, the row
+            // stays until something is logged.
+            child: ActionItem(
+              name: checkIn.person.name,
+              photoPath: checkIn.person.photoPath,
+              badge: stageBadge(l10n, checkIn.person.stage),
+              reason: checkInReason(l10n, checkIn),
+              chip: DateChip(switch (checkIn.reason) {
+                CheckInReason.isNew => l10n.teamChipNew,
+                CheckInReason.quiet => l10n.teamChipQuiet(
+                  checkIn.days ~/ quietAfterDays,
+                ),
+              }),
+              onOpen: () => onOpen(checkIn.person),
+              onResolve: () => onCheckIn(checkIn.person),
+              resolveLabel: l10n.contactLogSomething,
+              tick: false,
+              menu: [
+                (
+                  label: l10n.todayCatchUpNotNow,
+                  onTap: () => onNotNow([checkIn.person]),
+                ),
+              ],
             ),
           ),
       ],

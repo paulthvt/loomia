@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/team/domain/check_in.dart';
 import 'package:loomia/features/team/presentation/check_in_items.dart';
@@ -81,5 +82,70 @@ void main() {
     expect(await _chip(tester, 30), 'Quiet a month');
     expect(await _chip(tester, 59), 'Quiet a month');
     expect(await _chip(tester, 60), 'Quiet 2 months');
+  });
+
+  group('a catch-up card', () {
+    late List<String> calls;
+
+    Future<void> pump(WidgetTester tester) async {
+      calls = [];
+      final [_, body] = checkInItems(
+        _l10n,
+        [
+          (
+            person: Person(
+              id: 'a',
+              name: 'Camille',
+              stage: Stage.team,
+              stageSince: DateTime(2025),
+            ),
+            reason: CheckInReason.quiet,
+            since: DateTime(2025),
+            days: 30,
+          ),
+        ],
+        onOpen: (_) {},
+        onCheckIn: (person) => calls.add('checkIn(${person.id})'),
+        onNotNow: (people) async {
+          calls.add('notNow(${people.map((p) => p.id).join()})');
+          return false;
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: body),
+        ),
+      );
+    }
+
+    testWidgets('catch up ring opens the sheet and never fills', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Add to history'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['checkIn(a)']);
+      expect(find.byType(ActionItem), findsOneWidget);
+      final ring = tester.widget<TickRing>(find.byType(TickRing));
+      expect(ring.selected, isFalse);
+      expect(ring.draws, isFalse);
+    });
+
+    testWidgets('Not now is in the menu; the stage is a badge', (tester) async {
+      await pump(tester);
+      expect(find.text('Team'), findsNothing);
+      expect(find.byIcon(Icons.group_outlined), findsOneWidget);
+
+      await tester.tap(find.byTooltip(RegExp('^More for ')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['notNow(a)']);
+    });
   });
 }

@@ -176,6 +176,8 @@ void main() {
   testWidgets('Later: due on the day picked', (tester) async {
     final (events: _, :people) = await open(tester, 'unboxing');
 
+    await tester.tap(find.byTooltip(RegExp('^More for ')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));

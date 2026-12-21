@@ -1,10 +1,13 @@
 import 'package:loomia/core/business_model/business_model.dart';
+import 'package:loomia/core/ui/loomia_avatar.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/person_date.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// User-facing words for the contacts domain. Copy, so it lives in
 /// presentation.
@@ -13,6 +16,17 @@ String stageLabel(AppLocalizations l10n, Stage stage) => switch (stage) {
   Stage.customer => l10n.stageCustomer,
   Stage.team => l10n.stageTeam,
 };
+
+/// A stage's sign, on avatars and the stage chips (#671): a sprout, a bag,
+/// a group. Neutral, never a rank. Sized and coloured by the [IconTheme].
+Widget stageIcon(Stage stage) => switch (stage) {
+  Stage.prospect => const SproutIcon(),
+  Stage.customer => const Icon(Icons.shopping_bag_outlined),
+  Stage.team => const Icon(Icons.group_outlined),
+};
+
+AvatarBadge stageBadge(AppLocalizations l10n, Stage stage) =>
+    (icon: stageIcon(stage), label: stageLabel(l10n, stage));
 
 String statusLabel(AppLocalizations l10n, ProspectStatus status) =>
     switch (status) {

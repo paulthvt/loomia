@@ -425,7 +425,10 @@ class ContactDetails extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _StageChip(label: stageLabel(l10n, person.stage)),
+              _StageChip(
+                label: stageLabel(l10n, person.stage),
+                icon: stageIcon(person.stage),
+              ),
               for (final tag in tags)
                 TagChip(
                   label: tag.name,
@@ -988,11 +991,12 @@ class _AddRow extends StatelessWidget {
   }
 }
 
-/// The stage on the hero: a translucent pill.
+/// The stage on the hero: a translucent pill, its glyph before the label.
 class _StageChip extends StatelessWidget {
-  const _StageChip({required this.label});
+  const _StageChip({required this.label, required this.icon});
 
   final String label;
+  final Widget icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1007,9 +1011,22 @@ class _StageChip extends StatelessWidget {
           horizontal: AppSpacing.ms,
           vertical: AppSpacing.xs,
         ),
-        child: Text(
-          label,
-          style: AppTypography.label.copyWith(color: colors.onHero),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            IconTheme.merge(
+              data: IconThemeData(
+                color: colors.onHero,
+                size: AppTypography.label.fontSize,
+              ),
+              child: ExcludeSemantics(child: icon),
+            ),
+            Text(
+              label,
+              style: AppTypography.label.copyWith(color: colors.onHero),
+            ),
+          ],
         ),
       ),
     );

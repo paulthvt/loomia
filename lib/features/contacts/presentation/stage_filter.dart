@@ -4,6 +4,7 @@ import 'package:loomia/core/layout/breakpoints.dart';
 import 'package:loomia/core/ui/tag_chip.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/tag.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,6 +45,9 @@ class StageFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // The chip's icon theme can't follow the selection: the glyph takes the
+    // label's colour, picked or not, on the hero as on a sheet.
+    final ink = ChipTheme.of(context).labelStyle?.color;
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppTheme.chipRunSpacing(context),
@@ -54,6 +58,16 @@ class StageFilter extends StatelessWidget {
           (Stage.team, l10n.contactsFilterTeam),
         ])
           FilterChip(
+            avatar: IconTheme.merge(
+              data: IconThemeData(
+                color: WidgetStateProperty.resolveAs(ink, {
+                  if (value.contains(stage)) WidgetState.selected,
+                }),
+              ),
+              child: stageIcon(stage),
+            ),
+            // The selected fill says it's on; the icon stays.
+            showCheckmark: false,
             label: Text(label),
             selected: value.contains(stage),
             onSelected: (on) =>

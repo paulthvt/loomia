@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
@@ -123,6 +124,9 @@ List<CustomSemanticsAction> _customActions(
           const <int>[])
     CustomSemanticsAction.getAction(id)!,
 ];
+
+/// The page's own ⋯; a card's reads "More for …".
+final pageMore = find.byTooltip('More');
 
 void main() {
   late FakePeopleRepository people;
@@ -1236,6 +1240,42 @@ void main() {
     );
   });
 
+  testWidgets('Later in flight leaves the ring empty; its tick fills it', (
+    tester,
+  ) async {
+    people.store['p1'] = _marieOn(1);
+    await openMarie(tester);
+    final ring = find.ancestor(
+      of: find.byTooltip(markFirst),
+      matching: find.byType(TickRing),
+    );
+    people.gate = Completer<void>();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NextStepCard),
+        matching: find.byTooltip(RegExp('^More for ')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    expect(tester.widget<TickRing>(ring).selected, isFalse);
+    expect(tester.widget<TickRing>(ring).onPressed, isNull);
+    people.gate!.complete();
+    await tester.pumpAndSettle();
+
+    people.gate = Completer<void>();
+    await tester.tap(find.byTooltip(markFirst));
+    await tester.pump();
+    expect(tester.widget<TickRing>(ring).selected, isTrue);
+    people.gate!.complete();
+    people.gate = null;
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a failed tick says so and keeps the step', (tester) async {
     people.store['p1'] = _marieOn(1);
     await openMarie(tester);
@@ -1254,7 +1294,7 @@ void main() {
     people.store['p1'] = _marieOn(2);
     await openMarie(tester);
 
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(pageMore);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pause — not now'));
     await tester.pumpAndSettle();
@@ -1287,7 +1327,7 @@ void main() {
     people.store['p1'] = _marieOn(2);
     await openMarie(tester);
 
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(pageMore);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Change workflow'));
     await tester.pumpAndSettle();

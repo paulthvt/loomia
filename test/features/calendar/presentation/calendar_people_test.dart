@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/action_item.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/domain/people_ahead.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -225,6 +226,9 @@ void main() {
       ]);
       expect(find.text('Call l1 · +1'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsNothing);
+      // Who each is: a badge on the avatar, no stage chip.
+      expect(find.text('Prospect'), findsNothing);
+      expect(find.byType(SproutIcon), findsNWidgets(5));
 
       await tester.tap(find.text('Hide'));
       await tester.pumpAndSettle();

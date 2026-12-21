@@ -17,7 +17,6 @@ import 'package:loomia/core/ui/empty_state.dart';
 import 'package:loomia/core/ui/fade_swap.dart';
 import 'package:loomia/core/ui/hero_panel.dart';
 import 'package:loomia/core/ui/load_failed.dart';
-import 'package:loomia/core/ui/loomia_chip.dart';
 import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/open_external.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -91,6 +90,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   /// takes no tap, so a second tap can't tick the next step too.
   final Set<String> _busy = {};
 
+  /// The rows among [_busy] whose own ring is in flight: theirs fills.
+  final Set<String> _ticking = {};
+
   /// The [TodayPage.openTask] already handled, so a rebuild doesn't open it
   /// twice.
   String? _opened;
@@ -147,18 +149,24 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Future<void> _tickTask(Task task) async {
     final key = task.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() => _ticking.add(key));
     try {
       await toggleTask(context, ref, task);
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
+  }
+
+  /// [key]'s write landed: its card takes taps again.
+  void _done(String key) {
+    _busy.remove(key);
+    _ticking.remove(key);
   }
 
   Future<void> _tick(Due due) async {
     final key = due.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() => _ticking.add(key));
     // A task about someone (#607) ticks as any task, its Undo included; the
     // history entry and the count follow the server's tick.
     if (due case DueTask(:final task)) {
@@ -166,7 +174,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         await toggleTask(context, ref, task);
         ref.invalidate(doneTodayProvider);
       } finally {
-        if (mounted) setState(() => _busy.remove(key));
+        if (mounted) setState(() => _done(key));
       }
       return;
     }
@@ -237,7 +245,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         container.invalidate(doneTodayProvider);
       });
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
   }
 
@@ -266,14 +274,18 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   }
 
   /// Going, Followed up or Remove on a follow-up row: the row leaves once
-  /// the events reload; a failure keeps it and says so.
+  /// the events reload; a failure keeps it and says so. [ring]: Followed up,
+  /// the ring's own write.
   Future<void> _invite(
     DueFollowUp due,
-    Future<void> Function(EventsController events) write,
-  ) async {
+    Future<void> Function(EventsController events) write, {
+    bool ring = false,
+  }) async {
     final key = due.key;
     if (!_busy.add(key)) return;
-    setState(() {});
+    setState(() {
+      if (ring) _ticking.add(key);
+    });
     final events = ref.read(
       eventsProvider(ref.read(accountProvider)?.email).notifier,
     );
@@ -286,7 +298,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         SnackBar(content: Text(peopleFailureCopy(l10n, failure))),
       );
     } finally {
-      if (mounted) setState(() => _busy.remove(key));
+      if (mounted) setState(() => _done(key));
     }
   }
 
@@ -481,6 +493,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
             )
           : const AccountButton(),
       busy: _busy,
+      ticking: _ticking,
       onTick: (due) => unawaited(_tick(due)),
       onGoing: (due) => unawaited(
         _invite(due, (events) => events.setGoing(due.event.id, due.person.id)),
@@ -489,6 +502,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         _invite(
           due,
           (events) => events.followedUp(due.event.id, due.person.id, today()),
+          ring: true,
         ),
       ),
       onPlan: switch (eventWorkflows.value) {
@@ -661,6 +675,7 @@ class TodayView extends StatefulWidget {
     required this.onRefresh,
     this.done,
     this.busy = const {},
+    this.ticking = const {},
     this.onGoing,
     this.onFollowedUp,
     this.onRemoveInvite,
@@ -708,8 +723,11 @@ class TodayView extends StatefulWidget {
   /// Empty when the account has none: the greeting goes without.
   final String firstName;
 
-  /// [Due.key]s whose tick is in flight.
+  /// [Due.key]s with a write in flight: their card takes no tap.
   final Set<String> busy;
+
+  /// Those of [busy] whose write is their ring's own: the ring fills.
+  final Set<String> ticking;
 
   final void Function(Due due) onTick;
 
@@ -1223,7 +1241,8 @@ class _TodayViewState extends State<TodayView> {
                     final tick? => () => tick(task),
                     null => null,
                   },
-                  resolved: widget.busy.contains(task.key),
+                  resolved: widget.ticking.contains(task.key),
+                  busy: widget.busy.contains(task.key),
                   resolveLabel: l10n.nextStepMarkDone(task.title),
                 ),
             ],
@@ -1365,99 +1384,82 @@ class _TodayViewState extends State<TodayView> {
       photoPath: due.person.photoPath,
       reason: l10n.nextWhatTitle(firstName(due.person)),
       detail: l10n.nextWhatDone(due.workflow.name),
-      tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
+      badge: stageBadge(l10n, due.person.stage),
       onOpen: open == null ? null : () => open(due),
-      actions: [_laterButton(l10n, due)],
+      menu: [_later(l10n, due)],
     );
   }
 
-  /// A contact's date (#670): the chip says it all; Message, Mark as done
-  /// and Later on one line under the whole card.
+  /// A contact's date (#670): the chip says it all; the ring marks it
+  /// done, Message helps.
   Widget _date(AppLocalizations l10n, DueDate due, DateTime day) {
     final busy = widget.busy.contains(due.key);
     final message = widget.onMessageDate;
-    final later = widget.onLater;
     return ActionItem(
       key: ValueKey(due.key),
       name: due.person.name,
       photoPath: due.person.photoPath,
-      tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
+      badge: stageBadge(l10n, due.person.stage),
       chip: DateChip(dateDueLabel(l10n, due.date, due.occurrence, day)),
       onOpen: () => widget.onOpen(due.person),
-      footer: Row(
-        children: [
-          // Too narrow for both, Mark as done goes under Message; Later
-          // keeps the end.
-          Expanded(
-            // The text button's own padding is the gap.
-            child: Wrap(
-              runSpacing: AppSpacing.xs,
-              children: [
-                messageButton(
-                  context,
-                  onPressed: busy || message == null
-                      ? null
-                      : () => message(due),
-                ),
-                TextButton(
-                  onPressed: busy ? null : () => widget.onTick(due),
-                  child: Text(l10n.actionMarkAsDone),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.nextStepLater,
-            visualDensity: VisualDensity.compact,
-            onPressed: busy || later == null ? null : () => later(due),
-            icon: const Icon(Icons.schedule_rounded),
-          ),
-        ],
-      ),
+      onResolve: () => widget.onTick(due),
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
+      resolveLabel: l10n.actionMarkAsDone,
+      helpers: [
+        messageButton(
+          context,
+          onPressed: busy || message == null ? null : () => message(due),
+        ),
+      ],
+      menu: [_later(l10n, due)],
     );
   }
 
-  /// Later: a day picked, then the row leaves until it.
-  Widget _laterButton(AppLocalizations l10n, Due due) {
+  /// Later, in a card's menu: a day picked, then the row leaves until it.
+  ActionMenuEntry _later(AppLocalizations l10n, Due due) {
     final later = widget.onLater;
-    return TextButton(
-      onPressed: widget.busy.contains(due.key) || later == null
+    return (
+      label: l10n.nextStepLater,
+      onTap: widget.busy.contains(due.key) || later == null
           ? null
           : () => later(due),
-      child: Text(l10n.nextStepLater),
     );
   }
 
-  /// Someone not going yet: Going, Followed up, Remove instead of the ring.
+  /// Someone not going yet: the ring says followed up, Going helps, Remove
+  /// is in the menu.
   Widget _followUp(AppLocalizations l10n, DueFollowUp due, DateTime day) {
     final busy = widget.busy.contains(due.key);
     void Function()? on(void Function(DueFollowUp)? action) =>
         busy || action == null ? null : () => action(due);
+    final followedUp = widget.onFollowedUp;
     return ActionItem(
       key: ValueKey(due.key),
       name: due.person.name,
       photoPath: due.person.photoPath,
       reason: dueReason(l10n, widget.model, due),
-      tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
+      badge: stageBadge(l10n, due.person.stage),
       chip: due.day.isBefore(day)
           ? DateChip(dueLabel(l10n, due.day, day))
           : null,
       onOpen: () => widget.onOpen(due.person),
-      actions: [
+      // Not on(): busy keeps the ring, inert, as on every card; filled only
+      // for Followed up.
+      onResolve: followedUp == null ? null : () => followedUp(due),
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
+      resolveLabel: l10n.eventFollowedUp,
+      helpers: [
         FilledButton.tonal(
           style: AppTheme.tonal(context),
           onPressed: on(widget.onGoing),
           child: Text(l10n.eventGoing),
         ),
-        TextButton(
-          onPressed: on(widget.onFollowedUp),
-          child: Text(l10n.eventFollowedUp),
-        ),
-        TextButton(
-          onPressed: on(widget.onRemoveInvite),
-          child: Text(l10n.todayRemoveInvite),
-        ),
-        _laterButton(l10n, due),
+      ],
+      menu: [
+        _later(l10n, due),
+        (label: l10n.todayRemoveInvite, onTap: on(widget.onRemoveInvite)),
       ],
     );
   }
@@ -1468,6 +1470,8 @@ class _TodayViewState extends State<TodayView> {
     if (due is DueDate) return _date(l10n, due, day);
     // A new step or reminder is a new card: it slides in.
     final reason = dueReason(l10n, widget.model, due);
+    final busy = widget.busy.contains(due.key);
+    final plan = widget.onPlan;
     final (key, detail) = switch (due) {
       DueStep(:final step, missed: final event?) => (
         step.step.id,
@@ -1501,7 +1505,7 @@ class _TodayViewState extends State<TodayView> {
       detailIcon: due is DueStep && due.missed == null
           ? Icons.route_rounded
           : null,
-      tag: LoomiaChip(label: stageLabel(l10n, due.person.stage)),
+      badge: stageBadge(l10n, due.person.stage),
       // The accent chip only when a real date drives it: late. A renewal is
       // never late: it is asked until its day.
       chip: due is! DueLoyalty && due.day.isBefore(day)
@@ -1509,58 +1513,31 @@ class _TodayViewState extends State<TodayView> {
           : null,
       onOpen: switch ((due, widget.onOpenTask, widget.onEditStep)) {
         (DueTask(:final task), final open?, _) => () => open(task),
-        // An event step keeps Plan and Later, and opens the person.
+        // An event step opens the person.
         (final DueStep step, _, final edit?) when !step.step.isEvent =>
           () => edit(step),
         _ => () => widget.onOpen(due.person),
       },
       onResolve: () => widget.onTick(due),
-      resolved: widget.busy.contains(due.key),
+      resolved: widget.ticking.contains(due.key),
+      busy: busy,
       resolveLabel: l10n.nextStepMarkDone(reason),
-      actions: switch (due) {
-        DueStep(:final step) when step.isEvent => _plan(due),
-        DueStep() when _message(due) != null => [
-          messageButton(context, onPressed: _message(due)),
-          TextButton(
-            onPressed: widget.busy.contains(due.key)
-                ? null
-                : () => widget.onTick(due),
-            child: Text(l10n.actionMarkAsDone),
-          ),
-        ],
-        // Buttons replace the ring, so the tick is one of them.
-        DueLoyalty() => [
-          FilledButton.tonal(
-            style: AppTheme.tonal(context),
-            onPressed: widget.busy.contains(due.key)
-                ? null
-                : () => widget.onTick(due),
-            child: Text(l10n.actionMarkAsDone),
-          ),
-          _laterButton(l10n, due),
+      helpers: switch (due) {
+        DueStep() => [
+          if (due.step.step.isEvent)
+            FilledButton.tonal(
+              style: AppTheme.tonal(context),
+              onPressed: busy || plan == null ? null : () => plan(due),
+              child: Text(l10n.nextStepPlan),
+            ),
+          if (_message(due) case final message?)
+            messageButton(context, onPressed: busy ? null : message),
         ],
         _ => null,
       },
+      // A task is the user's own: no Later.
+      menu: due is DueTask ? null : [_later(l10n, due)],
     );
-  }
-
-  /// Plan and Later instead of the ring; disabled while busy.
-  List<Widget> _plan(DueStep due) {
-    final busy = widget.busy.contains(due.key);
-    void Function()? on(void Function(DueStep)? action) =>
-        busy || action == null ? null : () => action(due);
-    final buttons = planButtons(
-      context,
-      onPlan: on(widget.onPlan),
-      onLater: on(widget.onLater),
-    );
-    if (_message(due) case final message?) {
-      buttons.insert(
-        1,
-        messageButton(context, onPressed: busy ? null : message),
-      );
-    }
-    return buttons;
   }
 
   /// Opens the Message sheet on [due]'s template; null when it has none.

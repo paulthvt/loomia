@@ -19,6 +19,9 @@ enum AvatarSize {
 
   final double diameter;
 
+  /// The stage badge's circle at this size: 18 px on the 40 px row avatar.
+  double get badge => diameter * 0.45;
+
   TextStyle get _style => switch (this) {
     AvatarSize.inline => AppTypography.overline,
     AvatarSize.dense => AppTypography.caption,
@@ -28,6 +31,12 @@ enum AvatarSize {
   };
 }
 
+/// A small sign on an avatar's bottom right — a stage — and the word it
+/// stands for, read with the name and shown on long press or hover.
+/// [icon] is sized and coloured through an [IconTheme]: an [Icon], or a
+/// drawn glyph such as `SproutIcon`.
+typedef AvatarBadge = ({Widget icon, String label});
+
 /// A person. Circular at every size, initials never a generic glyph
 /// (design principle #2). A [photo] covers the initials once it loads; while
 /// it loads and if it fails, the initials show.
@@ -36,12 +45,14 @@ class LoomiaAvatar extends StatelessWidget {
     required this.name,
     this.size = AvatarSize.row,
     this.photo,
+    this.badge,
     super.key,
   });
 
   final String name;
   final AvatarSize size;
   final ImageProvider? photo;
+  final AvatarBadge? badge;
 
   /// First letters of the first and last word — "Marie Dupont" → "MD".
   static String initialsOf(String name) {
@@ -72,30 +83,68 @@ class LoomiaAvatar extends StatelessWidget {
       ),
     );
     final image = photo;
-    return Semantics(
-      label: name,
-      child: image == null
-          ? initials
-          : Stack(
-              children: [
-                initials,
-                ClipOval(
-                  child: Image(
-                    image: image,
-                    width: diameter,
-                    height: diameter,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                    // Nothing over the initials until a frame is ready.
-                    frameBuilder: (_, child, frame, sync) =>
-                        frame == null && !sync
-                        ? const SizedBox.shrink()
-                        : child,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
+    final face = image == null
+        ? initials
+        : Stack(
+            children: [
+              initials,
+              ClipOval(
+                child: Image(
+                  image: image,
+                  width: diameter,
+                  height: diameter,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  // Nothing over the initials until a frame is ready.
+                  frameBuilder: (_, child, frame, sync) =>
+                      frame == null && !sync ? const SizedBox.shrink() : child,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
-              ],
+              ),
+            ],
+          );
+    final badge = this.badge;
+    if (badge == null) return Semantics(label: name, child: face);
+    final circle = size.badge;
+    return Semantics(
+      label: '$name, ${badge.label}',
+      // The label says it all; the initials would only repeat the name.
+      excludeSemantics: true,
+      child: Stack(
+        // The badge sits on the edge, as the camera badge does.
+        clipBehavior: Clip.none,
+        children: [
+          face,
+          Positioned(
+            right: -AppSpacing.xs / 2,
+            bottom: -AppSpacing.xs / 2,
+            // Default trigger: long press on touch, hover with a mouse; a
+            // tap goes through to the row.
+            child: Tooltip(
+              message: badge.label,
+              excludeFromSemantics: true,
+              child: Container(
+                width: circle,
+                height: circle,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.surfaceSunken,
+                  shape: BoxShape.circle,
+                  // In the card's colour, apart from the avatar.
+                  border: Border.all(color: colors.surfaceDefault, width: 2),
+                ),
+                child: IconTheme(
+                  data: IconThemeData(
+                    size: circle * 2 / 3,
+                    color: colors.textMuted,
+                  ),
+                  child: badge.icon,
+                ),
+              ),
             ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -107,22 +156,25 @@ class PhotoAvatar extends StatelessWidget {
     required this.name,
     this.photoPath,
     this.size = AvatarSize.row,
+    this.badge,
     super.key,
   });
 
   final String name;
   final String? photoPath;
   final AvatarSize size;
+  final AvatarBadge? badge;
 
   @override
   Widget build(BuildContext context) {
     final path = photoPath;
-    if (path == null) return LoomiaAvatar(name: name, size: size);
+    if (path == null) return LoomiaAvatar(name: name, size: size, badge: badge);
     return Consumer(
       builder: (context, ref, _) => LoomiaAvatar(
         name: name,
         size: size,
         photo: ref.watch(photoProvider(path)),
+        badge: badge,
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/theme/app_theme.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
@@ -6,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 Widget _ring({
   required bool selected,
   bool reduce = false,
+  bool draws = true,
   VoidCallback? tap,
 }) => MaterialApp(
   theme: AppTheme.light,
@@ -15,7 +18,12 @@ Widget _ring({
   ),
   home: Scaffold(
     body: Center(
-      child: TickRing(selected: selected, onPressed: tap, tooltip: 'Done'),
+      child: TickRing(
+        selected: selected,
+        onPressed: tap,
+        tooltip: 'Done',
+        draws: draws,
+      ),
     ),
   ),
 );
@@ -90,6 +98,36 @@ void main() {
     await tester.pump(AppMotion.fast ~/ 2);
     expect(_painter(tester), isNull);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+  });
+
+  testWidgets('draws: false calls back and never draws', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _ring(selected: false, draws: false, tap: () => taps++),
+    );
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pump(AppMotion.medium ~/ 2);
+    expect(taps, 1);
+    expect(_painter(tester), isNull);
+    await tester.pumpAndSettle();
+    expect(_painter(tester), isNull);
+    expect(
+      tester.widget<IconButton>(find.byType(IconButton)).isSelected,
+      isNull,
+    );
+  });
+
+  testWidgets('draws: false is a plain button, not a toggle', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_ring(selected: false, draws: false, tap: () {}));
+    final data = tester
+        .getSemantics(find.byType(IconButton))
+        .getSemanticsData();
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.flagsCollection.isSelected, Tristate.none);
+    expect(data.flagsCollection.isToggled, Tristate.none);
+    expect(data.tooltip, 'Done');
+    semantics.dispose();
   });
 
   testWidgets('keeps the ring button: tooltip and tap', (tester) async {

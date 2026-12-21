@@ -16,6 +16,7 @@ import 'package:loomia/core/ui/loomia_top_bar.dart';
 import 'package:loomia/core/ui/loomia_wordmark.dart';
 import 'package:loomia/core/ui/preview_photo.dart';
 import 'package:loomia/core/ui/section_header.dart';
+import 'package:loomia/core/ui/sprout_icon.dart';
 import 'package:loomia/core/ui/stat_tile.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:loomia/l10n/localizations_delegates.dart';
@@ -192,13 +193,16 @@ class _Gallery extends StatelessWidget {
         ContactRow(
           name: 'Marie Dupont',
           subtitle: 'Nurse',
-          trailing: const LoomiaChip(label: 'Prospect'),
+          badge: (icon: const SproutIcon(), label: 'Prospect'),
           onTap: () {},
         ),
         ContactRow(
           name: 'Lucas Morel',
           subtitle: 'Sleep, stress',
-          trailing: const LoomiaChip(label: 'Customer'),
+          badge: (
+            icon: const Icon(Icons.shopping_bag_outlined),
+            label: 'Customer',
+          ),
           selected: true,
           onTap: () {},
         ),
