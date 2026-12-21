@@ -1030,7 +1030,7 @@ void main() {
         updatedAt: '2026-12-19T11:00:00+00:00',
       ),
     ]);
-    repository.checkDateResult = checked;
+    repository.checkDateResult = checked.dates.single;
 
     final slow = Completer<void>();
     repository.hold = slow;
@@ -1301,7 +1301,7 @@ void main() {
         ),
       ],
     );
-    w.people.checkDateResult = updatedPerson;
+    w.people.checkDateResult = updatedPerson.dates.single;
 
     final book = _book(w.container);
     await w.container
@@ -1322,6 +1322,55 @@ void main() {
       '2026-12-19T11:00:00+00:00',
     );
   });
+
+  test(
+    'the undo of a check sends the date the check returned (#677)',
+    () async {
+      const date = PersonDate(
+        id: 'd1',
+        kind: DateKind.birthday,
+        month: 3,
+        day: 25,
+        year: 1990,
+        updatedAt: '2026-12-19T10:00:00+00:00',
+      );
+      final person = Person(
+        id: 'p1',
+        name: 'Marie',
+        stage: Stage.prospect,
+        stageSince: DateTime.utc(2026, 3, 4),
+        dates: const [date],
+      );
+      final w = _world([person]);
+      addTearDown(w.container.dispose);
+      final book = _book(w.container);
+      await w.container.read(book.future);
+      final controller = w.container.read(book.notifier);
+
+      final after = await controller.checkDate(
+        person,
+        date,
+        DateTime(2026, 3, 25),
+        DateTime(2026, 3, 25),
+        'Happy birthday!',
+      );
+      expect(after.dates.single.checkedFor, DateTime(2026, 3, 25));
+      expect(after.dates.single.updatedAt, isNot(date.updatedAt));
+
+      // The fake refuses an undo with another updatedAt, as the server does.
+      await controller.undoDateCheck(
+        person,
+        after,
+        date,
+        DateTime(2026, 3, 25),
+      );
+      expect(
+        w.container.read(book).value!.single.dates.single.checkedFor,
+        isNull,
+      );
+      expect(w.people.calls.where((c) => c == 'list()'), hasLength(1));
+    },
+  );
 
   test('undoDateCheck replaces the person in state', () async {
     final date = PersonDate(
@@ -1362,7 +1411,7 @@ void main() {
     final w = _world([person]);
     addTearDown(w.container.dispose);
 
-    w.people.undoDateCheckResult = unchecked;
+    w.people.undoDateCheckResult = unchecked.dates.single;
 
     final book = _book(w.container);
     await w.container

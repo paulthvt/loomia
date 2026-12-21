@@ -259,9 +259,13 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     String text,
   ) async {
     final checked = await _repository.checkDate(date.id, occurrence, on, text);
-    _replace(checked);
+    _putDate(person.id, checked);
     if (ref.mounted) ref.invalidate(historyProvider(person.id));
-    return checked;
+    // What the undo reads: the date's updatedAt after the check.
+    return person.withDates([
+      for (final other in person.dates)
+        other.id == checked.id ? checked : other,
+    ]);
   }
 
   Future<void> undoDateCheck(
@@ -272,7 +276,8 @@ class PeopleController extends AsyncNotifier<List<Person>> {
   ) async {
     final beforeDate = before.dates.firstWhere((d) => d.id == date.id);
     final afterDate = after.dates.firstWhere((d) => d.id == date.id);
-    _replace(
+    _putDate(
+      before.id,
       await _repository.undoDateCheck(
         date.id,
         occurrence,
