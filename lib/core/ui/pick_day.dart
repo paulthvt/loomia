@@ -1,9 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show
-        CupertinoDatePicker,
-        CupertinoDatePickerMode,
-        CupertinoPicker,
-        showCupertinoModalPopup;
+    show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
@@ -69,44 +65,37 @@ Future<DateTime?> pickMonth(
   return picked == null ? null : DateTime(picked.year, picked.month);
 }
 
-/// A year from [first] to [last]; null when dismissed. A wheel of years on
-/// iOS; elsewhere a dialog of Material's year grid, a year closing it.
+/// A year from [first] to [last]; null when dismissed. Material's year grid
+/// in a dialog on every platform: iOS has no year-only picker. A year
+/// closes it.
 Future<int?> pickYear(
   BuildContext context, {
   required int initial,
   required int first,
   required int last,
-}) => _wheel
-    ? showCupertinoModalPopup<int>(
-        context: context,
-        builder: (_) => _YearWheel(initial: initial, first: first, last: last),
-      )
-    : showDialog<int>(
-        context: context,
-        builder: (context) => AlertDialog(
-          contentPadding: const EdgeInsets.all(AppSpacing.md),
-          content: SizedBox(
-            width: _dialogWidth,
-            // About five rows of years; less on a short screen.
-            height: 288,
-            child: YearPicker(
-              firstDate: DateTime(first),
-              lastDate: DateTime(last),
-              selectedDate: DateTime(initial),
-              onChanged: (year) => Navigator.pop(context, year.year),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-            ),
-          ],
-        ),
-      );
-
-/// The Material date picker's portrait width, so the pickers match.
-const double _dialogWidth = 328;
+}) => showDialog<int>(
+  context: context,
+  builder: (context) => AlertDialog(
+    contentPadding: const EdgeInsets.all(AppSpacing.md),
+    content: SizedBox(
+      width: _MonthDialogState._width,
+      // About five rows of years.
+      height: 288,
+      child: YearPicker(
+        firstDate: DateTime(first),
+        lastDate: DateTime(last),
+        selectedDate: DateTime(initial.clamp(first, last)),
+        onChanged: (year) => Navigator.pop(context, year.year),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+      ),
+    ],
+  ),
+);
 
 /// A year, ‹ ›, and its months in a 3 × 4 grid; the initial month
 /// outlined, months outside [first]…[last] disabled. A month closes it.
@@ -127,6 +116,9 @@ class _MonthDialog extends StatefulWidget {
 
 class _MonthDialogState extends State<_MonthDialog> {
   static const int _columns = 3;
+
+  /// The Material date picker's portrait width, so both pickers match.
+  static const double _width = 328;
 
   late int _year = widget.initial.year;
 
@@ -149,7 +141,7 @@ class _MonthDialogState extends State<_MonthDialog> {
       scrollable: true,
       contentPadding: const EdgeInsets.all(AppSpacing.md),
       content: SizedBox(
-        width: _dialogWidth,
+        width: _width,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.sm,
@@ -281,73 +273,6 @@ class _WheelState extends State<_Wheel> {
   late DateTime _day = widget.initial;
 
   @override
-  Widget build(BuildContext context) => _WheelFrame(
-    onDone: () => Navigator.pop(context, _day),
-    picker: CupertinoDatePicker(
-      mode: widget.mode,
-      initialDateTime: widget.initial,
-      minimumDate: widget.first,
-      maximumDate: widget.last,
-      use24hFormat: widget.use24hFormat,
-      onDateTimeChanged: (day) => _day = day,
-    ),
-  );
-}
-
-class _YearWheel extends StatefulWidget {
-  const _YearWheel({
-    required this.initial,
-    required this.first,
-    required this.last,
-  });
-
-  final int initial;
-  final int first;
-  final int last;
-
-  @override
-  State<_YearWheel> createState() => _YearWheelState();
-}
-
-class _YearWheelState extends State<_YearWheel> {
-  late int _year = widget.initial;
-  late final _scroll = FixedExtentScrollController(
-    initialItem: widget.initial - widget.first,
-  );
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final localizations = MaterialLocalizations.of(context);
-    return _WheelFrame(
-      onDone: () => Navigator.pop(context, _year),
-      picker: CupertinoPicker(
-        scrollController: _scroll,
-        // UIKit's row height, as CupertinoDatePicker's.
-        itemExtent: 32,
-        onSelectedItemChanged: (index) => _year = widget.first + index,
-        children: [
-          for (var year = widget.first; year <= widget.last; year++)
-            Center(child: Text(localizations.formatYear(DateTime(year)))),
-        ],
-      ),
-    );
-  }
-}
-
-/// A wheel under its OK button, on the surface colour.
-class _WheelFrame extends StatelessWidget {
-  const _WheelFrame({required this.onDone, required this.picker});
-
-  final VoidCallback onDone;
-  final Widget picker;
-
-  @override
   Widget build(BuildContext context) {
     return Material(
       color: Theme.of(context).colorScheme.surface,
@@ -358,13 +283,20 @@ class _WheelFrame extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             TextButton(
-              onPressed: onDone,
+              onPressed: () => Navigator.pop(context, _day),
               child: Text(MaterialLocalizations.of(context).okButtonLabel),
             ),
             SizedBox(
               // UIKit's standard picker height.
               height: 216,
-              child: picker,
+              child: CupertinoDatePicker(
+                mode: widget.mode,
+                initialDateTime: widget.initial,
+                minimumDate: widget.first,
+                maximumDate: widget.last,
+                use24hFormat: widget.use24hFormat,
+                onDateTimeChanged: (day) => _day = day,
+              ),
             ),
           ],
         ),

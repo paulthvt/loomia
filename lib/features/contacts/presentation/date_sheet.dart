@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
@@ -47,7 +48,9 @@ class _DateFormState extends State<DateForm> {
 
   late DateKind _kind = widget.editing?.kind ?? DateKind.birthday;
   late final _label = TextEditingController(text: widget.editing?.label);
-  late int? _year = widget.editing?.year;
+  late final _year = TextEditingController(
+    text: widget.editing?.year?.toString(),
+  );
   late int _month = widget.editing?.month ?? today().month;
   late int _day = widget.editing?.day ?? today().day;
   late int? _remindAhead = widget.editing == null
@@ -57,26 +60,38 @@ class _DateFormState extends State<DateForm> {
   @override
   void dispose() {
     _label.dispose();
+    _year.dispose();
     super.dispose();
   }
 
-  /// The year picked, or a leap year when there is none.
-  int get _shownYear => _year ?? _anyYear;
+  int? get _yearValue => int.tryParse(_year.text);
 
+  /// The year typed, or a leap year when there is none (or it is invalid).
+  int get _shownYear => _yearInvalid ? _anyYear : _yearValue ?? _anyYear;
+
+  /// Typed but not a year from 1900 to this one: "19", "1850", next year.
+  bool get _yearInvalid => switch (_yearValue) {
+    null => _year.text.isNotEmpty,
+    final year => year < 1900 || year > today().year,
+  };
   bool get _canSave =>
-      _kind == DateKind.birthday || _label.text.trim().isNotEmpty;
+      !_yearInvalid &&
+      (_kind == DateKind.birthday || _label.text.trim().isNotEmpty);
 
+  /// Opens on the year typed, or 30 years back; the year picked is typed in.
   Future<void> _pickYear() async {
     final year = await pickYear(
       context,
-      initial: _year ?? today().year - 30,
+      initial: _yearInvalid
+          ? today().year - 30
+          : _yearValue ?? today().year - 30,
       first: 1900,
       last: today().year,
     );
-    if (year != null && mounted) setState(() => _year = year);
+    if (year != null && mounted) setState(() => _year.text = '$year');
   }
 
-  /// Within the year picked, so its weekdays are right and a day it didn't
+  /// Within the year typed, so its weekdays are right and a day it didn't
   /// have can't be picked; within a leap year otherwise.
   Future<void> _pickDay() async {
     final year = _shownYear;
@@ -116,7 +131,7 @@ class _DateFormState extends State<DateForm> {
       month: _month,
       // 29 February in a year that had none is the 28th, shown and saved.
       day: occurrenceIn(_draftDate, _shownYear).day,
-      year: _year,
+      year: _yearValue,
       remindAhead: _remindAhead,
     )),
   );
@@ -201,23 +216,20 @@ class _DateFormState extends State<DateForm> {
           ),
           LabeledField(
             label: l10n.dateYear,
-            child: Semantics(
-              button: true,
-              child: InkWell(
-                onTap: _pickYear,
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    suffixIcon: _year == null
-                        ? null
-                        : IconButton(
-                            onPressed: () => setState(() => _year = null),
-                            tooltip: l10n.dateYearClear,
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                  ),
-                  child: Text(
-                    _year == null ? '' : material.formatYear(DateTime(_year!)),
-                  ),
+            child: TextField(
+              controller: _year,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                errorText: _yearInvalid ? l10n.dateYearInvalid : null,
+                suffixIcon: IconButton(
+                  onPressed: _pickYear,
+                  tooltip: l10n.dateYearPick,
+                  icon: const Icon(Icons.calendar_month_outlined),
                 ),
               ),
             ),

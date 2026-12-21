@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -49,16 +48,12 @@ void main() {
     expect(results, [null]);
   });
 
-  testWidgets('pickYear: a wheel on iOS, OK returns its year', (tester) async {
+  testWidgets('pickYear: the same grid on iOS', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
       final results = await _open(tester);
 
-      expect(find.byType(CupertinoPicker), findsOneWidget);
-      expect(find.byType(YearPicker), findsNothing);
-      await tester.drag(find.text('1996'), const Offset(0, -50));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('1997'));
       await tester.pumpAndSettle();
 
       expect(results, [1997]);
