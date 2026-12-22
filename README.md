@@ -299,7 +299,8 @@ Every launcher icon, the favicon and the web icons are rendered from one
 geometry by `tool/brand/icons.sh` (needs `rsvg-convert`). Android 8.0+ draws the
 same mark as a vector, `drawable/ic_launcher_foreground.xml`; the in-app
 wordmark paints it in `lib/core/ui/loomia_wordmark.dart`. Change all three
-together — the source is Figma `07 — Loomia logo`, E5b.
+together — the source is `design/loomia.figcraft`, page `Archive · Logo
+exploration`, E5b.
 
 The same script writes the Play Store listing images to `store/play/` (512 px
 icon, 1024×500 feature graphic), uploaded with the Play listing by the Store
@@ -318,6 +319,73 @@ flutter test test/store_screenshots_test.dart --dart-define=STORE_SCREENSHOTS=tr
 They land in `build/store/<device>/<language>/`, numbered in listing order, and
 every release attaches them as `store-screenshots.zip`. The devices and
 screens are in the test.
+
+## Design file
+
+The mockups live in [`design/loomia.figcraft`](design/loomia.figcraft), a
+[FigCraft](https://github.com/storytold/figcraft) file stored in Git LFS.
+
+Pages: `00 · Foundations & brand` (palette, type, spacing, logo, the Horizon
+direction), `00 · Components`, then one page per area: `01 · Today`,
+`02 · Calendar`, `03 · Contacts`, `04 · Goals`, `05 · Settings &
+notifications`. Each starts with the area's Horizon screens (mobile light and
+dark, then desktop), followed by one section per issue, named
+`<Topic> — #<issue>`. Below the `Archive` divider: the screens from before
+Horizon (September to November 2026, the old look, kept for their flows) and
+the direction, palette and logo explorations. Put a new section on its area's
+page, not in the archive; add a page for a new area.
+
+**Set-up, once per machine**
+
+```bash
+brew install --cask figcraft
+```
+
+Take `figcraft-cli` from the same [release](https://github.com/storytold/figcraft/releases/latest)
+as the app (`figcraft-cli-<version>-macos-universal.zip`) and put it on your
+`PATH`. Then:
+
+```bash
+git lfs install                # once; see below if it refuses
+git lfs pull                   # downloads design/loomia.figcraft
+open -a FigCraft --args --control 47800 design/loomia.figcraft
+claude mcp add --scope user figcraft -- figcraft-cli mcp --attach 47800
+```
+
+If `git lfs install` stops with "Hook already exists" (the graphify hooks),
+don't use `--force`, it would replace them: add the two lines
+`git lfs update --manual` prints to `post-checkout` and `post-commit`, right
+after `#!/bin/sh` (the graphify part exits early), and create `pre-push` and
+`post-merge` as it shows. `pre-push` is what uploads the file.
+
+CI checks out the LFS pointer only; nothing in the build reads the file.
+
+**Editing: one person at a time**
+
+The file is a zip and can't be merged, so it is `lockable` (`.gitattributes`)
+and checked out read-only until you lock it. Two branches that both change it
+conflict, and the second has to redraw its boards on top of the first. So:
+
+1. Lock, then start from the latest `main` (the lock doesn't refresh your
+   checkout):
+
+   ```bash
+   git lfs lock design/loomia.figcraft \
+     && git fetch origin \
+     && git switch -c chore/<issue>-<slug>-mockup origin/main \
+     && git lfs pull
+   ```
+
+2. Open (or reload) that copy in FigCraft, edit, save. Before committing,
+   delete the version history (File → Version history): FigCraft autosaves a
+   full copy every 30 minutes, which took the file to 77 MB, and Git already
+   keeps every version.
+3. Commit the file alone in its own PR, opened before the code that implements
+   it, so the lock is held for minutes, not for a feature's review.
+4. Unlock once that PR is merged into `main`, or once it is dropped:
+   `git lfs unlock design/loomia.figcraft`. `git lfs locks` shows who holds it.
+
+If the file changed by accident, `git checkout -- design/loomia.figcraft`.
 
 ## Translations
 

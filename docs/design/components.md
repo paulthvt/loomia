@@ -1,12 +1,12 @@
 # Component library — v1
 
-24 components, built in Figma on page `Components`, every fill / stroke / padding
+24 components, built on page `00 · Components` of `design/loomia.figcraft`, every fill / stroke / padding
 / radius bound to a `Loomia/color` or `Loomia/scale` variable.
 
 Implemented in Flutter so far, in `lib/core/ui/` — Avatar (+ AvatarGroup), Chip,
 ProgressBar, SectionHeader, EmptyState, ActivityItem, StatTile, GoalCard,
 ActionItem (+ DateChip), TopBar. They are visible in `flutter widget-preview
-start`, group **Components**. The rest still exist in Figma only; navigation
+start`, group **Components**. The rest still exist in the design file only; navigation
 chrome waits for a second destination.
 
 Conventions used below: **variants** are Figma variant axes; **props** are text /
