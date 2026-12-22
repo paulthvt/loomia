@@ -109,6 +109,9 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Release scripts
+        run: bash tool/combine_notes_test.sh
+
       # Golden tests are pixel comparisons — the committed PNGs must be produced
       # here, on this runner and this Flutter version. To regenerate:
       #   gh workflow run CI --ref <branch> -f update-goldens=true

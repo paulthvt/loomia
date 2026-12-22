@@ -51,6 +51,10 @@ failed job can be rerun alone.
 | `production` | Public rollout, 100% | The open App Store version is renamed to the tag, the build attached with the listing text from `main` and What's New, submitted; released automatically after approval, no phasing | The tag's preview becomes live |
 | `web` | — | — | The tag's preview becomes live |
 
+What's new and "What to Test" cover every release since the one on the
+track when Promote gets `notes_since`, and on production since the latest
+release (README → Release notes).
+
 The store listings themselves change only when asked:
 
 - **App Store:** text and screenshots from `ios/fastlane/metadata/` and a

@@ -56,6 +56,37 @@ void main() {
     ]);
   });
 
+  test('changes reads several bodies one after the other', () {
+    const body = '''
+## [2026.12.3](https://github.com/x/y/compare/2026.12.2...2026.12.3) (2026-12-03)
+
+### ✨ Features
+
+- **calendar:** repeat weekly
+
+### 🐛 Bug Fixes
+
+- **today:** keep the tick
+
+## [2026.12.4](https://github.com/x/y/compare/2026.12.3...2026.12.4) (2026-12-04)
+
+- a line before any section
+
+### 🔧 Miscellaneous
+
+- **deps:** pin
+
+### 🐛 Bug Fixes
+
+- **calendar:** weekly repeat skips no week
+''';
+    expect(changes(body), [
+      '**calendar:** repeat weekly',
+      '**today:** keep the tick',
+      '**calendar:** weekly repeat skips no week',
+    ]);
+  });
+
   test('changes is empty when nothing is user-facing', () {
     expect(changes('### 🔧 Miscellaneous\n\n* **deps:** pin\n'), isEmpty);
   });
