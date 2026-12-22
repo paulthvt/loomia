@@ -92,6 +92,12 @@ already-installed packages first.
   --dart-define=GOLDEN_LOCALE=fr`, output in `build/review/goldens_fr/`.
   Look for overflow, truncation, mid-word breaks and clipped buttons. Fix the
   layout, not the copy. These renders are never committed.
+- **Mockups**: `design/loomia.figcraft` (FigCraft, Git LFS), one page per
+  area plus Foundations and Components; old designs below the Archive
+  divider. The file can't be merged: `git lfs lock` it before editing, from
+  the latest `main`, ship it alone in its own PR before the code, delete
+  FigCraft's version history before committing, unlock once merged. See
+  README.md → *Design file*.
 - **Copy**: English in `lib/l10n/app_en.arb` only, every key with a
   description; other languages come from Weblate via the `weblate-loomia-app`
   pull request. Informal register everywhere — French is *tu*,

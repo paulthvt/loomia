@@ -3,8 +3,8 @@
 Direction B (Fresh & Energetic) with the **L1 Ocre pale** Loomia palette,
 circular avatars, light and dark fully specified.
 
-Source of truth: [Figma → Loomia](https://www.figma.com/design/spz2vsSK8gbt1Ok2rW1sdQ/Loomia),
-page `Foundations`. Variables: collection `Loomia/color` (modes `Light` / `Dark`)
+Source of truth: [`design/loomia.figcraft`](../../design/loomia.figcraft),
+page `00 · Foundations & brand`. Variables: collection `Loomia/color` (modes `Light` / `Dark`)
 and `Loomia/scale` (single mode). Every fill, stroke, padding and radius in every
 component and screen is **bound to a variable** — no literal colour exists
 outside the two exploration pages.

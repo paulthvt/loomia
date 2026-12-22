@@ -10,8 +10,8 @@ document is kept as the record of what was explored and why B/N1 won.
 Nothing is implemented in `lib/` yet; the placeholder seed theme in
 `lib/app/theme/` stays until the first feature needs the real one.
 
-Figma: [Loomia](https://www.figma.com/design/spz2vsSK8gbt1Ok2rW1sdQ/Loomia) → page
-`01 — Direction exploration`. Each direction has a palette block, a type
+[`design/loomia.figcraft`](../../design/loomia.figcraft) → page
+`Archive · Direction exploration`. Each direction has a palette block, a type
 specimen, and one Today screen at 390px. Same content in all three, so the only
 variable is the visual language.
 
@@ -223,7 +223,7 @@ If a screen ever reads as a performance dashboard, one of these five was broken.
 
 ## Direction B — palette combinations
 
-Figma page `02 — B palette combinations`. Four combinations, each rendered as the
+Figma page `02 — B palette combinations` (removed from the design file in #690). Four combinations, each rendered as the
 same condensed Today screen in **light and dark**, plus the palette swatches.
 Structure, type and radii are identical across all four — only hue changes.
 
@@ -276,7 +276,7 @@ Dark is not an inversion. Rules applied in the mocks:
 
 ### Avatar shape
 
-Figma page `02`, block `Avatar shape — circular vs squircle`. Same contact rows,
+Same page, block `Avatar shape — circular vs squircle`. Same contact rows,
 size ramp (24/32/42/56/72), overlap group and photo crop under both rules.
 
 - **Circular** (radius 999) — reads unmistakably as a person, works at 24px,
@@ -294,7 +294,7 @@ including team members, group stacks and photo avatars.
 
 ## Direction B — analogous palette options
 
-Figma page `03 — Analogous palettes (circular avatars)`. Four options where
+Figma page `03 — Analogous palettes (circular avatars)` (removed in #690). Four options where
 **primary and secondary are neighbours on the colour wheel**, separated by
 lightness and saturation rather than hue. This is deliberately not how Material
 generates a scheme — M3 derives secondary/tertiary by rotating hue away from the

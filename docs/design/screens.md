@@ -1,9 +1,9 @@
 # Screens — v1
 
 Five product screens plus the six auth screens, built in Figma from component
-instances only. Light on page `04 — Screens (Light)`, the same frames in dark on
-`05 — Screens (Dark)` (clones bound to the `Dark` mode of `Loomia/color`, so they
-are not a second design to maintain).
+instances only. They predate Horizon and now sit on page `Archive · Screens
+before Horizon` of `design/loomia.figcraft`; their dark clones were removed in
+#690.
 
 | Frame | Size | Page |
 | --- | --- | --- |
