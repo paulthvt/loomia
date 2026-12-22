@@ -2577,7 +2577,7 @@
   "@dateDelete": {
     "description": "Tooltip of the trash on the date edit sheet (#670)."
   },
-  "todayDateDue": "{name} {days, plural, =0{aujourd’hui} =1{demain} one{dans {days} jour} other{dans {days} jours}}",
+  "todayDateDue": "{name} {days, plural, =0{aujourd’hui} =1{demain} other{dans {days} jours}}",
   "@todayDateDue": {
     "description": "Chip on a contact's date on Today, from its reminder day until the date (#670). name is the date's name (Birthday, or the one the user gave it), days how many days are left: 'Birthday in 2 days', 'Birthday today', 'Wedding tomorrow'. dateLine may add the age or the years after it.",
     "placeholders": {
@@ -2714,5 +2714,9 @@
         "type": "String"
       }
     }
+  },
+  "dateYearPick": "Choisis une année",
+  "@dateYearPick": {
+    "description": "Tooltip of the button beside the year field of a contact's date, opening a list of years to pick from; the year can also be typed (#680)."
   }
 }
