@@ -2718,5 +2718,17 @@
   "dateYearPick": "Choisis une année",
   "@dateYearPick": {
     "description": "Tooltip of the button beside the year field of a contact's date, opening a list of years to pick from; the year can also be typed (#680)."
+  },
+  "contactSectionDates": "Dates",
+  "@contactSectionDates": {
+    "description": "Header of a contact's dates (birthday, dates the user names), above Info on the contact page (#685)."
+  },
+  "contactDatesAdd": "Ajouter",
+  "@contactDatesAdd": {
+    "description": "Action of the Dates section header on the contact page; opens the sheet adding a date (#685)."
+  },
+  "contactDatesEmpty": "Anniversaires et dates à retenir",
+  "@contactDatesEmpty": {
+    "description": "Muted line under the Dates header when the contact has no date yet; says what the section is for (#685)."
   }
 }
