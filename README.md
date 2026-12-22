@@ -453,14 +453,29 @@ of the release body into short store notes in every app language, with one
 Gemini call (same `GEMINI_API_KEY`). They are attached to the GitHub release as
 `release-notes.json`, at most 500 characters per language (Play's limit), and
 that file is the only source: the internal testing upload and every Promote
-send the same text. To change the wording, replace the asset before promoting:
+send the same text.
+
+A promotion that skips versions on the target track rewrites the notes from
+every release since the one there (`tool/combine_notes.sh`, #687): Promote's
+`notes_since` is that tag, and on production it defaults to the latest
+release. The combined notes replace `release-notes.json`, and
+`release-notes-since.txt` records which tag they start from.
+
+To change the wording, run Promote with `dry_run` first (with the same
+`notes_since`), read the notes in the run summary, then replace the asset and
+promote with the same inputs:
 
 ```bash
-gh release download v2026.10.1 -p release-notes.json   # edit it, then
-gh release upload v2026.10.1 release-notes.json --clobber
+gh workflow run Promote -f tag=v2026.12.8 -f track=alpha -f notes_since=v2026.12.2 -f dry_run=true
+gh release download v2026.12.8 -p release-notes.json   # edit it, then
+gh release upload v2026.12.8 release-notes.json --clobber
 ```
 
-A Gemini failure, or a release with nothing user-facing, ships without notes.
+Notes already combined from the same tag are kept, and so are notes replaced
+by hand when production picks the tag itself; an explicit `notes_since` that
+differs rewrites them. A Gemini failure at release time ships without notes.
+At promote time, a Gemini failure or a span with nothing user-facing stops
+the run; `notes_since=<the tag>` ships the attached notes as they are.
 
 ### One-time setup
 

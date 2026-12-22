@@ -20,10 +20,19 @@
 # listing, so alpha and beta leave it alone. The Play listing is shared by
 # every track: ticking this on alpha changes what production users see.
 #
+# notes_since (#687): the tag testers on the track have. The store notes are
+# rewritten from every release after it up to tag (tool/combine_notes.sh), so
+# testers who skipped versions hear about all of them. On production it
+# defaults to the latest release, the one production users have, unless the
+# notes were replaced by hand. notes_since=<tag itself> keeps the attached
+# notes. dry_run only writes the notes and shows them in the run summary, to
+# read or edit before the real run.
+#
 # Promote only from here, never from the Play Console or App Store Connect,
 # or GitHub pre-release flags stop matching what users actually get.
 #
 #   gh workflow run Promote -f tag=v2026.10.1 -f track=alpha
+#   gh workflow run Promote -f tag=v2026.12.8 -f track=alpha -f notes_since=v2026.12.2 -f dry_run=true
 #   gh workflow run Promote -f tag=v2026.10.1 -f track=production -f update_store_listing=true
 #   gh workflow run Promote -f tag=v2026.10.1 -f track=web   # web only
 name: Promote
@@ -47,6 +56,13 @@ on:
         description: Also ship the store listings with this release's screenshots (Play's is shared by every track)
         type: boolean
         default: false
+      notes_since:
+        description: Store notes cover every release after this tag, the one on the track (production default the latest release)
+        default: ''
+      dry_run:
+        description: Only write the store notes, move nothing
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -58,7 +74,7 @@ permissions:
 jobs:
   # The gate: nothing moves unless both listings would go through.
   listing-check:
-    if: inputs.update_store_listing && inputs.track != 'web'
+    if: inputs.update_store_listing && inputs.track != 'web' && !inputs.dry_run
     uses: ./.github/workflows/store-listing.yaml
     permissions:
       contents: read
@@ -68,11 +84,49 @@ jobs:
       dry_run: true
     secrets: inherit
 
+  # The store notes of every release since the one on the track (#687).
+  notes:
+    # dry_run always: its point is to show the notes the promotion would ship.
+    if: >-
+      inputs.dry_run
+      || (inputs.track != 'web' && (inputs.notes_since != '' || inputs.track == 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: A web promotion has no store notes
+        if: inputs.track == 'web'
+        run: |
+          echo "::error::dry_run writes store notes; track=web has none"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - run: flutter pub get
+
+      # Fails when notes_since is not a release before tag, or Gemini does:
+      # nothing moves then.
+      - name: Combine the store notes
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          # Alpha and beta without notes_since keep the tag's notes; production
+          # defaults to the latest release (the script, when empty).
+          SINCE: ${{ inputs.notes_since || (inputs.track != 'production' && inputs.tag) || '' }}
+        run: bash tool/combine_notes.sh "$TAG" "$SINCE"
+
   ios:
-    needs: listing-check
+    needs: [listing-check, notes]
     # track=web touches no store (#440). Not always(): a cancelled run stops.
     if: >-
-      !cancelled() && inputs.track != 'web'
+      !cancelled() && inputs.track != 'web' && !inputs.dry_run
+      && needs.notes.result != 'failure'
       && (!inputs.update_store_listing || needs.listing-check.result == 'success')
     # API calls only (no build, no Transporter), so no Mac: macOS runners
     # can go unassigned for lack of capacity.
@@ -127,9 +181,9 @@ jobs:
           notes:"$GITHUB_WORKSPACE/release-notes.json" screenshots:"$SCREENSHOTS"
 
   play:
-    needs: listing-check
+    needs: [listing-check, notes]
     if: >-
-      !cancelled()
+      !cancelled() && !inputs.dry_run && needs.notes.result != 'failure'
       && (!inputs.update_store_listing || inputs.track == 'web' || needs.listing-check.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
