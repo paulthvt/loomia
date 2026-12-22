@@ -76,6 +76,9 @@ Future<int?> pickYear(
 }) => showDialog<int>(
   context: context,
   builder: (context) => AlertDialog(
+    // YearPicker draws a divider above and below its grid; a title gives
+    // the top one something to separate.
+    title: Text(MaterialLocalizations.of(context).selectYearSemanticsLabel),
     contentPadding: const EdgeInsets.all(AppSpacing.md),
     content: SizedBox(
       width: _MonthDialogState._width,

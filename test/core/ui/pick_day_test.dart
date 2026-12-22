@@ -32,6 +32,7 @@ void main() {
     final results = await _open(tester);
 
     expect(find.byType(YearPicker), findsOneWidget);
+    expect(find.text('Select year'), findsOneWidget);
     await tester.tap(find.text('1997'));
     await tester.pumpAndSettle();
 
