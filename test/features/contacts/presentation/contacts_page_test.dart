@@ -13,6 +13,7 @@ import 'package:loomia/core/ui/avatar_control.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/event_report.dart';
@@ -570,7 +571,12 @@ void main() {
 
     // The header's ⋯ scrolls away above History: log from its Add.
     await reveal(tester, find.text('Ordered the cream'));
-    await tester.tap(find.text('Add'));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(SectionHeader, 'History'),
+        matching: find.text('Add'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -825,7 +831,12 @@ void main() {
     await openMarie(tester);
 
     await reveal(tester, find.text('History'));
-    await tester.tap(find.text('Add'));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(SectionHeader, 'History'),
+        matching: find.text('Add'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Log something with Marie'), findsOneWidget);
@@ -1401,7 +1412,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tapShown(find.text('Add a date'));
+    await tapShown(
+      find.descendant(
+        of: find.widgetWithText(SectionHeader, 'Dates'),
+        matching: find.text('Add'),
+      ),
+    );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(people.calls, contains('addDate(p1)'));

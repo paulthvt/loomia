@@ -393,16 +393,16 @@ void main() {
   testWidgets('an email opens the mail app', (tester) async {
     final calls = await _pump(tester, _person(email: 'marie@example.com'));
 
+    await tester.ensureVisible(find.text('marie@example.com'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('marie@example.com'));
 
     expect(calls.launched, [Uri(scheme: 'mailto', path: 'marie@example.com')]);
   });
 
-  testWidgets('filled facts only, and Add a date', (tester) async {
-    final calls = await _pump(tester, _person());
-    expect(find.text('Nothing yet.'), findsNothing);
-    await tester.tap(find.text('Add a date'));
-    expect(calls.dateAdds, 1);
+  testWidgets('filled facts only', (tester) async {
+    await _pump(tester, _person());
+    expect(find.text('Nothing yet.'), findsOneWidget);
 
     await _pump(tester, _person(needs: 'Sleep, stress'));
     expect(find.text('Nothing yet.'), findsNothing);
@@ -456,16 +456,30 @@ void main() {
       // Next on 12 March 2027.
       expect(find.text('March 12 · turns 41'), findsOneWidget);
       expect(find.text('3 days before'), findsOneWidget);
+      expect(find.text('Birthdays and dates to remember'), findsNothing);
       final y = tester.getTopLeft;
-      expect(y(find.text('Nurse')).dy, lessThan(y(find.text('Birthday')).dy));
-      expect(
-        y(find.text('Birthday')).dy,
-        lessThan(y(find.text('Add a date')).dy),
-      );
-      expect(y(find.text('Add a date')).dy, lessThan(y(find.text('Sleep')).dy));
+      // Their own section, above Info (#685).
+      expect(y(find.text('Dates')).dy, lessThan(y(find.text('Birthday')).dy));
+      expect(y(find.text('Birthday')).dy, lessThan(y(find.text('Info')).dy));
+      expect(y(find.text('Info')).dy, lessThan(y(find.text('Nurse')).dy));
 
       await tester.tap(find.text('March 12 · turns 41'));
       expect(calls.dateEdits, [birthday]);
+    });
+
+    testWidgets('none yet: what the section is for; Add opens the sheet', (
+      tester,
+    ) async {
+      final calls = await _pump(tester, _person(bio: 'Nurse'));
+
+      expect(find.text('Birthdays and dates to remember'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(SectionHeader, 'Dates'),
+          matching: find.text('Add'),
+        ),
+      );
+      expect(calls.dateAdds, 1);
     });
 
     testWidgets('a named date counts years; no reminder, nothing shown', (
@@ -496,10 +510,10 @@ void main() {
     expect(find.text('Pay for the holidays'), findsOneWidget);
     expect(find.text('Where they are stuck'), findsOneWidget);
     expect(find.text('Their why'), findsNothing);
-    // Above what you know.
+    // Above their dates and what you know.
     expect(
       tester.getTopLeft(find.text('What they are aiming for')).dy,
-      lessThan(tester.getTopLeft(find.text('Info')).dy),
+      lessThan(tester.getTopLeft(find.text('Dates')).dy),
     );
   });
 
@@ -509,8 +523,8 @@ void main() {
     final calls = await _pump(tester, _person(stage: Stage.team));
 
     expect(find.text('What they are aiming for'), findsOneWidget);
-    // Info has Add a date in its place.
-    expect(find.text('Nothing yet.'), findsOneWidget);
+    // Their aims and Info, both empty.
+    expect(find.text('Nothing yet.'), findsNWidgets(2));
     await tester.tap(find.text('Edit').first);
     await tester.tap(find.text('Edit').last);
     // Each section edits its own facts.

@@ -913,6 +913,12 @@
   "@contactSectionInfo": {
     "description": "Section header above the facts about a person: bio, concerns, favourite products, contact details, notes. Short and plural-neutral (French: 'Infos')."
   },
+  "contactSectionDates": "Dates",
+  "@contactSectionDates": {"description": "Header of a contact's dates (birthday, dates the user names), above Info on the contact page (#685)."},
+  "contactDatesAdd": "Add",
+  "@contactDatesAdd": {"description": "Action of the Dates section header on the contact page; opens the sheet adding a date (#685)."},
+  "contactDatesEmpty": "Birthdays and dates to remember",
+  "@contactDatesEmpty": {"description": "Muted line under the Dates header when the contact has no date yet; says what the section is for (#685)."},
   "contactEdit": "Edit",
   "@contactEdit": {
     "description": "Action of the 'Info' section header that opens the edit form."
@@ -4156,7 +4162,7 @@
   "messageReplace": "Replace",
   "@messageReplace": {"description":"Action of the confirmation: the template's text replaces what the user typed."},
   "dateAdd": "Add a date",
-  "@dateAdd": {"description": "Row at the end of a contact's dates, in the Info section, and title of the sheet that adds one (a birthday or a date the user names) (#670)."},
+  "@dateAdd": {"description": "Title of the sheet that adds a date to a contact (a birthday or a date the user names) (#670)."},
   "dateEditTitle": "Edit the date",
   "@dateEditTitle": {"description": "Title of the sheet that edits one of a contact's dates (#670)."},
   "dateBirthday": "Birthday",
