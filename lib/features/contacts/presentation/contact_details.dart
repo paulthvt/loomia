@@ -765,20 +765,34 @@ class ContactDetails extends StatelessWidget {
           ]
         : <Widget>[];
     final sharedGoals = shared == null ? <Widget>[] : sharedSection(shared);
-    // Bio, their dates and Add a date, then the rest (#670).
+    // Their dates (#670), in a section of their own above Info (#685):
+    // each saves from its own sheet, so not under Info's Edit.
     final day = today ?? pick_day.today();
+    final dates = [
+      SectionHeader(
+        title: l10n.contactSectionDates,
+        actionLabel: l10n.contactDatesAdd,
+        onAction: onAddDate,
+      ),
+      if (person.dates.isEmpty)
+        muted(l10n.contactDatesEmpty)
+      else
+        card([
+          for (final (index, date) in person.dates.indexed) ...[
+            if (index > 0) const Divider(height: 1),
+            _DateRow(
+              name: dateName(l10n, date),
+              line: dateLine(l10n, date, day),
+              reminder: date.remindAhead == null
+                  ? null
+                  : remindAheadLabel(l10n, date.remindAhead),
+              onTap: () => onEditDate(date),
+            ),
+          ],
+        ]),
+    ];
     final whatYouKnow = factsSection(l10n.contactSectionInfo, EditPart.facts, [
       ...known([bio]),
-      for (final date in person.dates)
-        _DateRow(
-          name: dateName(l10n, date),
-          line: dateLine(l10n, date, day),
-          reminder: date.remindAhead == null
-              ? null
-              : remindAheadLabel(l10n, date.remindAhead),
-          onTap: () => onEditDate(date),
-        ),
-      _AddRow(label: l10n.dateAdd, onTap: onAddDate),
       ...known(facts),
     ]);
 
@@ -796,6 +810,7 @@ class ContactDetails extends StatelessWidget {
       [?nextStep],
       sharedGoals,
       aimingFor,
+      dates,
       whatYouKnow,
       [?history],
     ]);
@@ -899,7 +914,7 @@ class ContactDetails extends StatelessWidget {
             side: [
               ?report,
               if (report == null)
-                ...spaced([sharedGoals, aimingFor, whatYouKnow]),
+                ...spaced([sharedGoals, aimingFor, dates, whatYouKnow]),
             ],
           ),
         ],
@@ -908,7 +923,7 @@ class ContactDetails extends StatelessWidget {
   }
 }
 
-/// One of their dates in Info (#670): its name over the day and age, the
+/// One of their dates (#670): its name over the day and age, the
 /// reminder at the end when there is one. A tap edits it.
 class _DateRow extends StatelessWidget {
   const _DateRow({
@@ -960,32 +975,6 @@ class _DateRow extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// "+ Add a date" at the end of the dates, in the SectionHeader action's
-/// style ("+ Add a reminder").
-class _AddRow extends StatelessWidget {
-  const _AddRow({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        onPressed: onTap,
-        icon: const Icon(Icons.add_rounded),
-        // Flush with the rows' text; the row is the tap target's height.
-        style: AppTheme.sectionAction(context).copyWith(
-          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-        ),
-        label: Text(label),
       ),
     );
   }

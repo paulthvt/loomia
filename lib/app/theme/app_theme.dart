@@ -354,8 +354,7 @@ abstract final class AppTheme {
     );
   }
 
-  /// A SectionHeader's action ("+ Add a reminder"), and a row in a card that
-  /// reads as one ("+ Add a date"). 32px, not the theme's 44: the header sits
+  /// A SectionHeader's action ("+ Add a reminder"). 32px, not the theme's 44: the header sits
   /// 16px tall in Figma, and 32 still clears the 24px minimum target.
   static ButtonStyle sectionAction(BuildContext context) =>
       TextButton.styleFrom(
