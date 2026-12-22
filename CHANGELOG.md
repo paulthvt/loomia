@@ -1,5 +1,23 @@
 # Changelog
 
+## [v2026.12.7](https://github.com/paulthvt/loomia/compare/v2026.12.6...v2026.12.7) (2026-12-22)
+
+### ✨ Features
+
+- **release:** promote combines the store notes since the one on the track (#688) ([041b12c](https://github.com/paulthvt/loomia/commit/041b12c6bbc3f135c222c52cf45fc7c295bd1d64))
+- **contacts:** dates get their own section on the contact page (#686) ([ff575a2](https://github.com/paulthvt/loomia/commit/ff575a2f7c4d353b7f16930438807b2508a377a5))
+- **contacts:** a year picker for a contact's date (#681) ([efa33ae](https://github.com/paulthvt/loomia/commit/efa33ae382430125aa872fca15fa5244d112ac4e))
+
+### 🐛 Bug Fixes
+
+- **l10n:** a date due tomorrow says tomorrow (#683) ([2980aa6](https://github.com/paulthvt/loomia/commit/2980aa61194665c49470efc962f1da43753f9fc8))
+- **today:** a tick made while the book reloads stays ticked (#678) ([592cc83](https://github.com/paulthvt/loomia/commit/592cc83c0c0de8900b60c21f04fe0401fe2d0326))
+
+### 🔧 Miscellaneous
+
+- **l10n:** sync translations (#689) ([567d30a](https://github.com/paulthvt/loomia/commit/567d30aac92e3e3bcb861fa4b6f154083e02e9da))
+- **l10n:** sync translations (#684) ([4e52db9](https://github.com/paulthvt/loomia/commit/4e52db98d9a285327a96d62d39a0336102b57e54))
+
 ## [v2026.12.6](https://github.com/paulthvt/loomia/compare/v2026.12.5...v2026.12.6) (2026-12-21)
 
 ### ✨ Features
