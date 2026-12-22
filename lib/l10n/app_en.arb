@@ -4180,6 +4180,8 @@
   "@dateYear": {"description": "Label of the year field of a contact's date; with it, a birthday says the age they turn (#670)."},
   "dateYearInvalid": "From 1900 to this year",
   "@dateYearInvalid": {"description": "Error under the year of a contact's date when it is before 1900 or after the current year (#670)."},
+  "dateYearPick": "Pick a year",
+  "@dateYearPick": {"description": "Tooltip of the button beside the year field of a contact's date, opening a list of years to pick from; the year can also be typed (#680)."},
   "dateReminder": "Reminder",
   "@dateReminder": {"description": "Label of the yearly reminder chips on the date sheet (#670)."},
   "dateNoReminder": "No reminder",

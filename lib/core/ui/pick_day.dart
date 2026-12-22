@@ -65,6 +65,41 @@ Future<DateTime?> pickMonth(
   return picked == null ? null : DateTime(picked.year, picked.month);
 }
 
+/// A year from [first] to [last]; null when dismissed. Material's year grid
+/// in a dialog on every platform: iOS has no year-only picker. A year
+/// closes it.
+Future<int?> pickYear(
+  BuildContext context, {
+  required int initial,
+  required int first,
+  required int last,
+}) => showDialog<int>(
+  context: context,
+  builder: (context) => AlertDialog(
+    // YearPicker draws a divider above and below its grid; a title gives
+    // the top one something to separate.
+    title: Text(MaterialLocalizations.of(context).selectYearSemanticsLabel),
+    contentPadding: const EdgeInsets.all(AppSpacing.md),
+    content: SizedBox(
+      width: _MonthDialogState._width,
+      // About five rows of years.
+      height: 288,
+      child: YearPicker(
+        firstDate: DateTime(first),
+        lastDate: DateTime(last),
+        selectedDate: DateTime(initial.clamp(first, last)),
+        onChanged: (year) => Navigator.pop(context, year.year),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+      ),
+    ],
+  ),
+);
+
 /// A year, ‹ ›, and its months in a 3 × 4 grid; the initial month
 /// outlined, months outside [first]…[last] disabled. A month closes it.
 class _MonthDialog extends StatefulWidget {

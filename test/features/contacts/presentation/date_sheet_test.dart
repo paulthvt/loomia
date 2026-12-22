@@ -113,6 +113,23 @@ void main() {
     });
   }
 
+  testWidgets('the year can be picked as well as typed (#680)', (tester) async {
+    final results = await _open(tester);
+
+    await tester.enterText(find.byType(TextField), '1985');
+    await tester.tap(find.byTooltip('Pick a year'));
+    await tester.pumpAndSettle();
+    // The grid opens on the year typed.
+    await tester.tap(find.text('1986'));
+    await tester.pumpAndSettle();
+    expect(find.byType(YearPicker), findsNothing);
+    expect(find.widgetWithText(TextField, '1986'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((results.single! as DateSaved).draft.year, 1986);
+  });
+
   testWidgets('29 February in a year without one saves the 28th', (
     tester,
   ) async {

@@ -78,6 +78,19 @@ class _DateFormState extends State<DateForm> {
       !_yearInvalid &&
       (_kind == DateKind.birthday || _label.text.trim().isNotEmpty);
 
+  /// Opens on the year typed, or 30 years back; the year picked is typed in.
+  Future<void> _pickYear() async {
+    final year = await pickYear(
+      context,
+      initial: _yearInvalid
+          ? today().year - 30
+          : _yearValue ?? today().year - 30,
+      first: 1900,
+      last: today().year,
+    );
+    if (year != null && mounted) setState(() => _year.text = '$year');
+  }
+
   /// Within the year typed, so its weekdays are right and a day it didn't
   /// have can't be picked; within a leap year otherwise.
   Future<void> _pickDay() async {
@@ -213,6 +226,11 @@ class _DateFormState extends State<DateForm> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 errorText: _yearInvalid ? l10n.dateYearInvalid : null,
+                suffixIcon: IconButton(
+                  onPressed: _pickYear,
+                  tooltip: l10n.dateYearPick,
+                  icon: const Icon(Icons.calendar_month_outlined),
+                ),
               ),
             ),
           ),
