@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The tutorial videos (#692), one MP4 and SRT per language:
+# The tutorial videos (#692, #695), one MP4 and SRT per video and language:
 #
 #   tool/video/build.sh          # every language in video/
 #   tool/video/build.sh fr       # one
@@ -34,6 +34,9 @@ for lang in "${langs[@]}"; do
   "$venv/bin/python" -I tool/video/tts.py "$lang"
   "${FLUTTER:-flutter}" test test/video_test.dart --dart-define=VIDEO="$lang"
   python3 -I tool/video/brand.py "$lang"
-  python3 -I tool/video/mux.py "$lang"
-  echo "build/video/$lang/today.mp4"
+  for timeline in build/video/"$lang"/*/timeline.json; do
+    video=$(basename "$(dirname "$timeline")")
+    python3 -I tool/video/mux.py "$lang" "$video"
+    echo "build/video/$lang/$video.mp4"
+  done
 done

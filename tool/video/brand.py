@@ -3,8 +3,8 @@
     python tool/video/brand.py <lang>
 
 Builds the project headless from engine commands (effectcraft-cli run), then
-renders build/video/<lang>/intro.mp4 and outro.mp4. The on-screen text is
-the "text…" keys of video/narration_<lang>.arb. Colours, font and mark are
+renders build/video/<lang>/intro_<video>.mp4, one per "text<Video>Title"
+key of video/narration_<lang>.arb, and outro.mp4 ("textOutro"). Colours, font and mark are
 the app's: heroGradient (lib/app/theme/app_colors.dart), Plus Jakarta Sans,
 and the mark of tool/brand/icons.sh. Standard library only.
 """
@@ -91,10 +91,18 @@ def comp(name, duration, lines):
     return steps
 
 
-steps = comp("Intro", 2.5, [
-    ("Wordmark", "Loomia", "Bold", 120, 1120, 0.35),
-    ("Title", copy["textTodayTitle"], "SemiBold", 52, 1220, 0.7),
-]) + comp("Outro", 3.0, [
+videos = {
+    key[len("text"):-len("Title")]: text
+    for key, text in copy.items()
+    if key.startswith("text") and key.endswith("Title")
+}
+steps = []
+for name, title in videos.items():
+    steps += comp(f"Intro {name}", 2.5, [
+        ("Wordmark", "Loomia", "Bold", 120, 1120, 0.35),
+        ("Title", title, "SemiBold", 52, 1220, 0.7),
+    ])
+steps += comp("Outro", 3.0, [
     ("Wordmark", "Loomia", "Bold", 120, 1120, 0.35),
     ("Tagline", copy["textOutro"], "SemiBold", 52, 1220, 0.7),
     ("Site", "loomia.app", "Medium", 44, 1700, 1.1),
@@ -104,7 +112,8 @@ commands.write_text(json.dumps([{"command": c, "params": p} for c, p in steps]))
 project = d / "brand.ecproj"
 subprocess.run(["effectcraft-cli", "--empty", "run", "--commands", str(commands),
                 "--save-as", str(project)], check=True, stdout=subprocess.DEVNULL)
-for name in ("Intro", "Outro"):
-    subprocess.run(["effectcraft-cli", "--project", str(project), "render", "--comp", name,
-                    "--out", str(d / f"{name.lower()}.mp4"), "--format", "h264",
+outputs = {f"Intro {name}": f"intro_{name[0].lower()}{name[1:]}.mp4" for name in videos}
+for comp_name, out in {**outputs, "Outro": "outro.mp4"}.items():
+    subprocess.run(["effectcraft-cli", "--project", str(project), "render", "--comp", comp_name,
+                    "--out", str(d / out), "--format", "h264",
                     "--audio", "off"], check=True, stdout=subprocess.DEVNULL)

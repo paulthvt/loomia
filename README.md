@@ -436,27 +436,30 @@ Generated Dart (`lib/l10n/app_localizations*.dart`) is not committed. Run
 
 ## Videos
 
-Tutorial videos of the real app, one MP4 and SRT per language, made by one
-command (#692):
+Tutorial videos of the real app, one MP4 and SRT per video and language,
+made by one command (#692, #695):
 
 ```bash
 tool/video/build.sh          # every language in video/
 tool/video/build.sh fr       # one
 ```
 
-Output in `build/video/<lang>/today.mp4` and `today.srt`. Needs `uv`,
+Output in `build/video/<lang>/<video>.mp4` and `<video>.srt` (`today`,
+`followUp`). Needs `uv`,
 `ffmpeg`, `effectcraft-cli` 0.27.0 (`brew install effectcraft-cli`; alpha, so
 the script refuses another version until its pin moves) and Flutter (`FLUTTER=.fvm/flutter_sdk/bin/flutter`
 picks the pinned one). Runs in a minute or two once the voice model is there.
 
 - **Narration**: `video/narration_<lang>.arb`, a line per scene; keys
-  starting with `text` are on screen only (intro title, outro line).
+  starting with `text` are on screen only (`text<Video>Title` the intro of
+  each video, `textOutro` the outro).
   Spoken by Qwen3-TTS (`tool/video/tts.py`) as a clone of
   `video/voices/<lang>.wav`; `video/voices.json` gives the reference text
   and `say`, words rewritten for the voice only (Loomia is read "Loumia"
   in French). Lines are cached in `build/video/cache`: only changed ones are
   spoken again.
-- **App**: `test/video_test.dart` plays the scenes on the sample book
+- **App**: `test/video_test.dart`, one test per video, plays the scenes on
+  the sample book
   (`test/sample_book.dart`, English or French), each held as long as its
   line, and pipes the frames to ffmpeg.
 - **Intro and outro**: `tool/video/brand.py`, built headless with EffectCraft

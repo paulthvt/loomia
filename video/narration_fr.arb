@@ -5,5 +5,10 @@
   "todayTick": "C’est fait ? Coche-la. Loomia passe à l’étape suivante pour toi.",
   "todayClose": "Comme ça, personne ne passe entre les mailles du filet.",
   "textTodayTitle": "Ta journée, en un coup d’œil",
-  "textOutro": "Qu’est-ce que je fais aujourd’hui ?"
+  "textOutro": "Qu’est-ce que je fais aujourd’hui ?",
+  "followUpOpen": "Tu viens d’échanger avec quelqu’un ? Ouvre sa fiche. Ici, Marie.",
+  "followUpLog": "Ajoute-le à son historique : tu lui as envoyé le catalogue d’automne.",
+  "followUpTask": "Active Ajouter une action : Loomia te propose de la relancer dans une semaine.",
+  "followUpSave": "Enregistre. Le jour venu, Marie t’attendra dans Aujourd’hui.",
+  "textFollowUpTitle": "N’oublie plus aucune relance"
 }
