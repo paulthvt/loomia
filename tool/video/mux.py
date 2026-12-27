@@ -4,12 +4,17 @@
 
 Reads build/video/<lang>/{intro,screen,outro}.mp4, timeline.json, audio/ and
 the text of video/narration_<lang>.arb; writes build/video/<lang>/today.mp4
-and today.srt: the intro, the app and the outro, crossfaded.
+and today.srt: the intro, the app and the outro, crossfaded. With
+video/music.json, its track plays under the whole video, quieter while the
+voice speaks; the file is downloaded to build/video/cache, never committed
+(the public repo can't redistribute it).
 Standard library only.
 """
 
 import json
+import shutil
 import subprocess
+import urllib.request
 import sys
 from pathlib import Path
 
@@ -41,7 +46,29 @@ for i, (key, start) in enumerate(timeline.items(), start=3):
     ms = int((start + LEAD) * 1000)
     filters.append(f"[{i}:a]adelay={ms}|{ms}[a{i}]")
 mix = "".join(f"[a{i}]" for i in range(3, len(timeline) + 3))
-filters.append(f"{mix}amix=inputs={len(timeline)}:normalize=0[a]")
+filters.append(f"{mix}amix=inputs={len(timeline)}:normalize=0[voice]")
+total = app + length("screen.mp4") - FADE + length("outro.mp4")
+if Path("video/music.json").exists():
+    music = json.loads(Path("video/music.json").read_text())
+    track = Path("build/video/cache") / Path(music["url"]).name
+    if not track.exists():
+        track.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(music["url"]) as response, open(track, "wb") as out:
+            shutil.copyfileobj(response, out)
+    inputs += ["-i", str(track)]
+    m = len(timeline) + 3
+    filters += [
+        # The voice ends before the picture: padded, or the ducking (as long
+        # as its shortest input) would cut the music off before its fade.
+        f"[voice]apad=whole_dur={total},asplit[speech][key]",
+        f"[{m}:a]aloop=-1:size=2e9,atrim=0:{total},volume={music['volume']}[bed]",
+        # Ducked under the voice, faded in and out with the picture.
+        "[bed][key]sidechaincompress=threshold=0.03:ratio=8:attack=30:release=500[ducked]",
+        f"[ducked]afade=t=in:d=1,afade=t=out:st={total - 2}:d=2[music]",
+        "[speech][music]amix=inputs=2:normalize=0[a]",
+    ]
+else:
+    filters.append("[voice]anull[a]")
 subprocess.run(
     ["ffmpeg", "-loglevel", "error", "-y", *inputs,
      "-filter_complex", ";".join(filters),
