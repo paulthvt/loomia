@@ -10,6 +10,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# EffectCraft is alpha: its commands can change between releases. The one
+# tool/video/brand.py was written against; after an upgrade, check the intro
+# and outro still look right, then move the pin.
+effectcraft=0.27.0
+if [ "$(effectcraft-cli --version 2>/dev/null)" != "effectcraft-cli $effectcraft" ]; then
+  echo "tool/video/build.sh needs effectcraft-cli $effectcraft, found: $(effectcraft-cli --version 2>&1 | head -1)" >&2
+  exit 1
+fi
+
 venv="$HOME/.cache/loomia-video/venv"
 if [ ! -x "$venv/bin/python" ]; then
   uv venv -q -p 3.12 "$venv"

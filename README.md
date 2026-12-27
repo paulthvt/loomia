@@ -445,7 +445,8 @@ tool/video/build.sh fr       # one
 ```
 
 Output in `build/video/<lang>/today.mp4` and `today.srt`. Needs `uv`,
-`ffmpeg`, `effectcraft-cli` and Flutter (`FLUTTER=.fvm/flutter_sdk/bin/flutter`
+`ffmpeg`, `effectcraft-cli` 0.27.0 (`brew install effectcraft-cli`; alpha, so
+the script refuses another version until its pin moves) and Flutter (`FLUTTER=.fvm/flutter_sdk/bin/flutter`
 picks the pinned one). Runs in a minute or two once the voice model is there.
 
 - **Narration**: `video/narration_<lang>.arb`, a line per scene; keys
