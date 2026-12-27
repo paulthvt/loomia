@@ -35,6 +35,9 @@ fi
 "${FLUTTER:-flutter}" gen-l10n
 
 for lang in "${langs[@]}"; do
+  # Only this run's videos: a renamed or removed tutorial leaves nothing
+  # behind. Spoken lines and music stay in build/video/cache.
+  rm -rf "build/video/$lang"
   "$venv/bin/python" -I tool/video/tts.py "$lang"
   "${FLUTTER:-flutter}" test test/video_test.dart --dart-define=VIDEO="$lang"
   python3 -I tool/video/brand.py "$lang"
