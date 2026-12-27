@@ -1,0 +1,3 @@
+# Narration voices (#692): Qwen3-TTS, run on Apple Silicon (mps) or CUDA.
+qwen-tts==0.1.1
+soundfile

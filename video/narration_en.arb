@@ -1,0 +1,27 @@
+{
+  "@@locale": "en",
+  "todayOpen": "Every morning, Loomia shows you who to follow up today.",
+  "@todayOpen": {
+    "description": "Today tutorial, scene 1: the Today screen opens on the people to follow up."
+  },
+  "todayCard": "Each card tells you what to do next, and how long it has been waiting.",
+  "@todayCard": {
+    "description": "Today tutorial, scene 2: the cards, each with its next step and a late chip."
+  },
+  "todayTick": "Done? Tick it off. Loomia moves on to the next step for you.",
+  "@todayTick": {
+    "description": "Today tutorial, scene 3: a card's ring is ticked and the card leaves."
+  },
+  "todayClose": "That way, nobody slips through the cracks.",
+  "@todayClose": {
+    "description": "Today tutorial, scene 4: closing line on the Today screen."
+  },
+  "textTodayTitle": "Your day, at a glance",
+  "textOutro": "What should I do today?",
+  "@textTodayTitle": {
+    "description": "Today tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "@textOutro": {
+    "description": "On screen only (not spoken): the outro's line under the Loomia wordmark; the app's own question."
+  }
+}

@@ -434,6 +434,48 @@ the next model for about two minutes.
 Generated Dart (`lib/l10n/app_localizations*.dart`) is not committed. Run
 `flutter gen-l10n` after changing an ARB file, or just `flutter run`.
 
+## Videos
+
+Tutorial videos of the real app, one MP4 and SRT per language, made by one
+command (#692):
+
+```bash
+tool/video/build.sh          # every language in video/
+tool/video/build.sh fr       # one
+```
+
+Output in `build/video/<lang>/today.mp4` and `today.srt`. Needs `uv`,
+`ffmpeg`, `effectcraft-cli` 0.27.0 (`brew install effectcraft-cli`; alpha, so
+the script refuses another version until its pin moves) and Flutter (`FLUTTER=.fvm/flutter_sdk/bin/flutter`
+picks the pinned one). Runs in a minute or two once the voice model is there.
+
+- **Narration**: `video/narration_<lang>.arb`, a line per scene; keys
+  starting with `text` are on screen only (intro title, outro line).
+  Spoken by Qwen3-TTS (`tool/video/tts.py`) as a clone of
+  `video/voices/<lang>.wav`; `video/voices.json` gives the reference text
+  and `say`, words rewritten for the voice only (Loomia is read "Loumia"
+  in French). Lines are cached in `build/video/cache`: only changed ones are
+  spoken again.
+- **App**: `test/video_test.dart` plays the scenes on the sample book
+  (`test/sample_book.dart`, English or French), each held as long as its
+  line, and pipes the frames to ffmpeg.
+- **Intro and outro**: `tool/video/brand.py`, built headless with EffectCraft
+  from engine commands: the hero gradient, the mark, Plus Jakarta Sans.
+- **Music**: `video/music.json` names the track, downloaded into
+  `build/video/cache` on the first run and never committed (this repo is
+  public); ducked under the voice.
+
+The first run downloads the voice model (about 4 GB) and the music. Behind
+a proxy that re-signs TLS, Python needs the system's certificates:
+
+```bash
+security find-certificate -a -p /Library/Keychains/System.keychain \
+  /System/Library/Keychains/SystemRootCertificates.keychain > /tmp/ca.pem
+SSL_CERT_FILE=/tmp/ca.pem REQUESTS_CA_BUNDLE=/tmp/ca.pem tool/video/build.sh
+```
+
+Once downloaded, `HF_HUB_OFFLINE=1` skips the model check.
+
 ## Releases
 
 yeet keeps a Release PR open on `main` (`.yeet.yaml`). Versions are calendar
