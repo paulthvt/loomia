@@ -30,6 +30,10 @@ if [ ${#langs[@]} -eq 0 ]; then
   for f in video/narration_*.arb; do langs+=("$(basename "$f" .arb | cut -d_ -f2)"); done
 fi
 
+# The generated localizations aren't committed and flutter test doesn't make
+# them: stale ones show strings Weblate has since translated in English.
+"${FLUTTER:-flutter}" gen-l10n
+
 for lang in "${langs[@]}"; do
   "$venv/bin/python" -I tool/video/tts.py "$lang"
   "${FLUTTER:-flutter}" test test/video_test.dart --dart-define=VIDEO="$lang"
