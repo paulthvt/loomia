@@ -1,0 +1,9 @@
+{
+  "@@locale": "fr",
+  "todayOpen": "Chaque matin, Loomia te montre qui relancer aujourd’hui.",
+  "todayCard": "Chaque carte te dit quoi faire ensuite, et depuis quand ça attend.",
+  "todayTick": "C’est fait ? Coche-la. Loomia passe à l’étape suivante pour toi.",
+  "todayClose": "Comme ça, personne ne passe entre les mailles du filet.",
+  "textTodayTitle": "Ta journée, en un coup d’œil",
+  "textOutro": "Qu’est-ce que je fais aujourd’hui ?"
+}
