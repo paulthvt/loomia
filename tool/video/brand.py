@@ -105,7 +105,8 @@ for name, title in videos.items():
 steps += comp("Outro", 3.0, [
     ("Wordmark", "Loomia", "Bold", 120, 1120, 0.35),
     ("Tagline", copy["textOutro"], "SemiBold", 52, 1220, 0.7),
-    ("Site", "loomia.app", "Medium", 44, 1700, 1.1),
+    # The commercial site (ios/fastlane/metadata/*/marketing_url.txt).
+    ("Site", "getloomia.app", "Medium", 44, 1700, 1.1),
 ])
 commands = d / "brand.json"
 commands.write_text(json.dumps([{"command": c, "params": p} for c, p in steps]))
