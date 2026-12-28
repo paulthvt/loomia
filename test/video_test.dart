@@ -243,6 +243,52 @@ void main() {
     );
   });
 
+  testWidgets('workflows tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'workflows',
+      Routes.settingsWorkflows,
+      (video) => {
+        'wfOpen': () async {},
+        'wfSteps': () async {
+          await video.tap(find.text(sampleWorkflows(_lang).first.name).first);
+        },
+        'wfAdd': () async {
+          await video.hold(0.4);
+          await video.tap(find.text(l10n.workflowAddStep));
+          await video.hold(0.5);
+          await video.type(
+            field(l10n.stepLabel),
+            _say('Check in after a week'),
+          );
+          await video.tap(field(l10n.stepDaysAfterPrevious));
+          await video.type(field(l10n.stepDaysAfterPrevious), '7');
+        },
+        'wfMessage': () async {
+          await video.tap(find.text(l10n.stepMessageTemplateNone).last);
+          await video.hold(0.5);
+          await video.tap(find.text(sampleTemplates(_lang).last.name).last);
+        },
+        'wfSave': () async {
+          await video.hold(0.3);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+        },
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -337,6 +383,7 @@ String _say(String english) => switch (_lang) {
     'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
     'Loves citrus scents. Two kids.':
         'Adore les senteurs d’agrumes. Deux enfants.',
+    'Check in after a week': 'Prendre des nouvelles après une semaine',
   }[english]!,
   _ => english,
 };

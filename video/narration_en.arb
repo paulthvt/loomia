@@ -139,5 +139,29 @@
   "textKnowThemTitle": "Know them better",
   "@textKnowThemTitle": {
     "description": "Know-them tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "wfOpen": "Your cards on Today come from workflows: the steps you take with each person.",
+  "@wfOpen": {
+    "description": "Workflows tutorial, scene 1: Settings, Workflows, the list."
+  },
+  "wfSteps": "Open one to see its steps, and when each one comes up.",
+  "@wfSteps": {
+    "description": "Workflows tutorial, scene 2: the Samples workflow opens on its steps."
+  },
+  "wfAdd": "Add a step: what to do, and how many days after the one before.",
+  "@wfAdd": {
+    "description": "Workflows tutorial, scene 3: Add a step, its label and days typed in."
+  },
+  "wfMessage": "Link a message template, and it's ready to send when the day comes.",
+  "@wfMessage": {
+    "description": "Workflows tutorial, scene 4: a message template picked for the step."
+  },
+  "wfSave": "Save. Loomia brings it up at the right time.",
+  "@wfSave": {
+    "description": "Workflows tutorial, scene 5: saved, the new step at the end of the list."
+  },
+  "textWorkflowsTitle": "Your workflows, your way",
+  "@textWorkflowsTitle": {
+    "description": "Workflows tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
