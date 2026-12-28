@@ -27,5 +27,12 @@
   "msgEdit": "Modifie ce que tu veux : le modèle, lui, ne change pas.",
   "msgSend": "Puis envoie-le sur WhatsApp, par SMS ou avec une autre appli.",
   "msgClose": "Les bons mots, prêts en quelques secondes.",
-  "textMessageTitle": "Les bons mots, à chaque fois"
+  "textMessageTitle": "Les bons mots, à chaque fois",
+  "knowOpen": "Plus tu connais quelqu’un, mieux tu l’accompagnes. Ouvre Sarah.",
+  "knowTag": "Ajoute-lui un tag, pour la retrouver en un instant.",
+  "knowDate": "Ajoute son anniversaire : Loomia te le rappelle le moment venu.",
+  "knowNotes": "Note ce qui compte pour elle.",
+  "knowCustomer": "Elle a commandé ? Passe-la en cliente. Son nouveau parcours démarre tout de suite.",
+  "knowClose": "Tout sur elle, au même endroit.",
+  "textKnowThemTitle": "Mieux connaître chacun"
 }

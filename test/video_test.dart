@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -9,9 +10,12 @@ import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -162,6 +166,83 @@ void main() {
     );
   });
 
+  testWidgets('know them tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder save() => find.text(
+      MaterialLocalizations.of(tester.element(find.byType(Scaffold).first))
+          .saveButtonLabel,
+    );
+    Finder action(String section, String label) => find.descendant(
+      of: find.widgetWithText(SectionHeader, section),
+      matching: find.text(label),
+    );
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'knowThem',
+      Routes.contacts,
+      (video) => {
+        'knowOpen': () async {
+          await video.hold(1.5);
+          await video.tap(find.text('Sarah Martin'));
+        },
+        'knowTag': () async {
+          await video.tap(find.text(l10n.tagsAdd));
+          await video.hold(0.5);
+          await video.type(find.byType(TextField).last, 'Yoga');
+          await video.tap(find.text(l10n.tagsCreate('Yoga')));
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.tagsDone));
+        },
+        'knowDate': () async {
+          await video.tap(
+            action(l10n.contactSectionDates, l10n.contactDatesAdd),
+          );
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.dateBirthday));
+          await video.tap(find.text(l10n.dateDayValue(today())));
+          await video.hold(0.5);
+          await video.tap(find.text('14'));
+          await video.tap(
+            find.text(
+              MaterialLocalizations.of(tester.element(find.text('14')))
+                  .okButtonLabel,
+            ),
+          );
+          await video.hold(0.5);
+          await video.tap(save().last);
+        },
+        'knowNotes': () async {
+          await video.tap(action(l10n.contactSectionInfo, l10n.contactEdit));
+          await video.hold(0.5);
+          await video.reveal(field(l10n.factNotes));
+          await video.tap(field(l10n.factNotes));
+          await video.hold(0.5);
+          await video.type(
+            field(l10n.factNotes),
+            _say('Loves citrus scents. Two kids.'),
+          );
+          await video.tap(save().last);
+        },
+        'knowCustomer': () async {
+          await video.tap(find.byTooltip(l10n.contactMore).first);
+          await video.hold(0.5);
+          await video.tap(find.text(moveToLabel(l10n, Stage.customer)));
+          await video.hold(0.6);
+          await video.tap(
+            find.widgetWithText(
+              FilledButton,
+              moveToLabel(l10n, Stage.customer),
+            ),
+          );
+        },
+        'knowClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -254,6 +335,8 @@ Future<void> _record(
 String _say(String english) => switch (_lang) {
   'fr' => const {
     'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
+    'Loves citrus scents. Two kids.':
+        'Adore les senteurs d’agrumes. Deux enfants.',
   }[english]!,
   _ => english,
 };
@@ -405,6 +488,19 @@ class _Video {
     _pressed = false;
     _ripples.add((to, frames));
     _fingerUntil = frames + (0.5 * _fps).round();
+  }
+
+  /// Scrolls [target] into view, as a finger would.
+  Future<void> reveal(Finder target) async {
+    unawaited(
+      Scrollable.ensureVisible(
+        tester.element(target),
+        alignment: 0.4,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      ),
+    );
+    await hold(0.8);
   }
 
   /// Types [text] into [field] a few letters a frame, as a person would.

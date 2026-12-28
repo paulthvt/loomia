@@ -111,5 +111,33 @@
   "textMessageTitle": "The right words, every time",
   "@textMessageTitle": {
     "description": "Message tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "knowOpen": "The more you know about someone, the better you can help. Open Sarah.",
+  "@knowOpen": {
+    "description": "Know-them tutorial, scene 1: Contacts, Sarah Martin opens."
+  },
+  "knowTag": "Tag her, to find her again in a tap.",
+  "@knowTag": {
+    "description": "Know-them tutorial, scene 2: Add tag, a new tag typed and created, Done."
+  },
+  "knowDate": "Add her birthday. Loomia reminds you when it comes.",
+  "@knowDate": {
+    "description": "Know-them tutorial, scene 3: Dates, Add, Birthday, a day picked, Save."
+  },
+  "knowNotes": "Note what matters to her.",
+  "@knowNotes": {
+    "description": "Know-them tutorial, scene 4: Info, Edit, a note typed, Save."
+  },
+  "knowCustomer": "She ordered? Move her to customers. Her new workflow starts right away.",
+  "@knowCustomer": {
+    "description": "Know-them tutorial, scene 5: the ⋯ menu, Move to customers, then the sheet's button."
+  },
+  "knowClose": "Everything about her, in one place.",
+  "@knowClose": {
+    "description": "Know-them tutorial, scene 6: closing line, her page."
+  },
+  "textKnowThemTitle": "Know them better",
+  "@textKnowThemTitle": {
+    "description": "Know-them tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

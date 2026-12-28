@@ -86,8 +86,8 @@ class FakePeopleRepository implements PeopleRepository {
     return store.values.map(_served).toList();
   }
 
-  /// The day [add] dates someone new from; a fixed day unless a test (the
-  /// videos) wants the clock's.
+  /// The day [add] dates someone new from, and [setStage] a move; a fixed
+  /// day unless a test (the videos) wants the clock's.
   DateTime? addedOn;
 
   @override
@@ -173,6 +173,9 @@ class FakePeopleRepository implements PeopleRepository {
       loyaltyDay: stored.loyaltyDay,
       loyaltyCheckedFor: stored.loyaltyCheckedFor,
       stepLabel: stored.stepLabel,
+      // Nor tags or dates: their own tables.
+      tagIds: stored.tagIds,
+      dates: stored.dates,
     );
     store[person.id] = saved;
     // As the trigger: the latest stage entry follows a corrected since.
@@ -215,13 +218,13 @@ class FakePeopleRepository implements PeopleRepository {
         _with(
           before,
           stage: stage,
-          stageSince: DateTime.utc(2026, 9, 28),
+          stageSince: addedOn ?? DateTime.utc(2026, 9, 28),
           status: before.prospectStatus,
           place: place,
           pausedAt: null,
         ),
       );
-      activities?.recordStage(id, stage);
+      activities?.recordStage(id, stage, on: addedOn);
     }
     return moved;
   }
@@ -263,8 +266,10 @@ class FakePeopleRepository implements PeopleRepository {
     return [
       for (final id in ids)
         if (store[id] case final before?)
-          store[id] = before.withTagIds(
-            before.tagIds.union(add).difference(remove),
+          _served(
+            store[id] = before.withTagIds(
+              before.tagIds.union(add).difference(remove),
+            ),
           ),
     ];
   }
@@ -635,6 +640,7 @@ class FakePeopleRepository implements PeopleRepository {
           ? before.nextLaterUntil
           : null,
       tagIds: before.tagIds,
+      dates: before.dates,
       // Every write moves updated_at, as the trigger does.
       updatedAt: 'v${_next++}',
     );

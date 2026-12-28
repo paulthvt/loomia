@@ -176,14 +176,14 @@ class FakeActivityRepository implements ActivityRepository {
 
   /// What the database trigger writes when a person changes stage. Not a
   /// call: the app never asks for it.
-  void recordStage(String personId, Stage stage) => store.add(
+  void recordStage(String personId, Stage stage, {DateTime? on}) => store.add(
     Activity(
       id: 'a-${_next++}',
       personId: personId,
       kind: ActivityKind.stage,
-      happenedOn: DateTime(2026, 9, 28),
+      happenedOn: on ?? DateTime(2026, 9, 28),
       stage: stage,
-      createdAt: DateTime.utc(2026, 9, 28, 12),
+      createdAt: on?.toUtc() ?? DateTime.utc(2026, 9, 28, 12),
     ),
   );
 }
