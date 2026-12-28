@@ -3,9 +3,12 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loomia/app/router/app_router.dart';
+import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app_harness.dart';
@@ -18,64 +21,137 @@ import 'features/workflows/fake_workflow_repository.dart';
 import 'load_fonts.dart';
 import 'sample_book.dart';
 
-/// The Today tutorial (#692): the real app on the sample book, played scene
+/// The tutorials (#692, #695): the real app on the sample book, played scene
 /// by scene, each held as long as its narration. Frames go to ffmpeg as they
-/// are drawn: `build/video/<lang>/screen.mp4`, and timeline.json gives when
-/// each scene starts. Run by tool/video/build.sh, which makes the narration
-/// first; skipped otherwise.
+/// are drawn. Run by tool/video/build.sh, which makes the narration first;
+/// skipped otherwise.
 void main() {
   setUpAll(loadAppFonts);
+  final l10n = lookupAppLocalizations(Locale(_lang.isEmpty ? 'en' : _lang));
 
   testWidgets('today tutorial', skip: _lang.isEmpty, (tester) async {
-    const dir = 'build/video/$_lang';
-    final durations = (jsonDecode(
-      File('$dir/durations.json').readAsStringSync(),
-    ) as Map).cast<String, num>();
-    final activities = FakeActivityRepository(sampleHistory(_lang));
-    await pumpLoomia(
-      tester,
-      size: _size,
-      pixelRatio: _ratio,
-      people: FakePeopleRepository(sampleBook(_lang))..activities = activities,
-      activities: activities,
-      events: FakeEventRepository(sampleEvents(_lang)),
-      workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
-      eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
-      auth: FakeAuthRepository()
-        ..session = true
-        ..account = const Account(
-          firstName: 'Pauline',
-          email: 'pauline@example.com',
-          locale: _lang,
-          appearance: Appearance.light,
-        ),
-    );
-    final video = await _Video.start(tester, '$dir/screen.mp4');
     Finder ring(String name) => find.descendant(
       of: find.widgetWithText(ActionItem, name),
       matching: find.byType(TickRing),
     );
-
-    final scenes = <String, Future<void> Function()>{
-      'todayOpen': () async {},
-      'todayCard': () async {},
-      'todayTick': () async {
-        await video.hold(0.8);
-        await video.tap(ring('Sarah Martin'));
+    await _record(
+      tester,
+      'today',
+      Routes.today,
+      (video) => {
+        'todayOpen': () async {},
+        'todayCard': () async {},
+        'todayTick': () async {
+          await video.hold(0.8);
+          await video.tap(ring('Sarah Martin'));
+        },
+        'todayClose': () async {},
       },
-      'todayClose': () async {},
-    };
-    final timeline = <String, double>{};
-    for (final MapEntry(key: key, value: act) in scenes.entries) {
-      final start = video.seconds;
-      timeline[key] = start;
-      await act();
-      await video.hold(start + durations[key]! + _gap - video.seconds);
-    }
-    await video.finish();
-    File('$dir/timeline.json').writeAsStringSync(jsonEncode(timeline));
+    );
+  });
+
+  testWidgets('follow-up tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'followUp',
+      Routes.contacts,
+      (video) => {
+        'followUpOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text('Marie Dupont'));
+        },
+        'followUpLog': () async {
+          await video.tap(find.byTooltip(l10n.contactMore).first);
+          await video.hold(0.4);
+          await video.tap(find.text(l10n.contactLogSomething));
+          await video.hold(0.4);
+          await video.tap(
+            find.widgetWithText(ChoiceChip, l10n.activityKindMessage),
+          );
+          await video.type(
+            find
+                .descendant(
+                  of: find.byType(Form),
+                  matching: find.byType(TextFormField),
+                )
+                .first,
+            _say('Sent her the autumn catalogue'),
+          );
+        },
+        'followUpTask': () async {
+          await video.tap(
+            find.widgetWithText(SwitchListTile, l10n.logRemindMe),
+          );
+        },
+        'followUpSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find.text(
+              MaterialLocalizations.of(tester.element(find.byType(Form)))
+                  .saveButtonLabel,
+            ),
+          );
+        },
+      },
+    );
   });
 }
+
+/// Plays [scenes] on the app opened at [path], each held as long as its
+/// line, and writes `build/video/<lang>/<name>/`: screen.mp4 and
+/// timeline.json, when each scene starts.
+Future<void> _record(
+  WidgetTester tester,
+  String name,
+  String path,
+  Map<String, Future<void> Function()> Function(_Video video) scenes,
+) async {
+  const lang = 'build/video/$_lang';
+  final dir = '$lang/$name';
+  final durations = (jsonDecode(
+    File('$lang/durations.json').readAsStringSync(),
+  ) as Map).cast<String, num>();
+  final activities = FakeActivityRepository(sampleHistory(_lang));
+  final container = await pumpLoomia(
+    tester,
+    size: _size,
+    pixelRatio: _ratio,
+    people: FakePeopleRepository(sampleBook(_lang))..activities = activities,
+    activities: activities,
+    events: FakeEventRepository(sampleEvents(_lang)),
+    workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
+    eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
+    auth: FakeAuthRepository()
+      ..session = true
+      ..account = const Account(
+        firstName: 'Pauline',
+        email: 'pauline@example.com',
+        locale: _lang,
+        appearance: Appearance.light,
+      ),
+  );
+  container.read(routerProvider).go(path);
+  await tester.pumpAndSettle();
+  Directory(dir).createSync(recursive: true);
+  final video = await _Video.start(tester, '$dir/screen.mp4');
+  final timeline = <String, double>{};
+  for (final MapEntry(key: key, value: act) in scenes(video).entries) {
+    final start = video.seconds;
+    timeline[key] = start;
+    await act();
+    await video.hold(start + durations[key]! + _gap - video.seconds);
+  }
+  await video.finish();
+  File('$dir/timeline.json').writeAsStringSync(jsonEncode(timeline));
+}
+
+/// What the user types in a video, in its language.
+String _say(String english) => switch (_lang) {
+  'fr' => const {
+    'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
+  }[english]!,
+  _ => english,
+};
 
 const _lang = String.fromEnvironment('VIDEO');
 const _size = Size(440, 956);
@@ -168,6 +244,16 @@ class _Video {
     _fingerUntil = frames + (0.6 * _fps).round();
     await hold(0.25);
     await tester.tap(target);
+  }
+
+  /// Types [text] into [field] a few letters a frame, as a person would.
+  Future<void> type(Finder field, String text) async {
+    for (var i = 2; i < text.length; i += 2) {
+      await tester.enterText(field, text.substring(0, i));
+      await frame();
+    }
+    await tester.enterText(field, text);
+    await hold(0.3);
   }
 
   Future<void> finish() async {

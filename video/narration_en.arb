@@ -23,5 +23,25 @@
   },
   "@textOutro": {
     "description": "On screen only (not spoken): the outro's line under the Loomia wordmark; the app's own question."
+  },
+  "followUpOpen": "Just talked to someone? Open their page. Here, Marie.",
+  "@followUpOpen": {
+    "description": "Follow-up tutorial, scene 1: Contacts, then Marie's page opens."
+  },
+  "followUpLog": "Add it to her history: you sent her the autumn catalogue.",
+  "@followUpLog": {
+    "description": "Follow-up tutorial, scene 2: Add to history, Message, the text typed in."
+  },
+  "followUpTask": "Turn on Add a task: Loomia suggests following up in a week.",
+  "@followUpTask": {
+    "description": "Follow-up tutorial, scene 3: the Add a task switch, its suggested text and day. Name the switch as the app does (logRemindMe)."
+  },
+  "followUpSave": "Save. When the day comes, Marie will be waiting in Today.",
+  "@followUpSave": {
+    "description": "Follow-up tutorial, scene 4: saved, back on Marie's page."
+  },
+  "textFollowUpTitle": "Never forget a follow-up",
+  "@textFollowUpTitle": {
+    "description": "Follow-up tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

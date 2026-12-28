@@ -28,7 +28,8 @@ List<Person> sampleBook([String language = 'en']) {
       name: 'Marie Dupont',
       stage: Stage.prospect,
       prospectStatus: ProspectStatus.thinking,
-      phone: '06 12 34 56 78',
+      // Reserved by ARCEP for fiction (décision 2018-0881): rings nobody.
+      phone: '06 39 98 12 34',
       email: 'marie@example.com',
       needs: t('Gift ideas'),
       bio: t('Nurse'),
