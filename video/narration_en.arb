@@ -43,5 +43,25 @@
   "textFollowUpTitle": "Never forget a follow-up",
   "@textFollowUpTitle": {
     "description": "Follow-up tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "addOpen": "Met someone new? In Contacts, tap plus to add them.",
+  "@addOpen": {
+    "description": "Add-someone tutorial, scene 1: Contacts, the + of the bar opens Add someone."
+  },
+  "addName": "Type their name, and how to reach them: a phone, an email or Instagram.",
+  "@addName": {
+    "description": "Add-someone tutorial, scene 2: the name and the phone typed in."
+  },
+  "addStage": "Pick where they stand. As a prospect, she starts your Samples workflow.",
+  "@addStage": {
+    "description": "Add-someone tutorial, scene 3: the Prospect chip; Start their workflow shows the Samples workflow (sample data name, translated with it)."
+  },
+  "addSave": "Save. Her first step is already waiting for you.",
+  "@addSave": {
+    "description": "Add-someone tutorial, scene 4: saved, her page opens on her first step."
+  },
+  "textAddSomeoneTitle": "Add someone in seconds",
+  "@textAddSomeoneTitle": {
+    "description": "Add-someone tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/action_item.dart';
+import 'package:loomia/core/ui/labeled_field.dart';
+import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/l10n/app_localizations.dart';
@@ -96,6 +98,41 @@ void main() {
       },
     );
   });
+  testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(TextFormField),
+    );
+    await _record(
+      tester,
+      'addSomeone',
+      Routes.contacts,
+      (video) => {
+        'addOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.byTooltip(l10n.createPerson).first);
+        },
+        'addName': () async {
+          await video.type(field(l10n.addPersonName), 'Julie Moreau');
+          await video.tap(field(l10n.addPersonReach));
+          // Reserved by ARCEP for fiction, as in the sample book.
+          await video.type(field(l10n.addPersonReach), '06 39 98 45 67');
+        },
+        'addStage': () async {
+          await video.tap(find.widgetWithText(ChoiceChip, l10n.stageProspect));
+        },
+        'addSave': () async {
+          await video.tap(
+            find.widgetWithText(
+              FilledButton,
+              MaterialLocalizations.of(tester.element(find.byType(Form)))
+                  .saveButtonLabel,
+            ),
+          );
+        },
+      },
+    );
+  });
 }
 
 /// Plays [scenes] on the app opened at [path], each held as long as its
@@ -117,7 +154,9 @@ Future<void> _record(
     tester,
     size: _size,
     pixelRatio: _ratio,
-    people: FakePeopleRepository(sampleBook(_lang))..activities = activities,
+    people: FakePeopleRepository(sampleBook(_lang))
+      ..activities = activities
+      ..addedOn = today(),
     activities: activities,
     events: FakeEventRepository(sampleEvents(_lang)),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
@@ -300,7 +339,7 @@ class _Video {
     await tester.tap(target);
     _pressed = false;
     _ripples.add((to, frames));
-    _fingerUntil = frames + (0.9 * _fps).round();
+    _fingerUntil = frames + (0.5 * _fps).round();
   }
 
   /// Types [text] into [field] a few letters a frame, as a person would.

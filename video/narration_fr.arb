@@ -10,5 +10,10 @@
   "followUpLog": "Ajoute-le à son historique : tu lui as envoyé le catalogue d’automne.",
   "followUpTask": "Active Ajouter une action : Loomia te propose de la relancer dans une semaine.",
   "followUpSave": "Enregistre. Le jour venu, Marie t’attendra dans Aujourd’hui.",
-  "textFollowUpTitle": "N’oublie plus aucune relance"
+  "textFollowUpTitle": "N’oublie plus aucune relance",
+  "addOpen": "Tu as rencontré quelqu’un ? Dans Contacts, touche plus pour l’ajouter.",
+  "addName": "Tape son nom, et comment le joindre : téléphone, e-mail ou Instagram.",
+  "addStage": "Choisis où elle en est. En prospect, elle démarre ton parcours Échantillons.",
+  "addSave": "Enregistre. Sa première étape t’attend déjà.",
+  "textAddSomeoneTitle": "Ajoute quelqu’un en quelques secondes"
 }

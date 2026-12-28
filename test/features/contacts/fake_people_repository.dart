@@ -86,6 +86,10 @@ class FakePeopleRepository implements PeopleRepository {
     return store.values.map(_served).toList();
   }
 
+  /// The day [add] dates someone new from; a fixed day unless a test (the
+  /// videos) wants the clock's.
+  DateTime? addedOn;
+
   @override
   Future<Person> add(PersonDraft draft, {WorkflowPlace? place}) async {
     await _record('add(${draft.name})');
@@ -93,7 +97,7 @@ class FakePeopleRepository implements PeopleRepository {
       id: 'new-${_next++}',
       name: draft.name.trim(),
       stage: draft.stage,
-      stageSince: DateTime.utc(2026, 9, 28),
+      stageSince: addedOn ?? DateTime.utc(2026, 9, 28),
       phone: draft.phone,
       email: draft.email,
       instagram: draft.instagram,
