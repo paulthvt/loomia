@@ -13,9 +13,12 @@ import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/calendar/domain/calendar_event.dart';
+import 'package:loomia/features/calendar/presentation/month_grid.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -243,6 +246,150 @@ void main() {
     );
   });
 
+  testWidgets('workflows tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'workflows',
+      Routes.settingsWorkflows,
+      (video) => {
+        'wfOpen': () async {},
+        'wfSteps': () async {
+          await video.tap(find.text(sampleWorkflows(_lang).first.name).first);
+        },
+        'wfAdd': () async {
+          await video.hold(0.4);
+          await video.tap(find.text(l10n.workflowAddStep));
+          await video.hold(0.5);
+          await video.type(
+            field(l10n.stepLabel),
+            _say('Check in after a week'),
+          );
+          await video.tap(field(l10n.stepDaysAfterPrevious));
+          await video.type(field(l10n.stepDaysAfterPrevious), '7');
+        },
+        'wfMessage': () async {
+          await video.tap(find.text(l10n.stepMessageTemplateNone).last);
+          await video.hold(0.5);
+          await video.tap(find.text(sampleTemplates(_lang).last.name).last);
+        },
+        'wfSave': () async {
+          await video.hold(0.3);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+        },
+      },
+    );
+  });
+
+  testWidgets('after event tutorial', skip: _lang.isEmpty, (tester) async {
+    final yesterday = addDays(today(), -1);
+    final evening = _say('Product evening');
+    await _record(
+      tester,
+      'afterEvent',
+      Routes.calendar,
+      events: [
+        CalendarEvent(
+          id: 'yesterday',
+          title: evening,
+          startsAt: yesterday.add(const Duration(hours: 19)),
+          endsAt: yesterday.add(const Duration(hours: 21)),
+          place: 'Studio Lumière, Lyon',
+          eventWorkflowId: 'workshop',
+          attendees: const [
+            Attendee(personId: 'marie'),
+            Attendee(personId: 'sarah'),
+            Attendee(personId: 'claire'),
+          ],
+        ),
+      ],
+      (video) => {
+        'evOpen': () async {
+          await video.hold(0.6);
+          // Yesterday in its own month: the grid repeats day numbers from
+          // the months around it.
+          if (yesterday.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarPreviousMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, yesterday),
+            ),
+          );
+          await video.hold(0.4);
+          await video.tap(find.text(evening).last);
+        },
+        'evChecklist': () async {},
+        'evThere': () async {
+          await video.tap(find.text(l10n.eventMarkWhoWasThere));
+          await video.hold(0.6);
+          await video.tap(find.text('Claire Dubois').last);
+        },
+        'evDone': () async {
+          await video.tap(find.text(l10n.eventMarkDone(2)));
+        },
+        'evThank': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find.byTooltip(
+              l10n.eventStepTick(_say('Send a thank-you and the notes')),
+            ),
+          );
+        },
+      },
+    );
+  });
+
+  testWidgets('change workflow tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'changeWorkflow',
+      Routes.contacts,
+      (video) => {
+        'stOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text('Thomas Petit'));
+        },
+        'stStatus': () async {
+          await video.hold(1.5);
+          await video.tap(find.text(l10n.statusThinking));
+        },
+        'stChange': () async {
+          await video.tap(find.byTooltip(l10n.contactMore).first);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.contactChangeWorkflow));
+        },
+        'stPick': () async {
+          await video.hold(0.6);
+          await video.tap(
+            find.widgetWithText(
+              RadioListTile<String>,
+              sampleWorkflows(_lang).first.name,
+            ),
+          );
+          await video.hold(0.4);
+          await video.tap(find.byType(FilledButton).last);
+        },
+        'stClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -287,8 +434,9 @@ Future<void> _record(
   WidgetTester tester,
   String name,
   String path,
-  Map<String, Future<void> Function()> Function(_Video video) scenes,
-) async {
+  Map<String, Future<void> Function()> Function(_Video video) scenes, {
+  List<CalendarEvent> events = const [],
+}) async {
   const lang = 'build/video/$_lang';
   final dir = '$lang/$name';
   final durations = (jsonDecode(
@@ -303,7 +451,7 @@ Future<void> _record(
       ..activities = activities
       ..addedOn = today(),
     activities: activities,
-    events: FakeEventRepository(sampleEvents(_lang)),
+    events: FakeEventRepository([...sampleEvents(_lang), ...events]),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
     messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
@@ -337,6 +485,9 @@ String _say(String english) => switch (_lang) {
     'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
     'Loves citrus scents. Two kids.':
         'Adore les senteurs d’agrumes. Deux enfants.',
+    'Product evening': 'Soirée découverte',
+    'Send a thank-you and the notes': 'Envoyer un merci et les notes',
+    'Check in after a week': 'Prendre des nouvelles après une semaine',
   }[english]!,
   _ => english,
 };

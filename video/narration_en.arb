@@ -139,5 +139,77 @@
   "textKnowThemTitle": "Know them better",
   "@textKnowThemTitle": {
     "description": "Know-them tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "wfOpen": "Your cards on Today come from workflows: the steps you take with each person.",
+  "@wfOpen": {
+    "description": "Workflows tutorial, scene 1: Settings, Workflows, the list."
+  },
+  "wfSteps": "Open one to see its steps, and when each one comes up.",
+  "@wfSteps": {
+    "description": "Workflows tutorial, scene 2: the Samples workflow opens on its steps."
+  },
+  "wfAdd": "Add a step: what to do, and how many days after the one before.",
+  "@wfAdd": {
+    "description": "Workflows tutorial, scene 3: Add a step, its label and days typed in."
+  },
+  "wfMessage": "Link a message template, and it's ready to send when the day comes.",
+  "@wfMessage": {
+    "description": "Workflows tutorial, scene 4: a message template picked for the step."
+  },
+  "wfSave": "Save. Loomia brings it up at the right time.",
+  "@wfSave": {
+    "description": "Workflows tutorial, scene 5: saved, the new step at the end of the list."
+  },
+  "textWorkflowsTitle": "Your workflows, your way",
+  "@textWorkflowsTitle": {
+    "description": "Workflows tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "evOpen": "After an event, open it from your calendar.",
+  "@evOpen": {
+    "description": "After-event tutorial, scene 1: Calendar, yesterday, the product evening opens."
+  },
+  "evChecklist": "Its checklist: the reminder before, the thank-you after.",
+  "@evChecklist": {
+    "description": "After-event tutorial, scene 2: the event's checklist, from its event workflow."
+  },
+  "evThere": "Mark who was there. Untick anyone who missed it.",
+  "@evThere": {
+    "description": "After-event tutorial, scene 3: Mark who was there, one person unticked."
+  },
+  "evDone": "Tap Done: you can see who came, and who missed it.",
+  "@evDone": {
+    "description": "After-event tutorial, scene 4: Done, each person shows was there or missed it."
+  },
+  "evThank": "Then send your thank-you, and tick it off.",
+  "@evThank": {
+    "description": "After-event tutorial, scene 5: the thank-you step ticked."
+  },
+  "textAfterEventTitle": "After an event",
+  "@textAfterEventTitle": {
+    "description": "After-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "stOpen": "Where does Thomas stand? Open his page.",
+  "@stOpen": {
+    "description": "Change-workflow tutorial, scene 1: Contacts, Thomas Petit opens."
+  },
+  "stStatus": "Say how he feels about it: interested, thinking about it, or not now.",
+  "@stStatus": {
+    "description": "Change-workflow tutorial, scene 2: Where it stands, Thinking about it picked."
+  },
+  "stChange": "His workflow doesn't fit? Change it from the menu.",
+  "@stChange": {
+    "description": "Change-workflow tutorial, scene 3: the ⋯ menu, Change workflow."
+  },
+  "stPick": "Pick another one, and save.",
+  "@stPick": {
+    "description": "Change-workflow tutorial, scene 4: another workflow picked in Follow with, then the sheet's button."
+  },
+  "stClose": "His new first step is waiting for you.",
+  "@stClose": {
+    "description": "Change-workflow tutorial, scene 5: closing line, his page on the new workflow's first step."
+  },
+  "textChangeWorkflowTitle": "The right path for each person",
+  "@textChangeWorkflowTitle": {
+    "description": "Change-workflow tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
