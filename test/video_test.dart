@@ -14,6 +14,7 @@ import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
+import 'package:loomia/features/calendar/presentation/month_grid.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
@@ -316,8 +317,20 @@ void main() {
       (video) => {
         'evOpen': () async {
           await video.hold(0.6);
-          // ponytail: on the 1st, yesterday is in last month's greyed row.
-          await video.tap(find.text('${yesterday.day}').last);
+          // Yesterday in its own month: the grid repeats day numbers from
+          // the months around it.
+          if (yesterday.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarPreviousMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, yesterday),
+            ),
+          );
           await video.hold(0.4);
           await video.tap(find.text(evening).last);
         },
