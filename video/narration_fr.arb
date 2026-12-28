@@ -15,5 +15,11 @@
   "addName": "Tape son nom, et comment le joindre : téléphone, e-mail ou Instagram.",
   "addStage": "Choisis où elle en est. En prospect, elle démarre ton parcours Échantillons.",
   "addSave": "Enregistre. Sa première étape t’attend déjà.",
-  "textAddSomeoneTitle": "Ajoute quelqu’un en quelques secondes"
+  "textAddSomeoneTitle": "Ajoute quelqu’un en quelques secondes",
+  "stepOpen": "Chaque personne que tu suis a une prochaine étape. Ouvre Claire pour voir la sienne.",
+  "stepTick": "Premier message envoyé ? Coche-le. L’étape suivante arrive, avec sa date.",
+  "stepSheet": "Touche une étape pour la renommer, la décaler ou la passer.",
+  "stepWorkflow": "Ou regarde tout son parcours, et où elle en est.",
+  "stepClose": "Une étape à la fois, et personne n’est oublié.",
+  "textNextStepTitle": "Toujours savoir quoi faire ensuite"
 }

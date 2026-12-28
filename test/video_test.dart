@@ -11,6 +11,7 @@ import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -98,6 +99,41 @@ void main() {
       },
     );
   });
+  testWidgets('next step tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'nextStep',
+      Routes.contacts,
+      (video) => {
+        'stepOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text('Claire Dubois'));
+        },
+        'stepTick': () async {
+          await video.hold(1.2);
+          await video.tap(
+            find.descendant(
+              of: find.byType(NextStepCard),
+              matching: find.byType(TickRing),
+            ),
+          );
+        },
+        'stepSheet': () async {
+          await video.tap(
+            find.descendant(
+              of: find.byType(NextStepCard),
+              matching: find.byType(ActionItem),
+            ),
+          );
+        },
+        'stepWorkflow': () async {
+          await video.tap(find.text(l10n.stepActionSeeWorkflow));
+        },
+        'stepClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),

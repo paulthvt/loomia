@@ -63,5 +63,29 @@
   "textAddSomeoneTitle": "Add someone in seconds",
   "@textAddSomeoneTitle": {
     "description": "Add-someone tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "stepOpen": "Everyone you follow has a next step. Open Claire to see hers.",
+  "@stepOpen": {
+    "description": "Next-step tutorial, scene 1: Contacts, Claire Dubois opens on her Next step card."
+  },
+  "stepTick": "Sent her first message? Tick it. The next step comes up, with its day.",
+  "@stepTick": {
+    "description": "Next-step tutorial, scene 2: the step ticked, the second step of her workflow slides in."
+  },
+  "stepSheet": "Tap a step to rename it, move it to another day, or skip it.",
+  "@stepSheet": {
+    "description": "Next-step tutorial, scene 3: the step card opens its sheet."
+  },
+  "stepWorkflow": "Or see her whole workflow, and where she stands.",
+  "@stepWorkflow": {
+    "description": "Next-step tutorial, scene 4: See the workflow opens her workflow, step by step."
+  },
+  "stepClose": "One step at a time, nobody slips through the cracks.",
+  "@stepClose": {
+    "description": "Next-step tutorial, scene 5: closing line, the workflow stays on screen."
+  },
+  "textNextStepTitle": "Always know what comes next",
+  "@textNextStepTitle": {
+    "description": "Next-step tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
