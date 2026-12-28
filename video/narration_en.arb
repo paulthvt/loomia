@@ -187,5 +187,29 @@
   "textAfterEventTitle": "After an event",
   "@textAfterEventTitle": {
     "description": "After-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "stOpen": "Where does Thomas stand? Open his page.",
+  "@stOpen": {
+    "description": "Change-workflow tutorial, scene 1: Contacts, Thomas Petit opens."
+  },
+  "stStatus": "Say how he feels about it: interested, thinking about it, or not now.",
+  "@stStatus": {
+    "description": "Change-workflow tutorial, scene 2: Where it stands, Thinking about it picked."
+  },
+  "stChange": "His workflow doesn't fit? Change it from the menu.",
+  "@stChange": {
+    "description": "Change-workflow tutorial, scene 3: the ⋯ menu, Change workflow."
+  },
+  "stPick": "Pick another one, and save.",
+  "@stPick": {
+    "description": "Change-workflow tutorial, scene 4: another workflow picked in Follow with, then the sheet's button."
+  },
+  "stClose": "His new first step is waiting for you.",
+  "@stClose": {
+    "description": "Change-workflow tutorial, scene 5: closing line, his page on the new workflow's first step."
+  },
+  "textChangeWorkflowTitle": "The right path for each person",
+  "@textChangeWorkflowTitle": {
+    "description": "Change-workflow tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

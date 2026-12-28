@@ -46,5 +46,11 @@
   "evThere": "Indique qui était là. Décoche ceux qui l’ont manqué.",
   "evDone": "Touche Terminé : tu vois qui est venu, et qui l’a manqué.",
   "evThank": "Puis envoie ton merci, et coche-le.",
-  "textAfterEventTitle": "Après un événement"
+  "textAfterEventTitle": "Après un événement",
+  "stOpen": "Où en est Thomas ? Ouvre sa fiche.",
+  "stStatus": "Indique où il en est : intéressé, en réflexion, ou pas maintenant.",
+  "stChange": "Son parcours ne lui convient pas ? Change-le depuis le menu.",
+  "stPick": "Choisis-en un autre, et enregistre.",
+  "stClose": "Sa nouvelle première étape t’attend.",
+  "textChangeWorkflowTitle": "Le bon parcours pour chacun"
 }

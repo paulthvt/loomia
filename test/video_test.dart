@@ -355,6 +355,41 @@ void main() {
     );
   });
 
+  testWidgets('change workflow tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'changeWorkflow',
+      Routes.contacts,
+      (video) => {
+        'stOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text('Thomas Petit'));
+        },
+        'stStatus': () async {
+          await video.hold(1.5);
+          await video.tap(find.text(l10n.statusThinking));
+        },
+        'stChange': () async {
+          await video.tap(find.byTooltip(l10n.contactMore).first);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.contactChangeWorkflow));
+        },
+        'stPick': () async {
+          await video.hold(0.6);
+          await video.tap(
+            find.widgetWithText(
+              RadioListTile<String>,
+              sampleWorkflows(_lang).first.name,
+            ),
+          );
+          await video.hold(0.4);
+          await video.tap(find.byType(FilledButton).last);
+        },
+        'stClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
