@@ -1,13 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
 import 'package:loomia/core/ui/action_item.dart';
+import 'package:loomia/core/ui/labeled_field.dart';
+import 'package:loomia/core/ui/pick_day.dart';
+import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/presentation/next_step_section.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +24,7 @@ import 'features/auth/fake_auth_repository.dart';
 import 'features/calendar/fake_event_repository.dart';
 import 'features/contacts/fake_activity_repository.dart';
 import 'features/contacts/fake_people_repository.dart';
+import 'features/messages/fake_message_template_repository.dart';
 import 'features/workflows/fake_event_workflow_repository.dart';
 import 'features/workflows/fake_workflow_repository.dart';
 import 'load_fonts.dart';
@@ -95,6 +104,180 @@ void main() {
       },
     );
   });
+  testWidgets('next step tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'nextStep',
+      Routes.contacts,
+      (video) => {
+        'stepOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text('Claire Dubois'));
+        },
+        'stepTick': () async {
+          await video.hold(1.2);
+          await video.tap(
+            find.descendant(
+              of: find.byType(NextStepCard),
+              matching: find.byType(TickRing),
+            ),
+          );
+        },
+        'stepSheet': () async {
+          await video.tap(
+            find.descendant(
+              of: find.byType(NextStepCard),
+              matching: find.byType(ActionItem),
+            ),
+          );
+        },
+        'stepWorkflow': () async {
+          await video.tap(find.text(l10n.stepActionSeeWorkflow));
+        },
+        'stepClose': () async {},
+      },
+    );
+  });
+
+  testWidgets('message tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'message',
+      Routes.contacts,
+      (video) => {
+        'msgOpen': () async {
+          await video.hold(0.6);
+          await video.tap(find.text('Marie Dupont'));
+          await video.hold(0.3);
+          await video.tap(find.text(l10n.contactMessage).first);
+        },
+        'msgPick': () async {
+          await video.hold(1.5);
+          await video.tap(find.text(sampleTemplates(_lang).first.name));
+        },
+        'msgEdit': () async {
+          await video.tap(find.byType(TextField).last);
+        },
+        'msgSend': () async {
+          await video.tap(find.byTooltip(l10n.messageMore));
+        },
+        'msgClose': () async {},
+      },
+    );
+  });
+
+  testWidgets('know them tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder save() => find.text(
+      MaterialLocalizations.of(tester.element(find.byType(Scaffold).first))
+          .saveButtonLabel,
+    );
+    Finder action(String section, String label) => find.descendant(
+      of: find.widgetWithText(SectionHeader, section),
+      matching: find.text(label),
+    );
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'knowThem',
+      Routes.contacts,
+      (video) => {
+        'knowOpen': () async {
+          await video.hold(1.5);
+          await video.tap(find.text('Sarah Martin'));
+        },
+        'knowTag': () async {
+          await video.tap(find.text(l10n.tagsAdd));
+          await video.hold(0.5);
+          await video.type(find.byType(TextField).last, 'Yoga');
+          await video.tap(find.text(l10n.tagsCreate('Yoga')));
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.tagsDone));
+        },
+        'knowDate': () async {
+          await video.tap(
+            action(l10n.contactSectionDates, l10n.contactDatesAdd),
+          );
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.dateBirthday));
+          await video.tap(find.text(l10n.dateDayValue(today())));
+          await video.hold(0.5);
+          await video.tap(find.text('14'));
+          await video.tap(
+            find.text(
+              MaterialLocalizations.of(tester.element(find.text('14')))
+                  .okButtonLabel,
+            ),
+          );
+          await video.hold(0.5);
+          await video.tap(save().last);
+        },
+        'knowNotes': () async {
+          await video.tap(action(l10n.contactSectionInfo, l10n.contactEdit));
+          await video.hold(0.5);
+          await video.reveal(field(l10n.factNotes));
+          await video.tap(field(l10n.factNotes));
+          await video.hold(0.5);
+          await video.type(
+            field(l10n.factNotes),
+            _say('Loves citrus scents. Two kids.'),
+          );
+          await video.tap(save().last);
+        },
+        'knowCustomer': () async {
+          await video.tap(find.byTooltip(l10n.contactMore).first);
+          await video.hold(0.5);
+          await video.tap(find.text(moveToLabel(l10n, Stage.customer)));
+          await video.hold(0.6);
+          await video.tap(
+            find.widgetWithText(
+              FilledButton,
+              moveToLabel(l10n, Stage.customer),
+            ),
+          );
+        },
+        'knowClose': () async {},
+      },
+    );
+  });
+
+  testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(TextFormField),
+    );
+    await _record(
+      tester,
+      'addSomeone',
+      Routes.contacts,
+      (video) => {
+        'addOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.byTooltip(l10n.createPerson).first);
+        },
+        'addName': () async {
+          await video.type(field(l10n.addPersonName), 'Julie Moreau');
+          await video.tap(field(l10n.addPersonReach));
+          // Reserved by ARCEP for fiction, as in the sample book.
+          await video.type(field(l10n.addPersonReach), '06 39 98 45 67');
+        },
+        'addStage': () async {
+          await video.tap(find.widgetWithText(ChoiceChip, l10n.stageProspect));
+        },
+        'addSave': () async {
+          await video.tap(
+            find.widgetWithText(
+              FilledButton,
+              MaterialLocalizations.of(tester.element(find.byType(Form)))
+                  .saveButtonLabel,
+            ),
+          );
+        },
+      },
+    );
+  });
 }
 
 /// Plays [scenes] on the app opened at [path], each held as long as its
@@ -116,10 +299,13 @@ Future<void> _record(
     tester,
     size: _size,
     pixelRatio: _ratio,
-    people: FakePeopleRepository(sampleBook(_lang))..activities = activities,
+    people: FakePeopleRepository(sampleBook(_lang))
+      ..activities = activities
+      ..addedOn = today(),
     activities: activities,
     events: FakeEventRepository(sampleEvents(_lang)),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
+    messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
     auth: FakeAuthRepository()
       ..session = true
@@ -149,6 +335,8 @@ Future<void> _record(
 String _say(String english) => switch (_lang) {
   'fr' => const {
     'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
+    'Loves citrus scents. Two kids.':
+        'Adore les senteurs d’agrumes. Deux enfants.',
   }[english]!,
   _ => english,
 };
@@ -161,6 +349,10 @@ const _fps = 30;
 /// Silence after each line, before the next scene.
 const _gap = 0.7;
 
+/// Frames for the finger to fade in or out, and for a tap's ripple.
+const _fade = 5;
+const _ripple = 11;
+
 /// The frames, piped to ffmpeg as raw RGBA, with a finger drawn where a tap
 /// lands.
 class _Video {
@@ -169,8 +361,16 @@ class _Video {
   final WidgetTester tester;
   final Process ffmpeg;
   int frames = 0;
+
+  /// Where the finger is, and the frame it has faded out by: a tap soon
+  /// after glides there from here instead of popping up.
   Offset? _finger;
   int _fingerUntil = 0;
+  int _fingerFrom = 0;
+  bool _pressed = false;
+
+  /// Where each tap landed, and when: a ring that grows and fades.
+  final _ripples = <(Offset, int)>[];
 
   double get seconds => frames / _fps;
 
@@ -208,18 +408,44 @@ class _Video {
   Future<void> frame() async {
     await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
     final finger = frames < _fingerUntil ? _finger : null;
+    // Fades in over a few frames, and out over the last few.
+    final shown = finger == null
+        ? 0.0
+        : [
+            (frames - _fingerFrom + 1) / _fade,
+            (_fingerUntil - frames) / _fade,
+            1.0,
+          ].reduce(math.min);
+    final radius = (_pressed ? 18.0 : 22.0) * _ratio;
+    _ripples.removeWhere((ripple) => frames - ripple.$2 >= _ripple);
+    final ripples = [
+      for (final (at, from) in _ripples) (at, (frames - from) / _ripple),
+    ];
     await tester.runAsync(() async {
       final screen = await captureImage(
         find.byType(MaterialApp).evaluate().single,
       );
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..drawImage(screen, Offset.zero, Paint());
+      for (final (at, t) in ripples) {
+        _ring(canvas, at * _ratio, (22 + 26 * t) * _ratio, 1 - t);
+      }
       if (finger != null) {
-        canvas.drawCircle(
-          finger * _ratio,
-          22 * _ratio,
-          Paint()..color = const Color(0x553A2A2E),
-        );
+        // White with a dark rim: seen on the gradient and on white cards.
+        canvas
+          ..drawCircle(
+            finger * _ratio,
+            radius,
+            Paint()..color = Color.fromRGBO(255, 255, 255, 0.55 * shown),
+          )
+          ..drawCircle(
+            finger * _ratio,
+            radius,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2 * _ratio
+              ..color = Color.fromRGBO(32, 27, 22, 0.55 * shown),
+          );
       }
       final image = await recorder.endRecording().toImage(
         screen.width,
@@ -238,12 +464,43 @@ class _Video {
     }
   }
 
-  /// The finger shows a beat before the tap and a beat after.
+  /// The finger glides to [target] (or shows there, after a pause),
+  /// rests, presses, and lifts with a ripple.
   Future<void> tap(Finder target) async {
-    _finger = tester.getCenter(target);
-    _fingerUntil = frames + (0.6 * _fps).round();
-    await hold(0.25);
+    final to = tester.getCenter(target);
+    final from = frames < _fingerUntil ? _finger : null;
+    if (from == null) {
+      _fingerFrom = frames;
+      _finger = to;
+      _fingerUntil = 1 << 30;
+    } else {
+      _fingerUntil = 1 << 30;
+      final steps = (0.45 * _fps).round();
+      for (var i = 1; i <= steps; i++) {
+        _finger = Offset.lerp(from, to, Curves.easeInOut.transform(i / steps));
+        await frame();
+      }
+    }
+    await hold(0.4);
+    _pressed = true;
+    await hold(0.1);
     await tester.tap(target);
+    _pressed = false;
+    _ripples.add((to, frames));
+    _fingerUntil = frames + (0.5 * _fps).round();
+  }
+
+  /// Scrolls [target] into view, as a finger would.
+  Future<void> reveal(Finder target) async {
+    unawaited(
+      Scrollable.ensureVisible(
+        tester.element(target),
+        alignment: 0.4,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      ),
+    );
+    await hold(0.8);
   }
 
   /// Types [text] into [field] a few letters a frame, as a person would.
@@ -254,6 +511,26 @@ class _Video {
     }
     await tester.enterText(field, text);
     await hold(0.3);
+  }
+
+  static void _ring(Canvas canvas, Offset at, double radius, double alpha) {
+    canvas
+      ..drawCircle(
+        at,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4 * _ratio
+          ..color = Color.fromRGBO(255, 255, 255, 0.7 * alpha),
+      )
+      ..drawCircle(
+        at,
+        radius + 2 * _ratio,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 * _ratio
+          ..color = Color.fromRGBO(32, 27, 22, 0.35 * alpha),
+      );
   }
 
   Future<void> finish() async {

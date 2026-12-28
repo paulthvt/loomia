@@ -43,5 +43,101 @@
   "textFollowUpTitle": "Never forget a follow-up",
   "@textFollowUpTitle": {
     "description": "Follow-up tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "addOpen": "Met someone new? In Contacts, tap plus to add them.",
+  "@addOpen": {
+    "description": "Add-someone tutorial, scene 1: Contacts, the + of the bar opens Add someone."
+  },
+  "addName": "Type their name, and how to reach them: a phone, an email or Instagram.",
+  "@addName": {
+    "description": "Add-someone tutorial, scene 2: the name and the phone typed in."
+  },
+  "addStage": "Pick where they stand. As a prospect, she starts your Samples workflow.",
+  "@addStage": {
+    "description": "Add-someone tutorial, scene 3: the Prospect chip; Start their workflow shows the Samples workflow (sample data name, translated with it)."
+  },
+  "addSave": "Save. Her first step is already waiting for you.",
+  "@addSave": {
+    "description": "Add-someone tutorial, scene 4: saved, her page opens on her first step."
+  },
+  "textAddSomeoneTitle": "Add someone in seconds",
+  "@textAddSomeoneTitle": {
+    "description": "Add-someone tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "stepOpen": "Everyone you follow has a next step. Open Claire to see hers.",
+  "@stepOpen": {
+    "description": "Next-step tutorial, scene 1: Contacts, Claire Dubois opens on her Next step card."
+  },
+  "stepTick": "Sent her first message? Tick it. The next step comes up, with its day.",
+  "@stepTick": {
+    "description": "Next-step tutorial, scene 2: the step ticked, the second step of her workflow slides in."
+  },
+  "stepSheet": "Tap a step to rename it, move it to another day, or skip it.",
+  "@stepSheet": {
+    "description": "Next-step tutorial, scene 3: the step card opens its sheet."
+  },
+  "stepWorkflow": "Or see her whole workflow, and where she stands.",
+  "@stepWorkflow": {
+    "description": "Next-step tutorial, scene 4: See the workflow opens her workflow, step by step."
+  },
+  "stepClose": "One step at a time, nobody slips through the cracks.",
+  "@stepClose": {
+    "description": "Next-step tutorial, scene 5: closing line, the workflow stays on screen."
+  },
+  "textNextStepTitle": "Always know what comes next",
+  "@textNextStepTitle": {
+    "description": "Next-step tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "msgOpen": "Writing to Marie? On her page, tap Message.",
+  "@msgOpen": {
+    "description": "Message tutorial, scene 1: Contacts, Marie Dupont, then Message opens the template list."
+  },
+  "msgPick": "Pick a template. Her first name and yours are already in.",
+  "@msgPick": {
+    "description": "Message tutorial, scene 2: a template picked, filled with her name and the user's."
+  },
+  "msgEdit": "Change anything you like. The template itself stays as it is.",
+  "@msgEdit": {
+    "description": "Message tutorial, scene 3: a tap in the text, which can be edited before sending."
+  },
+  "msgSend": "Then send it on WhatsApp, by text, or with another app.",
+  "@msgSend": {
+    "description": "Message tutorial, scene 4: the arrow next to the send button lists the other ways to send."
+  },
+  "msgClose": "The right words, ready in seconds.",
+  "@msgClose": {
+    "description": "Message tutorial, scene 5: closing line."
+  },
+  "textMessageTitle": "The right words, every time",
+  "@textMessageTitle": {
+    "description": "Message tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "knowOpen": "The more you know about someone, the better you can help. Open Sarah.",
+  "@knowOpen": {
+    "description": "Know-them tutorial, scene 1: Contacts, Sarah Martin opens."
+  },
+  "knowTag": "Tag her, to find her again in a tap.",
+  "@knowTag": {
+    "description": "Know-them tutorial, scene 2: Add tag, a new tag typed and created, Done."
+  },
+  "knowDate": "Add her birthday. Loomia reminds you when it comes.",
+  "@knowDate": {
+    "description": "Know-them tutorial, scene 3: Dates, Add, Birthday, a day picked, Save."
+  },
+  "knowNotes": "Note what matters to her.",
+  "@knowNotes": {
+    "description": "Know-them tutorial, scene 4: Info, Edit, a note typed, Save."
+  },
+  "knowCustomer": "She ordered? Move her to customers. Her new workflow starts right away.",
+  "@knowCustomer": {
+    "description": "Know-them tutorial, scene 5: the ⋯ menu, Move to customers, then the sheet's button."
+  },
+  "knowClose": "Everything about her, in one place.",
+  "@knowClose": {
+    "description": "Know-them tutorial, scene 6: closing line, her page."
+  },
+  "textKnowThemTitle": "Know them better",
+  "@textKnowThemTitle": {
+    "description": "Know-them tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
