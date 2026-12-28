@@ -163,5 +163,29 @@
   "textWorkflowsTitle": "Your workflows, your way",
   "@textWorkflowsTitle": {
     "description": "Workflows tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "evOpen": "After an event, open it from your calendar.",
+  "@evOpen": {
+    "description": "After-event tutorial, scene 1: Calendar, yesterday, the product evening opens."
+  },
+  "evChecklist": "Its checklist: the reminder before, the thank-you after.",
+  "@evChecklist": {
+    "description": "After-event tutorial, scene 2: the event's checklist, from its event workflow."
+  },
+  "evThere": "Mark who was there. Untick anyone who missed it.",
+  "@evThere": {
+    "description": "After-event tutorial, scene 3: Mark who was there, one person unticked."
+  },
+  "evDone": "Tap Done: you can see who came, and who missed it.",
+  "@evDone": {
+    "description": "After-event tutorial, scene 4: Done, each person shows was there or missed it."
+  },
+  "evThank": "Then send your thank-you, and tick it off.",
+  "@evThank": {
+    "description": "After-event tutorial, scene 5: the thank-you step ticked."
+  },
+  "textAfterEventTitle": "After an event",
+  "@textAfterEventTitle": {
+    "description": "After-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

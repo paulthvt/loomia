@@ -13,9 +13,11 @@ import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/core/ui/section_header.dart';
 import 'package:loomia/core/ui/tick_ring.dart';
 import 'package:loomia/features/auth/domain/account.dart';
+import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -289,6 +291,57 @@ void main() {
     );
   });
 
+  testWidgets('after event tutorial', skip: _lang.isEmpty, (tester) async {
+    final yesterday = addDays(today(), -1);
+    final evening = _say('Product evening');
+    await _record(
+      tester,
+      'afterEvent',
+      Routes.calendar,
+      events: [
+        CalendarEvent(
+          id: 'yesterday',
+          title: evening,
+          startsAt: yesterday.add(const Duration(hours: 19)),
+          endsAt: yesterday.add(const Duration(hours: 21)),
+          place: 'Studio Lumière, Lyon',
+          eventWorkflowId: 'workshop',
+          attendees: const [
+            Attendee(personId: 'marie'),
+            Attendee(personId: 'sarah'),
+            Attendee(personId: 'claire'),
+          ],
+        ),
+      ],
+      (video) => {
+        'evOpen': () async {
+          await video.hold(0.6);
+          // ponytail: on the 1st, yesterday is in last month's greyed row.
+          await video.tap(find.text('${yesterday.day}').last);
+          await video.hold(0.4);
+          await video.tap(find.text(evening).last);
+        },
+        'evChecklist': () async {},
+        'evThere': () async {
+          await video.tap(find.text(l10n.eventMarkWhoWasThere));
+          await video.hold(0.6);
+          await video.tap(find.text('Claire Dubois').last);
+        },
+        'evDone': () async {
+          await video.tap(find.text(l10n.eventMarkDone(2)));
+        },
+        'evThank': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find.byTooltip(
+              l10n.eventStepTick(_say('Send a thank-you and the notes')),
+            ),
+          );
+        },
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -333,8 +386,9 @@ Future<void> _record(
   WidgetTester tester,
   String name,
   String path,
-  Map<String, Future<void> Function()> Function(_Video video) scenes,
-) async {
+  Map<String, Future<void> Function()> Function(_Video video) scenes, {
+  List<CalendarEvent> events = const [],
+}) async {
   const lang = 'build/video/$_lang';
   final dir = '$lang/$name';
   final durations = (jsonDecode(
@@ -349,7 +403,7 @@ Future<void> _record(
       ..activities = activities
       ..addedOn = today(),
     activities: activities,
-    events: FakeEventRepository(sampleEvents(_lang)),
+    events: FakeEventRepository([...sampleEvents(_lang), ...events]),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
     messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
@@ -383,6 +437,8 @@ String _say(String english) => switch (_lang) {
     'Sent her the autumn catalogue': 'Catalogue d’automne envoyé',
     'Loves citrus scents. Two kids.':
         'Adore les senteurs d’agrumes. Deux enfants.',
+    'Product evening': 'Soirée découverte',
+    'Send a thank-you and the notes': 'Envoyer un merci et les notes',
     'Check in after a week': 'Prendre des nouvelles après une semaine',
   }[english]!,
   _ => english,

@@ -40,5 +40,11 @@
   "wfAdd": "Ajoute une étape : quoi faire, et combien de jours après la précédente.",
   "wfMessage": "Relie un modèle de message : il sera prêt à envoyer le jour venu.",
   "wfSave": "Enregistre. Loomia te la propose au bon moment.",
-  "textWorkflowsTitle": "Tes parcours, à ta façon"
+  "textWorkflowsTitle": "Tes parcours, à ta façon",
+  "evOpen": "Après un événement, ouvre-le depuis ton calendrier.",
+  "evChecklist": "Sa liste : le rappel avant, le merci après.",
+  "evThere": "Indique qui était là. Décoche ceux qui l’ont manqué.",
+  "evDone": "Touche Terminé : tu vois qui est venu, et qui l’a manqué.",
+  "evThank": "Puis envoie ton merci, et coche-le.",
+  "textAfterEventTitle": "Après un événement"
 }
