@@ -211,5 +211,25 @@
   "textChangeWorkflowTitle": "The right path for each person",
   "@textChangeWorkflowTitle": {
     "description": "Change-workflow tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "imOpen": "People already in your phone? In Contacts, tap import.",
+  "@imOpen": {
+    "description": "Import tutorial, scene 1: Contacts, the import button opens the phone's contacts."
+  },
+  "imPick": "Tick the ones you want. Anyone already in Loomia is marked.",
+  "@imPick": {
+    "description": "Import tutorial, scene 2: three people ticked; Marie is already in Loomia."
+  },
+  "imStage": "Add them as prospects, and start their workflow.",
+  "@imStage": {
+    "description": "Import tutorial, scene 3: the Import sheet, Prospect, Start their workflow."
+  },
+  "imClose": "Everyone is in, ready for a first step.",
+  "@imClose": {
+    "description": "Import tutorial, scene 4: closing line, Contacts with the new people."
+  },
+  "textImportTitle": "Bring your contacts in",
+  "@textImportTitle": {
+    "description": "Import tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
