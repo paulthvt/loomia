@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +162,10 @@ const _fps = 30;
 /// Silence after each line, before the next scene.
 const _gap = 0.7;
 
+/// Frames for the finger to fade in or out, and for a tap's ripple.
+const _fade = 5;
+const _ripple = 11;
+
 /// The frames, piped to ffmpeg as raw RGBA, with a finger drawn where a tap
 /// lands.
 class _Video {
@@ -169,8 +174,16 @@ class _Video {
   final WidgetTester tester;
   final Process ffmpeg;
   int frames = 0;
+
+  /// Where the finger is, and the frame it has faded out by: a tap soon
+  /// after glides there from here instead of popping up.
   Offset? _finger;
   int _fingerUntil = 0;
+  int _fingerFrom = 0;
+  bool _pressed = false;
+
+  /// Where each tap landed, and when: a ring that grows and fades.
+  final _ripples = <(Offset, int)>[];
 
   double get seconds => frames / _fps;
 
@@ -208,18 +221,44 @@ class _Video {
   Future<void> frame() async {
     await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
     final finger = frames < _fingerUntil ? _finger : null;
+    // Fades in over a few frames, and out over the last few.
+    final shown = finger == null
+        ? 0.0
+        : [
+            (frames - _fingerFrom + 1) / _fade,
+            (_fingerUntil - frames) / _fade,
+            1.0,
+          ].reduce(math.min);
+    final radius = (_pressed ? 18.0 : 22.0) * _ratio;
+    _ripples.removeWhere((ripple) => frames - ripple.$2 >= _ripple);
+    final ripples = [
+      for (final (at, from) in _ripples) (at, (frames - from) / _ripple),
+    ];
     await tester.runAsync(() async {
       final screen = await captureImage(
         find.byType(MaterialApp).evaluate().single,
       );
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..drawImage(screen, Offset.zero, Paint());
+      for (final (at, t) in ripples) {
+        _ring(canvas, at * _ratio, (22 + 26 * t) * _ratio, 1 - t);
+      }
       if (finger != null) {
-        canvas.drawCircle(
-          finger * _ratio,
-          22 * _ratio,
-          Paint()..color = const Color(0x553A2A2E),
-        );
+        // White with a dark rim: seen on the gradient and on white cards.
+        canvas
+          ..drawCircle(
+            finger * _ratio,
+            radius,
+            Paint()..color = Color.fromRGBO(255, 255, 255, 0.55 * shown),
+          )
+          ..drawCircle(
+            finger * _ratio,
+            radius,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2 * _ratio
+              ..color = Color.fromRGBO(32, 27, 22, 0.55 * shown),
+          );
       }
       final image = await recorder.endRecording().toImage(
         screen.width,
@@ -238,12 +277,30 @@ class _Video {
     }
   }
 
-  /// The finger shows a beat before the tap and a beat after.
+  /// The finger glides to [target] (or shows there, after a pause),
+  /// rests, presses, and lifts with a ripple.
   Future<void> tap(Finder target) async {
-    _finger = tester.getCenter(target);
-    _fingerUntil = frames + (0.6 * _fps).round();
-    await hold(0.25);
+    final to = tester.getCenter(target);
+    final from = frames < _fingerUntil ? _finger : null;
+    if (from == null) {
+      _fingerFrom = frames;
+      _finger = to;
+      _fingerUntil = 1 << 30;
+    } else {
+      _fingerUntil = 1 << 30;
+      final steps = (0.45 * _fps).round();
+      for (var i = 1; i <= steps; i++) {
+        _finger = Offset.lerp(from, to, Curves.easeInOut.transform(i / steps));
+        await frame();
+      }
+    }
+    await hold(0.4);
+    _pressed = true;
+    await hold(0.1);
     await tester.tap(target);
+    _pressed = false;
+    _ripples.add((to, frames));
+    _fingerUntil = frames + (0.9 * _fps).round();
   }
 
   /// Types [text] into [field] a few letters a frame, as a person would.
@@ -254,6 +311,26 @@ class _Video {
     }
     await tester.enterText(field, text);
     await hold(0.3);
+  }
+
+  static void _ring(Canvas canvas, Offset at, double radius, double alpha) {
+    canvas
+      ..drawCircle(
+        at,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4 * _ratio
+          ..color = Color.fromRGBO(255, 255, 255, 0.7 * alpha),
+      )
+      ..drawCircle(
+        at,
+        radius + 2 * _ratio,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 * _ratio
+          ..color = Color.fromRGBO(32, 27, 22, 0.35 * alpha),
+      );
   }
 
   Future<void> finish() async {
