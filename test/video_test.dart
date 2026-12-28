@@ -20,6 +20,7 @@ import 'features/auth/fake_auth_repository.dart';
 import 'features/calendar/fake_event_repository.dart';
 import 'features/contacts/fake_activity_repository.dart';
 import 'features/contacts/fake_people_repository.dart';
+import 'features/messages/fake_message_template_repository.dart';
 import 'features/workflows/fake_event_workflow_repository.dart';
 import 'features/workflows/fake_workflow_repository.dart';
 import 'load_fonts.dart';
@@ -134,6 +135,33 @@ void main() {
     );
   });
 
+  testWidgets('message tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'message',
+      Routes.contacts,
+      (video) => {
+        'msgOpen': () async {
+          await video.hold(0.6);
+          await video.tap(find.text('Marie Dupont'));
+          await video.hold(0.3);
+          await video.tap(find.text(l10n.contactMessage).first);
+        },
+        'msgPick': () async {
+          await video.hold(1.5);
+          await video.tap(find.text(sampleTemplates(_lang).first.name));
+        },
+        'msgEdit': () async {
+          await video.tap(find.byType(TextField).last);
+        },
+        'msgSend': () async {
+          await video.tap(find.byTooltip(l10n.messageMore));
+        },
+        'msgClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -196,6 +224,7 @@ Future<void> _record(
     activities: activities,
     events: FakeEventRepository(sampleEvents(_lang)),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
+    messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
     auth: FakeAuthRepository()
       ..session = true

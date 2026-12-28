@@ -8,6 +8,7 @@ import 'package:loomia/core/ui/pick_day.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/contacts/domain/activity.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/messages/domain/message_template.dart';
 import 'package:loomia/features/workflows/domain/event_workflow.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/features/workflows/domain/workflow.dart';
@@ -29,7 +30,8 @@ List<Person> sampleBook([String language = 'en']) {
       stage: Stage.prospect,
       prospectStatus: ProspectStatus.thinking,
       // Reserved by ARCEP for fiction (décision 2018-0881): rings nobody.
-      phone: '06 39 98 12 34',
+      // International, so Message offers WhatsApp whatever the region.
+      phone: '+33 6 39 98 12 34',
       email: 'marie@example.com',
       needs: t('Gift ideas'),
       bio: t('Nurse'),
@@ -214,6 +216,43 @@ List<EventWorkflow> sampleEventWorkflows([String language = 'en']) {
             ),
         ],
       ),
+  ];
+}
+
+/// Three short message templates, in [language]: the starter set's run
+/// long for a video.
+List<MessageTemplate> sampleTemplates([String language = 'en']) {
+  final fr = language == 'fr';
+  return [
+    MessageTemplate(
+      id: 'samples',
+      name: fr ? 'Échantillons : premier message' : 'Samples: first message',
+      body: fr
+          ? 'Coucou {first_name} ! J’aimerais t’envoyer quelques échantillons '
+                'à essayer chez toi. Dis-moi ce qui t’intéresse, et je te '
+                'choisis les bons.\n\n{my_first_name}'
+          : "Hi {first_name}! I'd love to send you a few samples to try at "
+                "home. Tell me what you're after, and I'll pick the right "
+                'ones for you.\n\n{my_first_name}',
+    ),
+    MessageTemplate(
+      id: 'thanks',
+      name: fr ? 'Commande : merci' : 'Order: thank you',
+      body: fr
+          ? 'Merci pour ta commande, {first_name} ! Dis-moi comment ça se '
+                'passe.\n\n{my_first_name}'
+          : 'Thank you for your order, {first_name}! Tell me how you get on '
+                'with it.\n\n{my_first_name}',
+    ),
+    MessageTemplate(
+      id: 'news',
+      name: fr ? 'Nouvelles : prendre des nouvelles' : 'Catch-up: how are you',
+      body: fr
+          ? 'Coucou {first_name}, comment vas-tu ? Ça fait un moment, '
+                'j’aimerais avoir de tes nouvelles.\n\n{my_first_name}'
+          : "Hi {first_name}, how are you? It's been a while, I'd love to "
+                'hear your news.\n\n{my_first_name}',
+    ),
   ];
 }
 

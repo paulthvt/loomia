@@ -21,5 +21,11 @@
   "stepSheet": "Touche une étape pour la renommer, la décaler ou la passer.",
   "stepWorkflow": "Ou regarde tout son parcours, et où elle en est.",
   "stepClose": "Une étape à la fois, et personne n’est oublié.",
-  "textNextStepTitle": "Toujours savoir quoi faire ensuite"
+  "textNextStepTitle": "Toujours savoir quoi faire ensuite",
+  "msgOpen": "Tu veux écrire à Marie ? Sur sa fiche, touche Message.",
+  "msgPick": "Choisis un modèle. Son prénom et le tien sont déjà dedans.",
+  "msgEdit": "Modifie ce que tu veux : le modèle, lui, ne change pas.",
+  "msgSend": "Puis envoie-le sur WhatsApp, par SMS ou avec une autre appli.",
+  "msgClose": "Les bons mots, prêts en quelques secondes.",
+  "textMessageTitle": "Les bons mots, à chaque fois"
 }
