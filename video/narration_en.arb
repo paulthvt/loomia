@@ -231,5 +231,25 @@
   "textImportTitle": "Bring your contacts in",
   "@textImportTitle": {
     "description": "Import tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "plOpen": "Planning an event? In your calendar, pick its day and tap Add.",
+  "@plOpen": {
+    "description": "Plan-event tutorial, scene 1: Calendar, a day in three days, Add, Event."
+  },
+  "plType": "Give it a title and a type: its checklist comes with it.",
+  "@plType": {
+    "description": "Plan-event tutorial, scene 2: the title typed, the Workshop type picked."
+  },
+  "plPeople": "Add the people you're inviting.",
+  "@plPeople": {
+    "description": "Plan-event tutorial, scene 3: Add people, three picked."
+  },
+  "plSave": "Save. Loomia reminds you the day before, and the day after.",
+  "@plSave": {
+    "description": "Plan-event tutorial, scene 4: saved, the event page with its checklist."
+  },
+  "textPlanEventTitle": "Plan an event",
+  "@textPlanEventTitle": {
+    "description": "Plan-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

@@ -464,6 +464,78 @@ void main() {
     );
   });
 
+  testWidgets('plan event tutorial', skip: _lang.isEmpty, (tester) async {
+    final day = addDays(today(), 3);
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'planEvent',
+      Routes.calendar,
+      (video) => {
+        'plOpen': () async {
+          await video.hold(0.6);
+          if (day.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarNextMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, day),
+            ),
+          );
+          await video.hold(0.4);
+          await video.tap(find.text(l10n.calendarAdd).last);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.calendarAddEvent));
+        },
+        'plType': () async {
+          await video.hold(0.5);
+          await video.type(field(l10n.eventTitle), _say('Autumn workshop'));
+          await video.tap(find.text(l10n.eventTypeNone).last);
+          await video.hold(0.5);
+          await video.tap(
+            find.text(sampleEventWorkflows(_lang).first.name).last,
+          );
+        },
+        'plPeople': () async {
+          await video.tap(find.text(l10n.peoplePickerTitle).last);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.contactsFilterProspects).last);
+          await video.hold(0.6);
+          for (final name in [
+            'Claire Dubois',
+            'Marie Dupont',
+            'Sarah Martin',
+          ]) {
+            await video.tap(find.text(name).last);
+          }
+          await video.hold(0.3);
+          await video.tap(find.text(l10n.peoplePickerAdd(3)));
+        },
+        'plSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+          await video.hold(0.6);
+          await video.tap(find.text(_say('Autumn workshop')).last);
+        },
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -564,6 +636,7 @@ String _say(String english) => switch (_lang) {
     'Product evening': 'Soirée découverte',
     'Send a thank-you and the notes': 'Envoyer un merci et les notes',
     'Check in after a week': 'Prendre des nouvelles après une semaine',
+    'Autumn workshop': 'Atelier d’automne',
   }[english]!,
   _ => english,
 };
