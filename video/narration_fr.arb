@@ -52,5 +52,10 @@
   "stChange": "Son parcours ne lui convient pas ? Change-le depuis le menu.",
   "stPick": "Choisis-en un autre, et enregistre.",
   "stClose": "Sa nouvelle première étape t’attend.",
-  "textChangeWorkflowTitle": "Le bon parcours pour chacun"
+  "textChangeWorkflowTitle": "Le bon parcours pour chacun",
+  "imOpen": "Des contacts déjà dans ton téléphone ? Dans Contacts, touche importer.",
+  "imPick": "Coche ceux que tu veux. Ceux déjà dans Loomia sont signalés.",
+  "imStage": "Ajoute-les comme prospects, et démarre leur parcours.",
+  "imClose": "Tout le monde est là, prêt pour une première étape.",
+  "textImportTitle": "Importe tes contacts"
 }

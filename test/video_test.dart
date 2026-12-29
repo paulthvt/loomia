@@ -16,6 +16,7 @@ import 'package:loomia/features/auth/domain/account.dart';
 import 'package:loomia/features/calendar/domain/calendar_event.dart';
 import 'package:loomia/features/calendar/presentation/month_grid.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/domain/phone_contact.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
@@ -27,6 +28,7 @@ import 'features/auth/fake_auth_repository.dart';
 import 'features/calendar/fake_event_repository.dart';
 import 'features/contacts/fake_activity_repository.dart';
 import 'features/contacts/fake_people_repository.dart';
+import 'features/contacts/fake_phone_contacts_repository.dart';
 import 'features/messages/fake_message_template_repository.dart';
 import 'features/workflows/fake_event_workflow_repository.dart';
 import 'features/workflows/fake_workflow_repository.dart';
@@ -390,6 +392,78 @@ void main() {
     );
   });
 
+  testWidgets('import tutorial', skip: _lang.isEmpty, (tester) async {
+    await _record(
+      tester,
+      'import',
+      Routes.contacts,
+      // Reserved by ARCEP for fiction, as in the sample book; Marie is
+      // already in Loomia.
+      phone: [
+        (
+          name: 'Inès Garnier',
+          phone: '06 39 98 22 11',
+          email: null,
+          photo: null,
+        ),
+        (
+          name: 'Julien Robert',
+          phone: '06 39 98 33 22',
+          email: null,
+          photo: null,
+        ),
+        (
+          name: 'Marie Dupont',
+          phone: '06 39 98 12 34',
+          email: null,
+          photo: null,
+        ),
+        (
+          name: 'Nadia Lefèvre',
+          phone: null,
+          email: 'nadia@example.com',
+          photo: null,
+        ),
+        (
+          name: 'Paul Mercier',
+          phone: '06 39 98 55 66',
+          email: null,
+          photo: null,
+        ),
+      ],
+      (video) => {
+        'imOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.byTooltip(l10n.contactsImport));
+        },
+        'imPick': () async {
+          await video.hold(0.6);
+          for (final name in [
+            'Inès Garnier',
+            'Julien Robert',
+            'Nadia Lefèvre',
+          ]) {
+            await video.tap(find.text(name));
+          }
+        },
+        'imStage': () async {
+          await video.tap(find.text(l10n.importAction(3)));
+          await video.hold(0.6);
+          await video.tap(find.widgetWithText(ChoiceChip, l10n.stageProspect));
+          if (!tester
+              .widget<SwitchListTile>(find.byType(SwitchListTile))
+              .value) {
+            await video.tap(find.byType(SwitchListTile));
+          }
+          await video.tap(
+            find.widgetWithText(FilledButton, l10n.importConfirm),
+          );
+        },
+        'imClose': () async {},
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -436,6 +510,7 @@ Future<void> _record(
   String path,
   Map<String, Future<void> Function()> Function(_Video video) scenes, {
   List<CalendarEvent> events = const [],
+  List<PhoneContact> phone = const [],
 }) async {
   const lang = 'build/video/$_lang';
   final dir = '$lang/$name';
@@ -454,6 +529,7 @@ Future<void> _record(
     events: FakeEventRepository([...sampleEvents(_lang), ...events]),
     workflows: FakeWorkflowRepository(sampleWorkflows(_lang)),
     messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
+    phoneContacts: FakePhoneContactsRepository(phone),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
     auth: FakeAuthRepository()
       ..session = true
