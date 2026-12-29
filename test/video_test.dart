@@ -536,6 +536,49 @@ void main() {
     );
   });
 
+  testWidgets('tasks tutorial', skip: _lang.isEmpty, (tester) async {
+    final task = _say('Bring Lucas his refill');
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'tasks',
+      Routes.today,
+      (video) => {
+        'tkOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.byTooltip(l10n.taskNewTitle));
+        },
+        'tkWhat': () async {
+          await video.hold(0.5);
+          await video.type(field(l10n.taskTitle), task);
+          await video.tap(find.text(l10n.taskAboutNobody));
+          await video.hold(0.6);
+          await video.tap(find.text('Lucas Martin').last);
+        },
+        'tkSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+          await video.hold(0.6);
+          await video.reveal(find.text(task));
+        },
+        'tkTick': () async {
+          await video.tap(find.byTooltip(l10n.nextStepMarkDone(task)));
+        },
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -637,6 +680,7 @@ String _say(String english) => switch (_lang) {
     'Send a thank-you and the notes': 'Envoyer un merci et les notes',
     'Check in after a week': 'Prendre des nouvelles après une semaine',
     'Autumn workshop': 'Atelier d’automne',
+    'Bring Lucas his refill': 'Apporter sa recharge à Lucas',
   }[english]!,
   _ => english,
 };

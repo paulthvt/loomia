@@ -251,5 +251,25 @@
   "textPlanEventTitle": "Plan an event",
   "@textPlanEventTitle": {
     "description": "Plan-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "tkOpen": "Something else to do? On Today, tap plus to add a task.",
+  "@tkOpen": {
+    "description": "Tasks tutorial, scene 1: Today, the + button opens New task."
+  },
+  "tkWhat": "Say what to do, and who it's about.",
+  "@tkWhat": {
+    "description": "Tasks tutorial, scene 2: the task typed, a person picked in About."
+  },
+  "tkSave": "Save. It shows up on Today, with Lucas.",
+  "@tkSave": {
+    "description": "Tasks tutorial, scene 3: saved, Today scrolls to the task, among the people to follow up."
+  },
+  "tkTick": "Done? Tick it off, and on to the next.",
+  "@tkTick": {
+    "description": "Tasks tutorial, scene 4: the task ticked."
+  },
+  "textTasksTitle": "Your own tasks",
+  "@textTasksTitle": {
+    "description": "Tasks tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

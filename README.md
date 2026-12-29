@@ -445,7 +445,7 @@ tool/video/build.sh fr       # one
 ```
 
 Output in `build/video/<lang>/<video>.mp4` and `<video>.srt` (`today`,
-`followUp`, `addSomeone`, `nextStep`, `message`, `knowThem`, `workflows`, `afterEvent`, `changeWorkflow`, `import`, `planEvent`). Needs `uv`,
+`followUp`, `addSomeone`, `nextStep`, `message`, `knowThem`, `workflows`, `afterEvent`, `changeWorkflow`, `import`, `planEvent`, `tasks`). Needs `uv`,
 `ffmpeg`, `effectcraft-cli` 0.27.0 (`brew install effectcraft-cli`; alpha, so
 the script refuses another version until its pin moves) and Flutter (`FLUTTER=.fvm/flutter_sdk/bin/flutter`
 picks the pinned one). Runs in a minute or two once the voice model is there.
