@@ -20,6 +20,7 @@ import 'package:loomia/features/calendar/presentation/report_editor.dart';
 import 'package:loomia/features/calendar/presentation/report_view.dart';
 import 'package:loomia/features/contacts/domain/people_failure.dart';
 import 'package:loomia/features/contacts/domain/person.dart';
+import 'package:loomia/features/contacts/presentation/people_copy.dart';
 import 'package:loomia/features/sharing/domain/share_item.dart';
 import 'package:loomia/features/sharing/domain/shared_goals.dart';
 import 'package:loomia/features/tasks/domain/task.dart';
@@ -1084,7 +1085,7 @@ void main() {
         expect(find.text('Call the supplier'), findsOneWidget);
         expect(find.text('Another event'), findsNothing);
         expect(find.text('Plain task'), findsNothing);
-        expect(find.text(DateFormat.MMMMd('en').format(day)), findsOneWidget);
+        expect(find.text(_day(day)), findsOneWidget);
       });
 
       testWidgets('no follow-ups block on a group event', (tester) async {
@@ -1259,10 +1260,7 @@ void main() {
         await open(tester, [call()], followUps: followUps);
         await scrollTo(tester, find.text('Pick her kit'));
 
-        expect(
-          find.text('Marie · ${DateFormat.MMMMd('en').format(day)}'),
-          findsOneWidget,
-        );
+        expect(find.text('Marie · ${_day(day)}'), findsOneWidget);
         expect(find.byTooltip('Mark "Pick her kit" done'), findsNothing);
 
         await tester.tap(find.byTooltip('Remove from this list'));
@@ -1789,6 +1787,10 @@ void main() {
     });
   });
 }
+
+/// [day] as the app writes it: with its year when it isn't this year's.
+String _day(DateTime day) =>
+    dayLabel(lookupAppLocalizations(const Locale('en')), day, today());
 
 DateTime addDaysTo(DateTime day, int days) =>
     DateTime(day.year, day.month, day.day + days);
