@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
+import 'package:loomia/app/shell/floating_nav_bar.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -558,6 +559,11 @@ void main() {
           await video.hold(0.6);
           await video.tap(find.text('Lucas Martin').last);
         },
+        'tkDay': () async {
+          await video.hold(0.4);
+          await video.reveal(find.text(l10n.reminderTomorrow));
+          await video.tap(find.text(l10n.reminderTomorrow));
+        },
         'tkSave': () async {
           await video.hold(0.4);
           await video.tap(
@@ -570,9 +576,36 @@ void main() {
                 .last,
           );
           await video.hold(0.6);
+          await video.tap(
+            find.descendant(
+              of: find.byType(FloatingNavBar),
+              matching: find.bySemanticsLabel(l10n.navCalendar),
+            ),
+          );
+          await video.hold(0.4);
+          final tomorrow = addDays(today(), 1);
+          if (tomorrow.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarNextMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, tomorrow),
+            ),
+          );
+          await video.hold(0.4);
+          // A task about someone sits under People, folded on a later day.
+          await video.tap(find.text(l10n.todayCatchUpShow));
+          await video.hold(0.4);
           await video.reveal(find.text(task));
         },
         'tkTick': () async {
+          // A later day has no tick: done early goes through Lucas's page.
+          await video.tap(find.text(task));
+          await video.hold(0.6);
           await video.tap(find.byTooltip(l10n.nextStepMarkDone(task)));
         },
       },

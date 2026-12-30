@@ -65,7 +65,8 @@
   "textPlanEventTitle": "Prépare un événement",
   "tkOpen": "Autre chose à faire ? Dans Aujourd’hui, touche plus pour ajouter une action.",
   "tkWhat": "Dis ce qu’il faut faire, et pour qui.",
-  "tkSave": "Enregistre. Elle apparaît dans ta journée, avec Lucas.",
-  "tkTick": "C’est fait ? Coche-la, et passe à la suite.",
+  "tkDay": "Pas pour aujourd’hui ? Choisis un autre jour.",
+  "tkSave": "Enregistre. Elle attend son jour dans le calendrier.",
+  "tkTick": "Déjà fait ? Coche-la sur la fiche de Lucas.",
   "textTasksTitle": "Tes propres actions"
 }

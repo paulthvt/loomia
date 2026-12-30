@@ -260,13 +260,17 @@
   "@tkWhat": {
     "description": "Tasks tutorial, scene 2: the task typed, a person picked in About."
   },
-  "tkSave": "Save. It shows up on Today, with Lucas.",
-  "@tkSave": {
-    "description": "Tasks tutorial, scene 3: saved, Today scrolls to the task, among the people to follow up."
+  "tkDay": "Not for today? Pick another day.",
+  "@tkDay": {
+    "description": "Tasks tutorial, scene 3: the Tomorrow chip is tapped in the task form."
   },
-  "tkTick": "Done? Tick it off, and on to the next.",
+  "tkSave": "Save. It waits for its day on the Calendar.",
+  "@tkSave": {
+    "description": "Tasks tutorial, scene 4: saved, then tomorrow is opened on the Calendar, where the task shows."
+  },
+  "tkTick": "Done early? Tick it off on Lucas's page.",
   "@tkTick": {
-    "description": "Tasks tutorial, scene 4: the task ticked."
+    "description": "Tasks tutorial, scene 5: the task opens Lucas's page, where it is ticked."
   },
   "textTasksTitle": "Your own tasks",
   "@textTasksTitle": {
