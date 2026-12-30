@@ -57,5 +57,16 @@
   "imPick": "Coche ceux que tu veux. Ceux déjà dans Loomia sont signalés.",
   "imStage": "Ajoute-les comme prospects, et démarre leur parcours.",
   "imClose": "Tout le monde est là, prêt pour une première étape.",
-  "textImportTitle": "Importe tes contacts"
+  "textImportTitle": "Importe tes contacts",
+  "plOpen": "Tu prépares un événement ? Dans ton calendrier, choisis le jour et touche Ajouter.",
+  "plType": "Donne-lui un titre et un type : sa liste vient avec.",
+  "plPeople": "Ajoute les personnes que tu invites.",
+  "plSave": "Enregistre. Loomia te fait signe la veille, et le lendemain.",
+  "textPlanEventTitle": "Prépare un événement",
+  "tkOpen": "Autre chose à faire ? Dans Aujourd’hui, touche plus pour ajouter une action.",
+  "tkWhat": "Dis ce qu’il faut faire, et pour qui.",
+  "tkDay": "Pas pour aujourd’hui ? Choisis un autre jour.",
+  "tkSave": "Enregistre. Elle attend son jour dans le calendrier.",
+  "tkTick": "Déjà fait ? Coche-la sur la fiche de Lucas.",
+  "textTasksTitle": "Tes propres actions"
 }

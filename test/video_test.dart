@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
+import 'package:loomia/app/shell/floating_nav_bar.dart';
 import 'package:loomia/core/ui/action_item.dart';
 import 'package:loomia/core/ui/labeled_field.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -464,6 +465,153 @@ void main() {
     );
   });
 
+  testWidgets('plan event tutorial', skip: _lang.isEmpty, (tester) async {
+    final day = addDays(today(), 3);
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'planEvent',
+      Routes.calendar,
+      (video) => {
+        'plOpen': () async {
+          await video.hold(0.6);
+          if (day.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarNextMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, day),
+            ),
+          );
+          await video.hold(0.4);
+          await video.tap(find.text(l10n.calendarAdd).last);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.calendarAddEvent));
+        },
+        'plType': () async {
+          await video.hold(0.5);
+          await video.type(field(l10n.eventTitle), _say('Autumn workshop'));
+          await video.tap(find.text(l10n.eventTypeNone).last);
+          await video.hold(0.5);
+          await video.tap(
+            find.text(sampleEventWorkflows(_lang).first.name).last,
+          );
+        },
+        'plPeople': () async {
+          await video.tap(find.text(l10n.peoplePickerTitle).last);
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.contactsFilterProspects).last);
+          await video.hold(0.6);
+          for (final name in [
+            'Claire Dubois',
+            'Marie Dupont',
+            'Sarah Martin',
+          ]) {
+            await video.tap(find.text(name).last);
+          }
+          await video.hold(0.3);
+          await video.tap(find.text(l10n.peoplePickerAdd(3)));
+        },
+        'plSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+          await video.hold(0.6);
+          await video.tap(find.text(_say('Autumn workshop')).last);
+        },
+      },
+    );
+  });
+
+  testWidgets('tasks tutorial', skip: _lang.isEmpty, (tester) async {
+    final task = _say('Bring Lucas his refill');
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    await _record(
+      tester,
+      'tasks',
+      Routes.today,
+      (video) => {
+        'tkOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.byTooltip(l10n.taskNewTitle));
+        },
+        'tkWhat': () async {
+          await video.hold(0.5);
+          await video.type(field(l10n.taskTitle), task);
+          await video.tap(find.text(l10n.taskAboutNobody));
+          await video.hold(0.6);
+          await video.tap(find.text('Lucas Martin').last);
+        },
+        'tkDay': () async {
+          await video.hold(0.4);
+          await video.reveal(find.text(l10n.reminderTomorrow));
+          await video.tap(find.text(l10n.reminderTomorrow));
+        },
+        'tkSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find
+                .text(
+                  MaterialLocalizations.of(
+                    tester.element(find.byType(Scaffold).first),
+                  ).saveButtonLabel,
+                )
+                .last,
+          );
+          await video.hold(0.6);
+          await video.tap(
+            find.descendant(
+              of: find.byType(FloatingNavBar),
+              matching: find.bySemanticsLabel(l10n.navCalendar),
+            ),
+          );
+          await video.hold(0.4);
+          final tomorrow = addDays(today(), 1);
+          if (tomorrow.month != today().month) {
+            await video.tap(find.byTooltip(l10n.calendarNextMonth));
+            await video.hold(0.4);
+          }
+          await video.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DayCell &&
+                  widget.inMonth &&
+                  DateUtils.isSameDay(widget.day, tomorrow),
+            ),
+          );
+          await video.hold(0.4);
+          // A task about someone sits under People, folded on a later day.
+          await video.tap(find.text(l10n.todayCatchUpShow));
+          await video.hold(0.4);
+          await video.reveal(find.text(task));
+        },
+        'tkTick': () async {
+          // A later day has no tick: done early goes through Lucas's page.
+          await video.tap(find.text(task));
+          await video.hold(0.6);
+          await video.tap(find.byTooltip(l10n.nextStepMarkDone(task)));
+        },
+      },
+    );
+  });
+
   testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -564,6 +712,8 @@ String _say(String english) => switch (_lang) {
     'Product evening': 'Soirée découverte',
     'Send a thank-you and the notes': 'Envoyer un merci et les notes',
     'Check in after a week': 'Prendre des nouvelles après une semaine',
+    'Autumn workshop': 'Atelier d’automne',
+    'Bring Lucas his refill': 'Apporter sa recharge à Lucas',
   }[english]!,
   _ => english,
 };

@@ -231,5 +231,49 @@
   "textImportTitle": "Bring your contacts in",
   "@textImportTitle": {
     "description": "Import tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "plOpen": "Planning an event? In your calendar, pick its day and tap Add.",
+  "@plOpen": {
+    "description": "Plan-event tutorial, scene 1: Calendar, a day in three days, Add, Event."
+  },
+  "plType": "Give it a title and a type: its checklist comes with it.",
+  "@plType": {
+    "description": "Plan-event tutorial, scene 2: the title typed, the Workshop type picked."
+  },
+  "plPeople": "Add the people you're inviting.",
+  "@plPeople": {
+    "description": "Plan-event tutorial, scene 3: Add people, three picked."
+  },
+  "plSave": "Save. Loomia reminds you the day before, and the day after.",
+  "@plSave": {
+    "description": "Plan-event tutorial, scene 4: saved, the event page with its checklist."
+  },
+  "textPlanEventTitle": "Plan an event",
+  "@textPlanEventTitle": {
+    "description": "Plan-event tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "tkOpen": "Something else to do? On Today, tap plus to add a task.",
+  "@tkOpen": {
+    "description": "Tasks tutorial, scene 1: Today, the + button opens New task."
+  },
+  "tkWhat": "Say what to do, and who it's about.",
+  "@tkWhat": {
+    "description": "Tasks tutorial, scene 2: the task typed, a person picked in About."
+  },
+  "tkDay": "Not for today? Pick another day.",
+  "@tkDay": {
+    "description": "Tasks tutorial, scene 3: the Tomorrow chip is tapped in the task form."
+  },
+  "tkSave": "Save. It waits for its day on the Calendar.",
+  "@tkSave": {
+    "description": "Tasks tutorial, scene 4: saved, then tomorrow is opened on the Calendar, where the task shows."
+  },
+  "tkTick": "Done early? Tick it off on Lucas's page.",
+  "@tkTick": {
+    "description": "Tasks tutorial, scene 5: the task opens Lucas's page, where it is ticked."
+  },
+  "textTasksTitle": "Your own tasks",
+  "@textTasksTitle": {
+    "description": "Tasks tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
