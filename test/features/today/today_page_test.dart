@@ -140,6 +140,10 @@ void main() {
       messageTemplates: FakeMessageTemplateRepository(const [_offer]),
     );
 
+    // At a month's end the plan card comes first: the button can sit under
+    // the bar.
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Message'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Message'));
     await tester.pumpAndSettle();
 
