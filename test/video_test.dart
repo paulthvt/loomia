@@ -21,6 +21,7 @@ import 'package:loomia/features/contacts/domain/person.dart';
 import 'package:loomia/features/contacts/domain/phone_contact.dart';
 import 'package:loomia/features/contacts/presentation/next_step_section.dart';
 import 'package:loomia/features/contacts/presentation/people_copy.dart';
+import 'package:loomia/features/goals/domain/month_plan.dart';
 import 'package:loomia/features/workflows/domain/progress.dart';
 import 'package:loomia/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,7 @@ import 'features/calendar/fake_event_repository.dart';
 import 'features/contacts/fake_activity_repository.dart';
 import 'features/contacts/fake_people_repository.dart';
 import 'features/contacts/fake_phone_contacts_repository.dart';
+import 'features/goals/fake_goals_repository.dart';
 import 'features/messages/fake_message_template_repository.dart';
 import 'features/workflows/fake_event_workflow_repository.dart';
 import 'features/workflows/fake_workflow_repository.dart';
@@ -601,6 +603,85 @@ void main() {
     );
   });
 
+  // November 3: October is over, so it closes, then November is planned.
+  _tutorial('goals tutorial', on: DateTime(2026, 11, 3, 9, 30), (tester) async {
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(EditableText),
+    );
+    final october = DateTime(2026, 10);
+    await _record(
+      tester,
+      'goals',
+      Routes.goals,
+      goals: FakeGoalsRepository(
+        plans: [
+          MonthPlan(
+            month: october,
+            ownVolumeTarget: 1500,
+            prospectsTarget: 8,
+            customersTarget: 3,
+            teamMembersTarget: 1,
+            loyaltyTarget: 4,
+          ),
+        ],
+        progressValue: const Progress(
+          ownVolume: 1620,
+          prospects: 9,
+          customers: 2,
+          teamMembers: 1,
+          loyalty: 4,
+        ),
+        forecastValue: 5,
+        // Three days into November.
+        progressOf: {
+          DateTime(2026, 11): const Progress(
+            ownVolume: 140,
+            prospects: 1,
+            customers: 0,
+            teamMembers: 0,
+            loyalty: 1,
+          ),
+        },
+      ),
+      (video) => {
+        'glOpen': () async {
+          await video.hold(0.8);
+          await video.tap(find.text(l10n.ritualStart));
+        },
+        'glResults': () async {
+          await video.hold(1);
+        },
+        'glNumbers': () async {
+          await video.reveal(field(l10n.planTeamVolume('other')));
+          await video.tap(field(l10n.planTeamVolume('other')));
+          await video.type(field(l10n.planTeamVolume('other')), '4200');
+          await video.reveal(find.text(l10n.closeNext));
+          await video.tap(find.text(l10n.closeNext));
+        },
+        'glReview': () async {
+          await video.hold(1.2);
+          await video.tap(find.text(l10n.reviewPlan(DateTime(2026, 11))));
+        },
+        'glPlan': () async {
+          await video.hold(0.8);
+          await video.tap(field(l10n.goalNewProspects));
+          await tester.enterText(field(l10n.goalNewProspects), '');
+          await video.type(field(l10n.goalNewProspects), '12');
+        },
+        'glSave': () async {
+          final save = find.text(
+            MaterialLocalizations.of(
+              tester.element(find.byType(Scaffold).first),
+            ).saveButtonLabel,
+          );
+          await video.reveal(save);
+          await video.tap(save);
+        },
+      },
+    );
+  });
+
   _tutorial('add someone tutorial', (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -648,6 +729,7 @@ Future<void> _record(
   Map<String, Future<void> Function()> Function(_Video video) scenes, {
   List<CalendarEvent> events = const [],
   List<PhoneContact> phone = const [],
+  FakeGoalsRepository? goals,
 }) async {
   const lang = 'build/video/$_lang';
   final dir = '$lang/$name';
@@ -668,6 +750,7 @@ Future<void> _record(
     messageTemplates: FakeMessageTemplateRepository(sampleTemplates(_lang)),
     phoneContacts: FakePhoneContactsRepository(phone),
     eventWorkflows: FakeEventWorkflowRepository(sampleEventWorkflows(_lang)),
+    goals: goals,
     auth: FakeAuthRepository()
       ..session = true
       ..account = const Account(
@@ -715,11 +798,12 @@ const _lang = String.fromEnvironment('VIDEO');
 final _day = DateTime(2026, 10, 14, 9, 30);
 
 /// A tutorial's test, on [_day]. Skipped unless VIDEO names a language.
-void _tutorial(String description, WidgetTesterCallback body) => testWidgets(
-  description,
-  skip: _lang.isEmpty,
-  (tester) => withClock(Clock.fixed(_day), () => body(tester)),
-);
+void _tutorial(String description, WidgetTesterCallback body, {DateTime? on}) =>
+    testWidgets(
+      description,
+      skip: _lang.isEmpty,
+      (tester) => withClock(Clock.fixed(on ?? _day), () => body(tester)),
+    );
 const _size = Size(440, 956);
 const _ratio = 2.0;
 const _fps = 30;
@@ -870,6 +954,20 @@ class _Video {
 
   /// Scrolls [target] into view, as a finger would.
   Future<void> reveal(Finder target) async {
+    // Not built yet, further down a long list: down to its end first.
+    if (target.evaluate().isEmpty) {
+      final list = tester
+          .stateList<ScrollableState>(find.byType(Scrollable))
+          .firstWhere((state) => state.position.axis == Axis.vertical);
+      unawaited(
+        list.position.animateTo(
+          list.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeInOut,
+        ),
+      );
+      await hold(1);
+    }
     unawaited(
       Scrollable.ensureVisible(
         tester.element(target),

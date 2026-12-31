@@ -275,5 +275,33 @@
   "textTasksTitle": "Your own tasks",
   "@textTasksTitle": {
     "description": "Tasks tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "glOpen": "A new month? On Goals, close the last one, then plan the next.",
+  "@glOpen": {
+    "description": "Goals tutorial, scene 1: Goals, Start on the card that closes October and plans November."
+  },
+  "glResults": "Here's October: what Loomia counted, next to what you planned.",
+  "@glResults": {
+    "description": "Goals tutorial, scene 2: step 1, October's results against its targets."
+  },
+  "glNumbers": "Add the numbers from your company's account, then Next.",
+  "@glNumbers": {
+    "description": "Goals tutorial, scene 3: the team volume is typed, then Next."
+  },
+  "glReview": "A moment to see what you reached.",
+  "@glReview": {
+    "description": "Goals tutorial, scene 4: the month review, then Plan November."
+  },
+  "glPlan": "Then November. Each number starts from your last months: change any of them.",
+  "@glPlan": {
+    "description": "Goals tutorial, scene 5: November's targets, suggested from the past months."
+  },
+  "glSave": "Save. Your month is set.",
+  "@glSave": {
+    "description": "Goals tutorial, scene 6: saved, back on Goals with November's plan."
+  },
+  "textGoalsTitle": "Close a month, plan the next",
+  "@textGoalsTitle": {
+    "description": "Goals tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }

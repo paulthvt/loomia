@@ -68,5 +68,12 @@
   "tkDay": "Pas pour aujourd’hui ? Choisis un autre jour.",
   "tkSave": "Enregistre. Elle attend son jour dans le calendrier.",
   "tkTick": "Déjà fait ? Coche-la sur la fiche de Lucas.",
-  "textTasksTitle": "Tes propres actions"
+  "textTasksTitle": "Tes propres actions",
+  "glOpen": "Un nouveau mois ? Dans Objectifs, clôture le précédent, puis prépare le suivant.",
+  "glResults": "Voici octobre : ce que Loomia a compté, à côté de ce que tu avais prévu.",
+  "glNumbers": "Ajoute les chiffres du compte de ton entreprise, puis Suivant.",
+  "glReview": "Un moment pour voir ce que tu as atteint.",
+  "glPlan": "Puis novembre. Chaque chiffre part de tes derniers mois : change ceux que tu veux.",
+  "glSave": "Enregistre. Ton mois est prêt.",
+  "textGoalsTitle": "Clôturer un mois, préparer le suivant"
 }
