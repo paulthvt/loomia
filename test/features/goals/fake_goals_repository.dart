@@ -18,12 +18,16 @@ class FakeGoalsRepository implements GoalsRepository {
     List<MonthPlan> plans = const [],
     this.progressValue = noProgress,
     this.forecastValue = 0,
+    this.progressOf = const {},
   }) {
     store.addAll(plans);
   }
 
   final List<MonthPlan> store = [];
   Progress progressValue;
+
+  /// A month's own progress, by its first day; [progressValue] for others.
+  final Map<DateTime, Progress> progressOf;
   int forecastValue;
 
   /// One entry per call, e.g. `saveTargets(2026-10)`.
@@ -64,7 +68,7 @@ class FakeGoalsRepository implements GoalsRepository {
   @override
   Future<Progress> progress(DateTime month) async {
     await _record('progress(${_month(month)})');
-    return progressValue;
+    return progressOf[month] ?? progressValue;
   }
 
   @override
