@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/core/photos/photo_repository.dart';
 import 'package:loomia/features/calendar/presentation/calendar_controller.dart';
@@ -61,7 +62,7 @@ class PeopleController extends AsyncNotifier<List<Person>> {
       final writes = _writes;
       final people = await repository.list();
       if (writes != _writes) continue;
-      _loadedAt = DateTime.now();
+      _loadedAt = clock.now();
       return _sorted(people);
     }
   }
@@ -374,7 +375,7 @@ class PeopleController extends AsyncNotifier<List<Person>> {
     _replace(
       await _repository.pause(
         person.id,
-        DateTime.now(),
+        clock.now(),
         notNow: person.stage == Stage.prospect,
       ),
     );

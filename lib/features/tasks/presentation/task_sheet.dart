@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loomia/app/router/routes.dart';
@@ -118,7 +119,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   }
 
   Future<void> _pickTime() async {
-    final now = DateTime.now();
+    final now = clock.now();
     final initial = switch (_time) {
       final time? => TimeOfDay(hour: time.hour, minute: time.minute),
       // The next full hour.

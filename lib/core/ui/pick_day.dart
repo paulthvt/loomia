@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
 import 'package:flutter/foundation.dart';
@@ -9,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 /// The device's today, as local midnight: "today" is decided on the device,
 /// never by the server (#48).
 DateTime today() {
-  final now = DateTime.now();
+  final now = clock.now();
   return DateTime(now.year, now.month, now.day);
 }
 
@@ -230,7 +231,7 @@ Future<TimeOfDay?> pickTime(
   required TimeOfDay initial,
 }) async {
   if (!_wheel) return showTimePicker(context: context, initialTime: initial);
-  final now = DateTime.now();
+  final now = clock.now();
   final picked = await showCupertinoModalPopup<DateTime>(
     context: context,
     builder: (context) => _Wheel(

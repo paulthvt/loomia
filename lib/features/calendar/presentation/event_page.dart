@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -297,7 +298,7 @@ class EventPane extends ConsumerWidget {
       onToggleTask: (task) => unawaited(toggleTask(context, ref, task)),
       event: event,
       people: people,
-      now: DateTime.now(),
+      now: clock.now(),
       onAddPeople: () => unawaited(_invite(context, ref, event)),
       onRemove: (person) => unawaited(_uninvite(context, ref, event, person)),
       onGoing: (person) => unawaited(

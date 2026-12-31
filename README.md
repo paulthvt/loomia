@@ -461,7 +461,10 @@ picks the pinned one). Runs in a minute or two once the voice model is there.
 - **App**: `test/video_test.dart`, one test per video, plays the scenes on
   the sample book
   (`test/sample_book.dart`, English or French), each held as long as its
-  line, and pipes the frames to ffmpeg.
+  line, and pipes the frames to ffmpeg. The clock is pinned
+  (`_day`, Wednesday October 14, 2026): a rebuild shows the same dates
+  whatever day it runs. The app reads the time through `clock.now()`, never
+  `DateTime.now()`, so `withClock` reaches it.
 - **Intro and outro**: `tool/video/brand.py`, built headless with EffectCraft
   from engine commands: the hero gradient, the mark, Plus Jakarta Sans.
 - **Music**: `video/music.json` names the track, downloaded into

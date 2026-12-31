@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 import 'package:loomia/app/theme/app_colors.dart';
 import 'package:loomia/app/theme/app_spacing.dart';
@@ -363,8 +364,7 @@ class ContactDetails extends StatelessWidget {
           icon: const Icon(Icons.chevron_right),
           label: Text(switch ((since, person.loyaltyDay)) {
             (null, _) => l10n.contactLoyaltyNone(label),
-            (final since?, final day) => switch (since.year ==
-                    DateTime.now().year
+            (final since?, final day) => switch (since.year == clock.now().year
                 ? l10n.contactLoyaltySince(label, since)
                 : l10n.contactLoyaltySinceWithYear(label, since)) {
               final line when day != null => l10n.contactLoyaltyRenews(

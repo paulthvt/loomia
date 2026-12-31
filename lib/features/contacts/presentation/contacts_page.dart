@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -134,7 +135,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
   /// list and says nothing; the user did not ask.
   void _onResume() {
     final people = peopleProvider(ref.read(accountProvider)?.email);
-    if (!ref.read(people.notifier).isStaleAt(DateTime.now())) return;
+    if (!ref.read(people.notifier).isStaleAt(clock.now())) return;
     ref.refresh(people.future).ignore();
   }
 
