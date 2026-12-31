@@ -1,5 +1,27 @@
 # Changelog
 
+## [v2026.12.8](https://github.com/paulthvt/loomia/compare/v2026.12.7...v2026.12.8) (2026-12-31)
+
+### ✨ Features
+
+- **video:** the catch-up-with-your-team tutorial (#712) ([1bcf7c2](https://github.com/paulthvt/loomia/commit/1bcf7c220d621af029fe176d8c20d1ad7f52db99))
+- **video:** the close-a-month, plan-the-next tutorial (#709) ([12dd72f](https://github.com/paulthvt/loomia/commit/12dd72f179a903dac2b1ee1819b71c79131924f0))
+- **video:** plan-an-event and tasks tutorials (#704) ([1b21082](https://github.com/paulthvt/loomia/commit/1b210821355e33692f830047d2e9ccb49c7f838f))
+- **video:** the import-from-the-phone tutorial (#703) ([ed151aa](https://github.com/paulthvt/loomia/commit/ed151aadf6d165c751617b23be4af0e490f10f6f))
+- **video:** the workflows and after-an-event tutorials (#701) ([295ff9a](https://github.com/paulthvt/loomia/commit/295ff9a7878c185e9c7535819e36bc40b41c78c6))
+- **video:** contacts tutorials and easier-to-follow taps (#699) ([17d67b0](https://github.com/paulthvt/loomia/commit/17d67b09d6d7b11f27a5d0e62e1a0977c66762ca))
+- **video:** add-a-follow-up tutorial, one video per test (#697) ([b9a38e6](https://github.com/paulthvt/loomia/commit/b9a38e607ecfdce91cb32daa5156fe2b400567d8))
+
+### ✅ Tests
+
+- date-dependent tests no longer fail at a month's or year's end (#706) ([bc7ee5d](https://github.com/paulthvt/loomia/commit/bc7ee5d013614bdfb912f623994823050a189a14))
+
+### 🔧 Miscellaneous
+
+- read the time through the clock package, so tests can pin the date (#708) ([84b4c18](https://github.com/paulthvt/loomia/commit/84b4c18edaa57f4e9c933a905b675f36f7d9ebcb))
+- **video:** pipeline for tutorial videos in every language (#693) ([63f046f](https://github.com/paulthvt/loomia/commit/63f046f2abe6c661bdb76ced557b17d1dec62ab6))
+- **design:** keep the FigCraft file in the repo, one page per area (#691) ([3694e78](https://github.com/paulthvt/loomia/commit/3694e78b5a3a23948264717634e649021aea1930))
+
 ## [v2026.12.7](https://github.com/paulthvt/loomia/compare/v2026.12.6...v2026.12.7) (2026-12-22)
 
 ### ✨ Features
