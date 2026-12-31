@@ -682,6 +682,74 @@ void main() {
     );
   });
 
+  _tutorial('team tutorial', (tester) async {
+    Finder row(String name) => find.widgetWithText(ActionItem, name).last;
+    await _record(
+      tester,
+      'team',
+      Routes.contacts,
+      (video) => {
+        'tmTeam': () async {
+          await video.hold(0.8);
+          await video.tap(find.text(l10n.contactsFilterTeam).last);
+        },
+        'tmCatchUp': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find.descendant(
+              of: find.byType(FloatingNavBar),
+              matching: find.bySemanticsLabel(l10n.navToday),
+            ),
+          );
+          await video.hold(0.6);
+          await video.reveal(find.text(l10n.teamSectionCheckIn));
+          // Folded under the follow-ups: one tap opens it.
+          await video.tap(find.text(l10n.todayCatchUpShow).last);
+          await video.hold(0.4);
+          await video.reveal(row('Bruno Keller'));
+        },
+        'tmLog': () async {
+          await video.tap(
+            find.descendant(
+              of: row('Hélène Bernard'),
+              matching: find.byTooltip(l10n.contactLogSomething),
+            ),
+          );
+          await video.hold(0.5);
+          await video.tap(
+            find.widgetWithText(ChoiceChip, l10n.activityKindCall),
+          );
+          await video.type(
+            find
+                .descendant(
+                  of: find.byType(Form),
+                  matching: find.byType(TextFormField),
+                )
+                .first,
+            _say('Welcomed her to the team'),
+          );
+        },
+        'tmSave': () async {
+          await video.hold(0.4);
+          await video.tap(
+            find.text(
+              MaterialLocalizations.of(tester.element(find.byType(Form)))
+                  .saveButtonLabel,
+            ),
+          );
+          await video.hold(0.6);
+        },
+        'tmNotNow': () async {
+          await video.tap(
+            find.byTooltip(l10n.actionMoreFor('Bruno Keller')).last,
+          );
+          await video.hold(0.5);
+          await video.tap(find.text(l10n.todayCatchUpNotNow).last);
+        },
+      },
+    );
+  });
+
   _tutorial('add someone tutorial', (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -786,6 +854,7 @@ String _say(String english) => switch (_lang) {
     'Check in after a week': 'Prendre des nouvelles après une semaine',
     'Autumn workshop': 'Atelier d’automne',
     'Bring Lucas his refill': 'Apporter sa recharge à Lucas',
+    'Welcomed her to the team': 'Accueillie dans l’équipe',
   }[english]!,
   _ => english,
 };

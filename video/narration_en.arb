@@ -303,5 +303,29 @@
   "textGoalsTitle": "Close a month, plan the next",
   "@textGoalsTitle": {
     "description": "Goals tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
+  },
+  "tmTeam": "Your team is in Contacts: tap Team to see only them.",
+  "@tmTeam": {
+    "description": "Team tutorial, scene 1: Contacts, the Team filter."
+  },
+  "tmCatchUp": "On Today, Catch up shows who's new, or hasn't heard from you in a while.",
+  "@tmCatchUp": {
+    "description": "Team tutorial, scene 2: Today scrolls to Catch up: Hélène is new, Bruno quiet."
+  },
+  "tmLog": "Talked with Hélène? Add it to her history.",
+  "@tmLog": {
+    "description": "Team tutorial, scene 3: Hélène's ring opens the history sheet; a call is typed."
+  },
+  "tmSave": "Save, and she leaves the list.",
+  "@tmSave": {
+    "description": "Team tutorial, scene 4: saved, Hélène leaves Catch up."
+  },
+  "tmNotNow": "Not the right time for Bruno? Not now, and he's back in a month.",
+  "@tmNotNow": {
+    "description": "Team tutorial, scene 5: Not now from Bruno's menu."
+  },
+  "textTeamTitle": "Catch up with your team",
+  "@textTeamTitle": {
+    "description": "Team tutorial, on screen only (not spoken): the intro's title under the Loomia wordmark."
   }
 }
