@@ -90,6 +90,8 @@ List<Person> sampleBook([String language = 'en']) {
       stage: Stage.team,
       bio: t('Yoga teacher'),
       stageSince: addDays(today(), -6),
+      // In Loomia before she joined: Catch up sees her as new.
+      createdAt: addDays(today(), -90),
       place: place('getting-started', 2, 5),
     ),
     Person(
@@ -97,18 +99,21 @@ List<Person> sampleBook([String language = 'en']) {
       name: 'Bruno Keller',
       stage: Stage.team,
       stageSince: addDays(today(), -120),
+      createdAt: addDays(today(), -300),
     ),
     Person(
       id: 'lea',
       name: 'Léa Fontaine',
       stage: Stage.team,
       stageSince: addDays(today(), -42),
+      createdAt: addDays(today(), -100),
     ),
     Person(
       id: 'sophie',
       name: 'Sophie Laurent',
       stage: Stage.team,
       stageSince: addDays(today(), -200),
+      createdAt: addDays(today(), -300),
     ),
   ];
 }
@@ -120,7 +125,8 @@ List<Activity> sampleHistory([String language = 'en']) {
     for (final (person, ago, kind, text) in [
       ('marie', 3, ActivityKind.message, t('Sent the samples')),
       ('marie', 10, ActivityKind.note, t('Asked about the autumn range')),
-      ('bruno', 19, ActivityKind.call, t('Planned the autumn workshop')),
+      // Over a month: Catch up sees him as quiet.
+      ('bruno', 45, ActivityKind.call, t('Planned the autumn workshop')),
       ('lea', 6, ActivityKind.call, t('Weekly catch-up')),
       ('sophie', 2, ActivityKind.message, t('Shared her first order')),
     ])

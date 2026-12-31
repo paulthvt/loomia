@@ -75,5 +75,11 @@
   "glReview": "Un moment pour voir ce que tu as atteint.",
   "glPlan": "Puis novembre. Chaque chiffre part de tes derniers mois : change ceux que tu veux.",
   "glSave": "Enregistre. Ton mois est prêt.",
-  "textGoalsTitle": "Clôturer un mois, préparer le suivant"
+  "textGoalsTitle": "Clôturer un mois, préparer le suivant",
+  "tmTeam": "Ton équipe est dans Contacts : touche Équipe pour ne voir qu’elle.",
+  "tmCatchUp": "Dans Aujourd’hui, Prendre des nouvelles montre qui vient d’arriver, ou qui n’a pas eu de nouvelles depuis un moment.",
+  "tmLog": "Tu as parlé à Hélène ? Ajoute-le à son historique.",
+  "tmSave": "Enregistre, et elle quitte la liste.",
+  "tmNotNow": "Pas le bon moment pour Bruno ? Pas maintenant, et il revient dans un mois.",
+  "textTeamTitle": "Prendre des nouvelles de ton équipe"
 }
