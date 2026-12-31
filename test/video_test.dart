@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loomia/app/router/app_router.dart';
 import 'package:loomia/app/router/routes.dart';
@@ -44,7 +45,7 @@ void main() {
   setUpAll(loadAppFonts);
   final l10n = lookupAppLocalizations(Locale(_lang.isEmpty ? 'en' : _lang));
 
-  testWidgets('today tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('today tutorial', (tester) async {
     Finder ring(String name) => find.descendant(
       of: find.widgetWithText(ActionItem, name),
       matching: find.byType(TickRing),
@@ -65,7 +66,7 @@ void main() {
     );
   });
 
-  testWidgets('follow-up tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('follow-up tutorial', (tester) async {
     await _record(
       tester,
       'followUp',
@@ -110,7 +111,7 @@ void main() {
       },
     );
   });
-  testWidgets('next step tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('next step tutorial', (tester) async {
     await _record(
       tester,
       'nextStep',
@@ -145,7 +146,7 @@ void main() {
     );
   });
 
-  testWidgets('message tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('message tutorial', (tester) async {
     await _record(
       tester,
       'message',
@@ -172,7 +173,7 @@ void main() {
     );
   });
 
-  testWidgets('know them tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('know them tutorial', (tester) async {
     Finder save() => find.text(
       MaterialLocalizations.of(tester.element(find.byType(Scaffold).first))
           .saveButtonLabel,
@@ -249,7 +250,7 @@ void main() {
     );
   });
 
-  testWidgets('workflows tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('workflows tutorial', (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
       matching: find.byType(EditableText),
@@ -295,7 +296,7 @@ void main() {
     );
   });
 
-  testWidgets('after event tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('after event tutorial', (tester) async {
     final yesterday = addDays(today(), -1);
     final evening = _say('Product evening');
     await _record(
@@ -322,10 +323,6 @@ void main() {
           await video.hold(0.6);
           // Yesterday in its own month: the grid repeats day numbers from
           // the months around it.
-          if (yesterday.month != today().month) {
-            await video.tap(find.byTooltip(l10n.calendarPreviousMonth));
-            await video.hold(0.4);
-          }
           await video.tap(
             find.byWidgetPredicate(
               (widget) =>
@@ -358,7 +355,7 @@ void main() {
     );
   });
 
-  testWidgets('change workflow tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('change workflow tutorial', (tester) async {
     await _record(
       tester,
       'changeWorkflow',
@@ -393,7 +390,7 @@ void main() {
     );
   });
 
-  testWidgets('import tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('import tutorial', (tester) async {
     await _record(
       tester,
       'import',
@@ -465,7 +462,7 @@ void main() {
     );
   });
 
-  testWidgets('plan event tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('plan event tutorial', (tester) async {
     final day = addDays(today(), 3);
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -478,10 +475,6 @@ void main() {
       (video) => {
         'plOpen': () async {
           await video.hold(0.6);
-          if (day.month != today().month) {
-            await video.tap(find.byTooltip(l10n.calendarNextMonth));
-            await video.hold(0.4);
-          }
           await video.tap(
             find.byWidgetPredicate(
               (widget) =>
@@ -537,7 +530,7 @@ void main() {
     );
   });
 
-  testWidgets('tasks tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('tasks tutorial', (tester) async {
     final task = _say('Bring Lucas his refill');
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
@@ -584,10 +577,6 @@ void main() {
           );
           await video.hold(0.4);
           final tomorrow = addDays(today(), 1);
-          if (tomorrow.month != today().month) {
-            await video.tap(find.byTooltip(l10n.calendarNextMonth));
-            await video.hold(0.4);
-          }
           await video.tap(
             find.byWidgetPredicate(
               (widget) =>
@@ -612,7 +601,7 @@ void main() {
     );
   });
 
-  testWidgets('add someone tutorial', skip: _lang.isEmpty, (tester) async {
+  _tutorial('add someone tutorial', (tester) async {
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(LabeledField, label),
       matching: find.byType(TextFormField),
@@ -719,6 +708,18 @@ String _say(String english) => switch (_lang) {
 };
 
 const _lang = String.fromEnvironment('VIDEO');
+
+/// The day every video is recorded on, whatever day it is rebuilt (#707): a
+/// Wednesday mid-month, in the morning, so no month boundary or month-end
+/// card shows. Autumn, as the sample copy (the autumn catalogue).
+final _day = DateTime(2026, 10, 14, 9, 30);
+
+/// A tutorial's test, on [_day]. Skipped unless VIDEO names a language.
+void _tutorial(String description, WidgetTesterCallback body) => testWidgets(
+  description,
+  skip: _lang.isEmpty,
+  (tester) => withClock(Clock.fixed(_day), () => body(tester)),
+);
 const _size = Size(440, 956);
 const _ratio = 2.0;
 const _fps = 30;

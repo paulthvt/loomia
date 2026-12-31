@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/core/ui/loomia_dialog.dart';
 import 'package:loomia/core/ui/pick_day.dart';
@@ -67,7 +68,7 @@ Future<bool> planEvent(
       null;
 
   if (!type.isGroup) return create();
-  final now = DateTime.now();
+  final now = clock.now();
   final upcoming = byStart([
     for (final event
         in container.read(eventsProvider(owner)).value ??

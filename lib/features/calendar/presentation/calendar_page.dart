@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -231,7 +232,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       today: today(),
       // ponytail: read on build, as Today; the line moves on the next
       // rebuild, not by itself. A minute timer if it ever matters.
-      now: DateTime.now(),
+      now: clock.now(),
       onSelect: (day) {
         selector.select(day);
         // Desktop: an open event gives the pane back to the day.

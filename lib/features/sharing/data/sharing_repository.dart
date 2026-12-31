@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/core/supabase/supabase_provider.dart';
 import 'package:loomia/features/contacts/data/people_repository.dart';
@@ -19,7 +20,7 @@ class SharingRepository {
         .select()
         .eq('person_id', personId)
         // An expired code no longer works: none open, so Invite shows again.
-        .gt('expires_at', DateTime.now().toUtc().toIso8601String());
+        .gt('expires_at', clock.now().toUtc().toIso8601String());
     if (rows.isEmpty) return null;
     return _inviteFromRow(rows.first);
   });

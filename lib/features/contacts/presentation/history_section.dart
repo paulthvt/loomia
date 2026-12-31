@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loomia/app/theme/app_colors.dart';
@@ -86,7 +87,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     final latestStage = entries
         ?.where((entry) => entry.kind == ActivityKind.stage)
         .firstOrNull;
-    final today = DateTime.now();
+    final today = clock.now();
     final model =
         ref.watch(accountProvider)?.businessModel ?? BusinessModel.other;
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loomia/app/router/routes.dart';
@@ -137,7 +138,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     setState(() {});
     final owner = ref.read(accountProvider)?.email;
     final people = peopleProvider(owner);
-    if (!ref.read(people.notifier).isStaleAt(DateTime.now())) return;
+    if (!ref.read(people.notifier).isStaleAt(clock.now())) return;
     ref.refresh(people.future).ignore();
     // With the book: a tick from another device takes its row off and
     // counts it, never one without the other.
@@ -421,7 +422,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     final calendarEvents = ref.watch(eventsProvider(owner));
     final eventWorkflows = ref.watch(eventWorkflowsProvider(owner));
 
-    final now = DateTime.now();
+    final now = clock.now();
     final day = today();
     final events = switch ((calendarEvents.value, eventWorkflows.value)) {
       (final list?, final flows) => todayEvents(list, flows ?? const [], now),

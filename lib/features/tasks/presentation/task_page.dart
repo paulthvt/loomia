@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -89,7 +90,7 @@ class _TaskPaneState extends ConsumerState<TaskPane> {
   /// In 15 min, In 1 hour, from now. The page stays; a repeating task is put
   /// off alone, its schedule stays.
   Future<void> _postpone(Task task, Duration by) {
-    final later = postponed(DateTime.now(), by);
+    final later = postponed(clock.now(), by);
     return _run(
       () => _tasks.save(task.id, (
         title: task.title,
@@ -195,7 +196,7 @@ class _TaskPaneState extends ConsumerState<TaskPane> {
       task: task,
       event: event,
       onOpenEvent: event == null ? null : () => openEvent(context, event.id),
-      now: DateTime.now(),
+      now: clock.now(),
       busy: _busy,
       failure: _failure,
       onTick: () => unawaited(_tick(task)),
