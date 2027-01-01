@@ -2719,7 +2719,7 @@
   "@dateYearPick": {
     "description": "Tooltip of the button beside the year field of a contact's date, opening a list of years to pick from; the year can also be typed (#680)."
   },
-  "contactSectionDates": "Dates",
+  "contactSectionDates": "Dates importantes",
   "@contactSectionDates": {
     "description": "Header of a contact's dates (birthday, dates the user names), above Info on the contact page (#685)."
   },
